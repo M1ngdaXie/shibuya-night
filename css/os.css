@@ -458,6 +458,23 @@
   outline: 0;
   cursor: text;
 }
+#os .tin input::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+.tin:focus-within {
+  border-color: var(--fg);
+}
+#os .tin .go {
+  flex: none;
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  color: var(--fg);
+  border: 1px solid var(--dim);
+  box-shadow: none;
+}
 .chips {
   display: flex;
   gap: 6px;

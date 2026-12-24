@@ -236,6 +236,10 @@ function focusWin(w) {
   }
   os.front = w;
 }
+// 有输入框的窗口（终端）：用鼠标时，点窗口哪里都能接着打字。触屏不抢，免得键盘自己弹出来
+const typeIn = (w) => {
+  if (w?.input && matchMedia('(pointer: fine)').matches && !getSelection().toString()) w.input.focus();
+};
 function closeWin(w) {
   w.close?.();
   w.e.remove();
@@ -250,7 +254,10 @@ function openApp(id) {
   beep(760);
   if (app.run) return app.run();
   const old = os.wins.find((w) => w.id === id);
-  if (old) return focusWin(old);
+  if (old) {
+    focusWin(old);
+    return typeIn(old);
+  }
   const w = { id, e: el('section', 'win'), body: el('div', 'body') },
     bar = el('header'),
     x = el('button', 'x', '×');
@@ -261,7 +268,10 @@ function openApp(id) {
   w.e.append(bar, w.body);
   w.e.style.width = `min(${app.w}px, calc(100vw - 16px))`;
   w.tab = el('button', 'tab', app.n);
-  w.tab.onclick = () => focusWin(w);
+  w.tab.onclick = () => {
+    focusWin(w);
+    typeIn(w);
+  };
   $('tasks').append(w.tab);
   $('wins').append(w.e);
   os.wins.push(w);
@@ -277,6 +287,7 @@ function openApp(id) {
   put();
   x.onclick = () => closeWin(w);
   w.e.addEventListener('pointerdown', () => focusWin(w), true);
+  w.e.addEventListener('click', () => typeIn(w));
   bar.addEventListener('pointerdown', (e) => {
     if (e.target === x) return;
     const sx = e.clientX - w.x,
@@ -440,6 +451,13 @@ function stepOS(dt) {
   $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 function initOS() {
+  // 焦点跑到别处时，直接敲键盘也会打进最前面的终端
+  addEventListener('keydown', (e) => {
+    const t = e.target.tagName;
+    if (!os.open || !os.front?.input || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(t)) return;
+    if (t === 'BUTTON' && e.key === ' ') return; // 空格留给按钮
+    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Process') os.front.input.focus();
+  });
   $('osoff').onclick = () => {
     beep(392, 0.25);
     closeOS();

@@ -56,9 +56,15 @@ function openTerm(body, win) {
     autocorrect: 'off',
     spellcheck: 'false',
     enterkeyhint: 'go',
+    placeholder: '在这里打字，按回车',
   }))
     inp.setAttribute(k, v);
-  form.append(ps, inp);
+  const go = el('button', 'go', '↵');
+  go.setAttribute('aria-label', '执行');
+  form.append(ps, inp, go);
+  win.input = inp;
+  // 按这些按钮时，光标留在输入框里
+  for (const e of [chips, go]) e.onmousedown = (m) => m.preventDefault();
   body.append(out, form, chips);
   let host = 'room',
     at = hist.length,
