@@ -120,7 +120,7 @@ function openTerm(body, win) {
       '看看有什么。ls 房间',
       ([a, b]) => {
         const all = [a, b].includes('-a');
-        if ([a, b].includes('房间')) return say(room.items.map((i) => i.def.n).join('  '));
+        if ([a, b].includes('房间')) return say([...room.items.map((i) => i.def.n), '树莓派'].join('  '));
         say([...(all ? Object.keys(SECRET) : []), ...Object.keys(FILES), '房间/'].join('  '), 'hi');
       },
     ],
@@ -177,7 +177,7 @@ function openTerm(body, win) {
           pi.col = PI_COLORS[c];
           pi.mode = 'solid';
         } else return need('led ' + [...Object.keys(PI_COLORS), ...Object.keys(MODES)].join(' | '));
-        const p = say('● ● ●  GPIO 17 27 22 已更新，关机就能看到');
+        const p = say('● ● ●  树莓派的灯已更新，关机就能在显示器旁边看到');
         p.style.color = pi.mode === 'off' ? '#8a8a8a' : pi.mode === 'rainbow' ? '#ff6ab0' : pi.col;
       },
     ],
@@ -265,7 +265,7 @@ function openTerm(body, win) {
             user().split(':')[0],
             '-----------------',
             host === 'pi' ? '系统   Raspberry Pi OS' : '系统   HanaOS 雨夜版',
-            `机器   ${host === 'pi' ? '小木凳上的树莓派' : '六叠间的旧电脑'}`,
+            `机器   ${host === 'pi' ? '显示器旁边的小黑盒' : '六叠间的旧电脑'}`,
             `开机   ${up} 分钟`,
             `键盘   ${SWITCHES[switchKind]}`,
             `天气   ${$('name').textContent}`,

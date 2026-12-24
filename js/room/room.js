@@ -225,7 +225,7 @@ function animateItem(g, i, ox, oy) {
     t = room.t;
   if (i.id === 'desk') blitFace(g, monC.canvas, 'l', i.x + 11, i.y + 10, 29, ox, oy);
   if (i.id === 'tv' && s.tv) blitFace(g, tvC.canvas, 'r', i.x + 18, i.y + 40 - 3, 15, ox, oy);
-  if (i.id === 'pi') drawPiLive(g, i, ox, oy);
+  if (i.id === 'desk') drawPiLive(g, ox, oy);
   if (i.id === 'record' && s.music) {
     const a = t * 3.5,
       [x, y] = [i.x + 10 - i.y - 9 + ox, ((i.x + 10 + i.y + 9) >> 1) + oy - 20];
@@ -440,7 +440,7 @@ function pickAt(s, y) {
         px = s - a + im.ox,
         py = y - c + im.oy;
       if (px >= 0 && py >= 0 && px < im.c.width && py < im.c.height && im.g.getImageData(px, py, 1, 1).data[3] > 120)
-        return { i };
+        return { i: i.id === 'desk' && !room.edit && onPi(s, y) ? PI : i };
     }
   }
   // 墙上的窗、门、壁橱

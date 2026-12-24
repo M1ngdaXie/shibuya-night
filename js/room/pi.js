@@ -1,4 +1,4 @@
-// 树莓派：三颗 LED、一块小屏幕。终端里的 led、morse、temp 都是在控制它
+// 树莓派：装在小黑盒里，正面三颗灯。终端里的 led、morse、temp 都是在控制它
 const pi = { mode: 'breath', col: '#4dffb8', name: '呼吸灯', seq: [], i: 0, wait: 0, lit: false, boot: 0, msg: '' };
 const PI_COLORS = {
   red: '#ff4a4a',
@@ -50,7 +50,7 @@ const MORSE = {
   9: '----.',
 };
 const piTemp = () =>
-  41 + Math.sin(room.t * 0.05) * 1.6 + (pi.mode === 'rainbow' ? 4 : 0) + (cat.on?.id === 'pi' ? 6 : 0);
+  41 + Math.sin(room.t * 0.05) * 1.6 + (pi.mode === 'rainbow' ? 4 : 0) + (cat.on?.id === 'desk' ? 6 : 0);
 
 // 发报：把文字变成一串 [亮不亮, 多久]
 function piMorse(text) {
@@ -92,51 +92,49 @@ function piLeds() {
   if (pi.mode === 'breath') return [0, 1, 2].map((i) => ((((t * 1.4) % 4) | 0) === i ? pi.col : null));
   return all(pi.col);
 }
-const oledC = canvas(17, 9);
-function drawOled() {
-  const g = oledC;
-  g.fillStyle = '#0c1420';
-  g.fillRect(0, 0, 17, 9);
-  g.fillStyle = '#9fe8ff';
-  const put = (x, y, w, h) => g.fillRect(3 + x, 2 + y, w, h);
-  if (pi.mode === 'morse') g.fillRect(pi.lit ? 2 : 7, 4, pi.lit ? 13 : 3, 2);
-  else if (room.t % 9 < 5) glyphs(Math.round(piTemp()) + 'C', 1, put);
-  else {
-    // 小屏上的猫脸
-    for (const [x, y, w, h] of [
-      [4, 1, 2, 2],
-      [11, 1, 2, 2],
-      [4, 3, 9, 4],
-    ])
-      g.fillRect(x, y, w, h);
-    g.fillStyle = '#0c1420';
-    const shut = room.t % 3 < 0.2;
-    g.fillRect(6, shut ? 5 : 4, 1, shut ? 1 : 2);
-    g.fillRect(10, shut ? 5 : 4, 1, shut ? 1 : 2);
-  }
+// 小黑盒子，放在电脑桌上显示器旁边，跟着桌子走
+const PI_AT = { x: 43, y: 11, w: 12, d: 9, h: 5 };
+function paintPi(x, y, z) {
+  const { w, d, h } = PI_AT,
+    b = { x0: x, x1: x + w, y0: y, y1: y + d };
+  box(b, z, h, '#3a3a46', '#26262f', '#1b1b23');
+  flat(x + 1, y + 1, x + w - 1, y + 2, z + h, '#4a4a58');
+  // 顶上的覆盆子标志
+  flat(x + 5, y + 4, x + 8, y + 7, z + h, '#e0406a');
+  flat(x + 5, y + 3, x + 8, y + 4, z + h, '#7fd070');
+  // 侧面的网口和两个 USB
+  face(b, 'r', 1, z + 1, 2, 3, '#c8ced8');
+  face(b, 'r', 4, z + 1, 2, 3, '#5a9ae0');
+  face(b, 'r', 7, z + 1, 1, 3, '#c8ced8');
 }
-// 画在家具贴图之上：亮着的灯和屏幕
-function drawPiLive(g, i, ox, oy) {
-  drawOled();
-  blitFace(g, oledC.canvas, 'l', i.x + 1, i.y + 2, 15, ox, oy);
+// 可以单独点它
+const PI = {
+  id: 'pi',
+  get x() {
+    return item('desk').x + PI_AT.x;
+  },
+  get y() {
+    return item('desk').y + PI_AT.y;
+  },
+  def: { n: '树莓派', w: PI_AT.w, d: PI_AT.d, stand: [4, 21, 3] },
+};
+// s、y 是相对房间原点的屏幕位置
+function onPi(s, y) {
+  const { w, d, h } = PI_AT,
+    left = PI.x - PI.y - d,
+    mid = (PI.x + PI.y + (w + d) / 2) / 2 - 24;
+  return s >= left - 1 && s <= left + w + d + 1 && y >= mid - h - 6 && y <= mid + 7;
+}
+// 正面一排三颗灯，灯光洒在桌面上
+function drawPiLive(g, ox, oy) {
+  const y = PI.y + PI_AT.d;
   piLeds().forEach((c, n) => {
-    const x = i.x + 21,
-      y = i.y + 6 + n * 4,
-      s = x - y + ox,
-      q = ((x + y) >> 1) + oy - 14;
-    g.fillStyle = c || '#6a5a60';
-    g.fillRect(s - 1, q - 1, 2, 3);
-    if (!c) return;
-    g.fillStyle = '#fff';
-    g.fillRect(s - 1, q - 1, 1, 1);
+    const x = PI.x + 2 + n * 3;
+    g.fillStyle = c || '#4a4a56';
+    g.fillRect(x - y + ox, ((x + y) >> 1) + oy - 28, 2, 2);
   });
-  if (hash(Math.floor(room.t * 12), 3) > 0.45) {
-    g.fillStyle = '#8aff8a';
-    g.fillRect(i.x + 3 - i.y - 8 + ox, ((i.x + 3 + i.y + 8) >> 1) + oy - 12, 1, 1);
-  }
 }
 function lightPi(L, P3) {
-  const i = item('pi'),
-    dark = room.state.lamp ? 0.45 : 0.9;
-  piLeds().forEach((c, n) => c && light(L, ...P3(i.x + 21, i.y + 6 + n * 4, 14), 34, c, dark));
+  const dark = room.state.lamp ? 0.4 : 0.85;
+  piLeds().forEach((c, n) => c && light(L, ...P3(PI.x + 2 + n * 3, PI.y + PI_AT.d + 3, 25), 30, c, dark));
 }
