@@ -2,7 +2,7 @@
 const lightC = canvas(1, 1),
   monC = canvas(29, 17),
   tvC = canvas(16, 13);
-const SAVE = 'tokyo-room-1';
+const SAVE = 'tokyo-room-2';
 
 function note(s) {
   toast(s, 'note');
@@ -162,24 +162,21 @@ function drawMonitor(t) {
     for (let i = 0; i < n; i++) g.fillRect(2 + (i % 12) * 2, 2 + ((i / 12) | 0) * 3, 1, 1 + (hash(i, 3) > 0.4));
     return;
   }
-  // 浏览器里放着涩谷的雨夜
-  g.fillStyle = '#2a2055';
+  // 迷你桌面：和真正的电脑桌面对应
+  g.fillStyle = '#3f8f94';
   g.fillRect(0, 0, 29, 17);
-  g.fillStyle = '#efe6d8';
-  g.fillRect(0, 0, 29, 2);
-  g.fillStyle = '#d9705f';
-  g.fillRect(1, 0, 1, 1);
-  for (let i = 0; i < 7; i++) {
-    const h = 4 + hash(i, 70) * 7;
-    g.fillStyle = i & 1 ? '#40307a' : '#54408f';
-    g.fillRect(i * 4, 13 - h, 4, h);
-    g.fillStyle = NEON[(i + Math.floor(t)) % 6];
-    g.fillRect(i * 4 + 1, 14 - h, 2, 2);
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = ['#ff7a5f', '#ffd98a', '#8fd0a0', '#f4ead8', '#ff9ac8', '#7fb8e8', '#ffd98a', '#c0a0e8'][i];
+    g.fillRect(2 + ((i / 4) | 0) * 4, 2 + (i % 4) * 3, 2, 2);
   }
-  g.fillStyle = '#1a1538';
-  g.fillRect(0, 13, 29, 4);
-  g.fillStyle = '#ff7a1f';
-  g.fillRect(((t * 9) % 36) - 5, 14, 4, 2);
+  g.fillStyle = '#f4ead8';
+  g.fillRect(12, 3, 14, 9);
+  g.fillStyle = '#d9705f';
+  g.fillRect(12, 3, 14, 2);
+  g.fillStyle = '#7a6a68';
+  for (let i = 0; i < 3; i++) g.fillRect(14, 6 + i * 2, 4 + ((hash(i, Math.floor(t)) * 7) | 0), 1);
+  g.fillStyle = '#c9a57a';
+  g.fillRect(0, 15, 29, 2);
 }
 function drawTv(t) {
   const g = tvC;
@@ -266,6 +263,14 @@ function applyLight(g, ox, oy) {
   if (s.tv) light(L, ...P3(tv.x + 34, tv.y + 26, 14), 60, '#7fe0e0', (s.lamp ? 0.3 : 0.65) + Math.sin(t * 11) * 0.05);
   if (!s.lamp || dim < 1)
     for (const b of STRING) light(L, ...P3(b.l ? 0 : b.p, b.l ? b.p : 0, b.v), 22, '#ffcf7a', 0.35);
+  const f = storm.light;
+  if (f > 0.01) {
+    light(L, wx + 10, wy, 170, '#b8c8ff', f);
+    L.globalAlpha = f * 0.45;
+    L.fillStyle = '#8f9fe0';
+    L.fillRect(0, 0, w, h);
+    L.globalAlpha = 1;
+  }
   g.globalCompositeOperation = 'multiply';
   g.globalAlpha = 1;
   g.drawImage(L.canvas, 0, 0);
@@ -364,6 +369,8 @@ function renderRoom() {
   if (st.rain > 0.01) drawRain(g, st.rain, view);
   g.drawImage(shellC.canvas, ox - SHELL_OX, oy - SHELL_OY);
   drawWindow(g, ox, oy, t, st.rain, room.state.window);
+  drawArt(g, ox, oy);
+  drawRoofRain(g, ox, oy, t, st.rain);
   drawMonitor(t);
   drawTv(t);
   use(g, ox, oy);
@@ -413,6 +420,7 @@ function stepRoom(dt) {
   stepCat(dt);
   for (const e of room.emotes) e.t += dt;
   room.emotes = room.emotes.filter((e) => e.t < 1.3);
+  stepStorm(dt);
   drawOutside(room.t, st.rain, dt);
 }
 
@@ -466,10 +474,10 @@ function roomTap(e) {
       note(s.window ? '推开窗，雨声一下子近了' : '关上窗，屋里安静下来');
       saveRoom();
     });
-  else if (h.wall === 'door') goTo(12, 116, leaveRoom);
+  else if (h.wall === 'door') goTo(12, DOOR.y + 12, leaveRoom);
   else if (h.wall === 'closet')
     goTo(
-      120,
+      CLOSET.x + 12,
       14,
       () => ((me.dir = 3), note(pick(['壁橱门关不上了，里面塞太满', '翻出一件去年的毛衣', '被子有太阳的味道']))),
     );
@@ -477,7 +485,7 @@ function roomTap(e) {
 }
 function fits(i, x, y) {
   if (x < 0 || y < 0 || x + i.def.w > ROOM.w || y + i.def.d > ROOM.d) return false;
-  if (x < 24 && y + i.def.d > 102 && !i.def.soft) return false; // 别把门堵住
+  if (x < 26 && y + i.def.d > DOOR.y - 2 && !i.def.soft) return false; // 别把门堵住
   return !room.items.some(
     (o) => o !== i && x < o.x + o.def.w && o.x < x + i.def.w && y < o.y + o.def.d && o.y < y + i.def.d,
   );
@@ -531,6 +539,7 @@ function enterRoom() {
   if (!roomReady) {
     buildShell();
     loadRoom();
+    loadArt();
     roomReady = true;
   }
   if (!homeCam) homeCam = { x: cam.x, y: cam.y, k: cam.k };
@@ -540,11 +549,11 @@ function enterRoom() {
   puffs.length = 0;
   document.body.classList.add('room');
   standUp();
-  Object.assign(me, { x: 34, y: 108, dir: 0, path: [], then: null });
+  Object.assign(me, { x: 36, y: DOOR.y + 10, dir: 0, path: [], then: null });
   resize(true);
-  Object.assign(cam, { x: 10, y: 32, vx: 0, vy: 0 });
+  Object.assign(cam, { x: 13, y: 41, vx: 0, vy: 0 });
   drawOutside(room.t, st.rain, 0);
-  note('我回来了。小花抬头看了你一眼');
+  note(pick(['我回来了。小花抬头看了你一眼', '下雨天，就待在家里吧', '小花伸了个懒腰']));
 }
 function exitRoom() {
   setEdit(false);
@@ -566,6 +575,7 @@ function click() {
 function initRoom() {
   $('home').onclick = () => fade(enterRoom);
   $('out').onclick = leaveRoom;
+  addEventListener('pointerdown', firstSound, true);
   $('edit').onclick = () => setEdit(!room.edit);
   $('tidy').onclick = () => {
     for (const i of room.items) [i.x, i.y] = [i.def.x, i.def.y];
@@ -577,8 +587,51 @@ function initRoom() {
     emote('heart', me);
     saveRoom();
   };
-  $('play').onclick = () => {
-    room.toGame = true;
-    $('me').onclick();
-  };
+}
+
+// 墙上的画框：挂着你在电脑里画的画
+const ART_KEY = 'tokyo-art';
+const artC = canvas(32, 24);
+function loadArt() {
+  let d = null;
+  try {
+    d = localStorage.getItem(ART_KEY);
+  } catch {}
+  paintPixels(artC, d && d.length === 768 ? d : DEFAULT_ART);
+}
+function drawArt(g, ox, oy) {
+  use(g, ox, oy);
+  onR(109, 47, 34, 28, '#6e4229');
+  onR(110, 48, 32, 26, '#a86f42');
+  blitFace(g, artC.canvas, 'l', 110, 0, 49, ox, oy);
+}
+// 雨打在墙头瓦檐上溅起的水花
+function drawRoofRain(g, ox, oy, t, rain) {
+  if (rain < 0.03) return;
+  for (let i = 0; i < rain * 70; i++) {
+    const k = t * (2.2 + hash(i, 5)) + hash(i, 6) * 9,
+      n = Math.floor(k),
+      f = k - n,
+      p = hash(i, n);
+    const [x, y] = i & 1 ? [p * ROOM.w, -3] : [-3, p * ROOM.d],
+      s = Math.round(x - y) + ox,
+      q = Math.round((x + y) / 2 - ROOM.h) + oy;
+    g.globalAlpha = 0.8 * (1 - f);
+    g.fillStyle = '#cfe4ff';
+    if (f < 0.35) g.fillRect(s, q - 2, 1, 2);
+    else {
+      g.fillRect(s - 1 - Math.round(f * 2), q - 2, 1, 1);
+      g.fillRect(s + 1 + Math.round(f * 2), q - 2, 1, 1);
+    }
+  }
+  g.globalAlpha = 1;
+}
+// 第一次点房间时把声音打开，除非上次是自己关掉的
+function firstSound(e) {
+  removeEventListener('pointerdown', firstSound, true);
+  let off = false;
+  try {
+    off = localStorage.getItem('tokyo-sound') === 'off';
+  } catch {}
+  if (!off && !sound.on && e.target.id !== 'snd') $('snd').onclick();
 }

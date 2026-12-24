@@ -63,7 +63,7 @@ function stepLofi() {
     now = a.currentTime,
     on = room.on && room.state.music;
   if (!lofi.bus) lofiBus();
-  lofi.bus.gain.setTargetAtTime(on ? 0.55 : 0, now, 0.3);
+  lofi.bus.gain.setTargetAtTime(on ? 0.7 * mix.music : 0, now, 0.3);
   if (!on) {
     lofi.next = 0;
     return;

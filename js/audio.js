@@ -8,7 +8,13 @@ const sound = {
     const a = (this.ctx = new (window.AudioContext || window.webkitAudioContext)());
     this.out = a.createGain();
     this.out.gain.value = 0;
-    this.out.connect(a.destination);
+    // 总输出限幅，打雷时不爆音
+    const lim = a.createDynamicsCompressor();
+    lim.threshold.value = -9;
+    lim.ratio.value = 14;
+    lim.attack.value = 0.002;
+    lim.release.value = 0.2;
+    this.out.connect(lim).connect(a.destination);
     const buf = a.createBuffer(1, a.sampleRate * 4, a.sampleRate),
       d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -99,8 +105,8 @@ const sound = {
     if (!this.on) return;
     const t = this.ctx.currentTime;
     stepLofi();
-    // 隔着窗户，雨声小一些
-    if (room.on) rain *= room.state.window ? 0.8 : 0.4;
+    stepRainSound(rain);
+    if (room.on) rain *= mix.rain * (room.state.window ? 0.9 : 0.35); // 隔着窗户，雨声小一些
     this.hiss.gain.setTargetAtTime(rain * 0.07, t, 0.2);
     this.body.gain.setTargetAtTime(rain * rain * 0.3, t, 0.2);
     // 漂移车的引擎与胎噪，越靠近路口越响
@@ -121,7 +127,7 @@ const sound = {
       this.tone(830, t + 0.2, 0.3, 0.05);
       this.next = t + 1.1;
     } // 布谷鸟提示音
-    if (rain > 0.05 && t > this.drip) {
+    if (!room.on && rain > 0.05 && t > this.drip) {
       this.tone(rnd(900, 2200), t, 0.05, rnd(0.005, 0.02));
       this.drip = t + rnd(0.03, 0.35) / (rain + 0.2);
     }

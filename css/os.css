@@ -1,0 +1,374 @@
+/* 电脑里的像素桌面 */
+#os {
+  position: fixed;
+  inset: 0;
+  background: #25406a;
+  color: #3a2a38;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+#os.boot {
+  animation: boot 0.45s steps(9);
+}
+@keyframes boot {
+  0% {
+    clip-path: inset(49% 30%);
+    filter: brightness(3);
+  }
+  50% {
+    clip-path: inset(48% 0);
+    filter: brightness(2);
+  }
+  100% {
+    clip-path: inset(0);
+  }
+}
+#wall {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 65% 100%;
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+#os canvas {
+  position: static;
+}
+#os #wall {
+  position: absolute;
+}
+#icons {
+  position: absolute;
+  inset: 12px auto 56px 10px;
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  gap: 6px;
+}
+#os button {
+  font: inherit;
+  color: inherit;
+  background: #f4ead8;
+  border: 2px solid #3a2a38;
+  box-shadow:
+    inset -2px -2px 0 #c9a57a,
+    inset 2px 2px 0 #fffaf0;
+  height: 40px;
+  min-width: 40px;
+  padding: 0 10px;
+}
+#os button:hover {
+  background: #fff4dc;
+}
+#os button:active,
+#os button.on {
+  background: #ffd98a;
+  box-shadow:
+    inset 2px 2px 0 #c9904a,
+    inset -2px -2px 0 #ffe8b8;
+}
+#os :focus-visible {
+  outline: 2px dashed #d0483a;
+  outline-offset: 2px;
+}
+#os .icon {
+  width: 92px;
+  height: 88px;
+  padding: 6px 2px 4px;
+  background: none;
+  border: 2px solid transparent;
+  box-shadow: none;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+#os .icon canvas {
+  width: 48px;
+  height: 48px;
+  cursor: pointer;
+}
+#os .icon span {
+  font-size: 14px;
+  padding: 0 4px;
+  background: #25406acc;
+  white-space: nowrap;
+}
+#os .icon:hover,
+#os .icon:focus-visible {
+  background: #ffffff2e;
+  border: 2px dotted #fff;
+  outline: 0;
+}
+.win {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #f4ead8;
+  border: 2px solid #3a2a38;
+  box-shadow:
+    inset 0 0 0 2px #fffaf0,
+    5px 5px 0 #1a243c88;
+}
+.win header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 4px 0 8px;
+  margin: 2px;
+  background: #a89a90;
+  color: #fff;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.win.front header {
+  background: #d9705f;
+}
+.win header canvas {
+  width: 24px;
+  height: 24px;
+  cursor: inherit;
+}
+.win header b {
+  flex: 1;
+  font-weight: 600;
+}
+#os .win .x {
+  height: 30px;
+  min-width: 34px;
+  padding: 0;
+  color: #3a2a38;
+  font-size: 20px;
+  line-height: 1;
+}
+.win .body {
+  padding: 10px 12px 12px;
+  max-height: calc(100vh - 130px);
+  max-height: calc(100dvh - 130px);
+  overflow: auto;
+}
+.win .row,
+.win .btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.win .row > span {
+  flex: 1;
+  min-width: 90px;
+}
+.win .hint {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #6a5660;
+}
+.win textarea {
+  width: 100%;
+  height: min(300px, 44vh);
+  resize: none;
+  border: 2px solid #3a2a38;
+  background: #fffaf0 repeating-linear-gradient(#0000 0 27px, #e0ccb0 27px 28px) local;
+  font: 16px/28px inherit;
+  font-family: inherit;
+  color: inherit;
+  padding: 0 10px;
+  display: block;
+}
+#os .game {
+  display: block;
+  width: 100%;
+  border: 2px solid #3a2a38;
+  image-rendering: pixelated;
+  cursor: default;
+  touch-action: none;
+}
+#os .game.cross {
+  cursor: crosshair;
+}
+.mines {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+  background: #3a2a38;
+  border: 2px solid #3a2a38;
+}
+#os .mines button {
+  height: auto;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  font-weight: 700;
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+}
+#os .mines .open {
+  background: #e2d2b8;
+  box-shadow: none;
+}
+#os .mines .flag {
+  color: #d0483a;
+}
+#os .mines canvas {
+  width: 88%;
+  height: auto;
+}
+.dpad {
+  display: grid;
+  grid-template-areas: ". b ." "d e f";
+  grid-template-columns: repeat(3, 60px);
+  grid-auto-rows: 44px;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+#os .dpad button {
+  height: 44px;
+  touch-action: none;
+}
+.dpad :nth-child(1) {
+  grid-area: b;
+}
+.dpad :nth-child(2) {
+  grid-area: d;
+}
+.dpad :nth-child(3) {
+  grid-area: e;
+}
+.dpad :nth-child(4) {
+  grid-area: f;
+}
+.pal {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin: 8px 0;
+}
+#os .pal button {
+  height: 32px;
+  min-width: 0;
+  padding: 0;
+  box-shadow: none;
+}
+#os .pal .on {
+  outline: 3px solid #d0483a;
+}
+#os .go {
+  background: #ffd98a;
+}
+.mix {
+  display: grid;
+  grid-template-columns: 6em 1fr 2.4em;
+  align-items: center;
+  gap: 8px;
+}
+.mix input {
+  width: 100%;
+  height: 38px;
+}
+.mix input::-webkit-slider-runnable-track {
+  background: #8a7a88;
+}
+.mix input::-moz-range-track {
+  background: #8a7a88;
+}
+.mix input::-webkit-slider-thumb {
+  background: #d9705f;
+  box-shadow: inset -3px -3px 0 #a84f42;
+}
+.mix input::-moz-range-thumb {
+  background: #d9705f;
+}
+.mix .val {
+  text-align: right;
+}
+.win .btns {
+  margin: 8px 0 0;
+}
+.files {
+  display: grid;
+  gap: 6px;
+}
+#os .files button {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#taskbar {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(46px + env(safe-area-inset-bottom));
+  padding: 3px 6px env(safe-area-inset-bottom);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #e0c8a0;
+  border-top: 2px solid #3a2a38;
+  box-shadow: inset 0 2px 0 #fff4dc;
+  z-index: 100000;
+}
+#os #osoff {
+  background: #d9705f;
+  color: #fff;
+  box-shadow:
+    inset -2px -2px 0 #a84f42,
+    inset 2px 2px 0 #f0a090;
+}
+#tasks {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 0;
+}
+#os .tab {
+  flex: 0 1 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#os .tab.front {
+  background: #ffd98a;
+}
+#clock {
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+#os #oscat {
+  position: absolute;
+  left: auto;
+  top: auto;
+  right: 4vw;
+  bottom: calc(46px + env(safe-area-inset-bottom));
+  width: min(320px, 62vw);
+  height: auto;
+  cursor: pointer;
+  z-index: 99999;
+}
+.os #bar,
+.os #toast {
+  display: none;
+}
+@media (max-width: 560px) {
+  #icons {
+    flex-flow: row wrap;
+    inset: 12px 8px auto;
+    gap: 8px 0;
+  }
+  #os .icon {
+    width: 33.3%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #os.boot {
+    animation: none;
+  }
+}

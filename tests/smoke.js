@@ -8,6 +8,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '../index.html');
 
 // 以下函数在网页里执行
 const street = () => {
+  exitRoom();
   let carHitsPerson = 0;
   const phases = new Set();
   for (let i = 0; i < 30 * 150; i++) {
@@ -27,6 +28,7 @@ const street = () => {
 
 // 只会躲车和躲路障的简单司机
 const highway = () => {
+  exitRoom();
   enterGame('hw');
   let n = 0;
   let chased = false;
@@ -54,6 +56,7 @@ const highway = () => {
 };
 
 const delivery = () => {
+  exitRoom();
   enterGame('city');
   let n = 0;
   while (game.state !== 'over' && n++ < 60 * 600) {
@@ -91,6 +94,30 @@ const home = () => {
   return { unreachable, catSpots: catSpots.size, overlaps, back: game.map };
 };
 
+// 电脑桌面：每个程序都能打开和关闭，扫雷能玩完一局，雷声能响
+const desktop = () => {
+  backToDesk();
+  const opened = [];
+  for (const [id, a] of Object.entries(APPS)) {
+    if (a.run) continue;
+    openApp(id);
+    for (let i = 0; i < 20; i++) stepOS(1 / 20);
+    if (id === 'mines') {
+      const cells = document.querySelectorAll('.mines button');
+      for (let i = 0; i < cells.length; i++) document.querySelectorAll('.mines button')[i].click();
+    }
+    opened.push(id);
+  }
+  const minesDone = /秒|尾巴了/.test(document.querySelector('.mines').nextSibling.textContent);
+  while (os.wins.length) closeWin(os.wins[0]);
+  st.rain = st.target = 1;
+  strike(0.1);
+  for (let i = 0; i < 60 * 3; i++) step(1 / 60);
+  $('osoff').click();
+  render();
+  return { opened: opened.length, minesDone, closed: !os.open, struck: storm.n };
+};
+
 (async () => {
   const browser = await chromium.launch();
   const run = async (fn) => {
@@ -105,13 +132,14 @@ const home = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r] = await Promise.all([run(street), run(highway), run(delivery), run(home)]);
+  const [s, h, d, r, o] = await Promise.all([run(street), run(highway), run(delivery), run(home), run(desktop)]);
   assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);
   assert.strictEqual(s.carHitsPerson, 0);
   assert(h.ended && h.chased && h.checkpoints >= 1 && Number.isFinite(h.score));
   assert(d.ended && d.inside);
   assert.deepStrictEqual([r.unreachable, r.overlaps, r.back], [[], [], 'city']);
   assert(r.catSpots >= 3);
+  assert(o.opened >= 6 && o.minesDone && o.closed && o.struck >= 1);
   await browser.close();
   console.log('通过');
 })().catch((e) => {

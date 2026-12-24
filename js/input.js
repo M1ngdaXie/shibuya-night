@@ -87,7 +87,7 @@ cv.addEventListener(
 );
 
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || os.open) return;
   if (
     (e.code.startsWith('Arrow') && e.target.tagName !== 'INPUT') ||
     (game.on && /^(Key[WASD]|Space|ShiftLeft)$/.test(e.code) && !(e.code === 'Space' && e.target.tagName === 'BUTTON'))
@@ -119,6 +119,9 @@ $('snd').onclick = () => {
   sound.toggle();
   $('snd').textContent = sound.on ? '声音 开' : '声音 关';
   $('snd').setAttribute('aria-pressed', sound.on);
+  try {
+    localStorage.setItem('tokyo-sound', sound.on ? 'on' : 'off');
+  } catch {}
 };
 
 $('zi').onclick = () => zoom(1);

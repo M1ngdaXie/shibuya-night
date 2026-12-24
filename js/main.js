@@ -59,7 +59,8 @@ function frame(now) {
   step(dt);
   if (game.map === 'hw') camHw(dt);
   place();
-  render();
+  if (os.open) stepOS(dt);
+  else render();
   hud();
   const walking = sig.phase === 'walk' && sig.t > 0;
   sound.update(st.rain, walking && sig.t < 9 && game.map === 'city');
@@ -73,11 +74,16 @@ initGame();
 
 initRoom();
 
+initOS();
+
 for (const c of COUPES)
   for (let i = 0; i < ANG; i += 12) for (const b of [true, false]) carSprite('coupe', c, b, (i / ANG) * Math.PI * 2);
 
 resize(true);
 
 setRain();
+
+// 打开网页就在家里
+enterRoom();
 
 requestAnimationFrame(frame);

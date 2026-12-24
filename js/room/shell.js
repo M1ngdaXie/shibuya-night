@@ -1,5 +1,5 @@
 // 房间本体：榻榻米、木墙、壁橱、窗户，以及墙上挂的东西
-const ROOM = { w: 150, d: 130, h: 94 };
+const ROOM = { w: 186, d: 160, h: 94 };
 const WOOD = { t: '#d9a066', l: '#b97a48', r: '#96603a', d: '#6e4229', e: '#f0c48a' };
 
 const wallL = { x0: 0, x1: 0, y0: 0, y1: ROOM.d }, // 左墙，u = d - y
@@ -7,19 +7,19 @@ const wallL = { x0: 0, x1: 0, y0: 0, y1: ROOM.d }, // 左墙，u = d - y
 const onL = (y, v, w, h, c) => face(wallL, 'r', ROOM.d - y - w, v, w, h, c); // 用 y 坐标定位
 const onR = (x, v, w, h, c) => face(wallR, 'l', x, v, w, h, c);
 
-const WIN = { y: 28, w: 66, z: 36, h: 44 }; // 左墙上的窗
-const DOOR = { y: 104, w: 24, h: 70 }; // 左墙靠外的门
-const CLOSET = { x: 108, w: 40, h: 76 }; // 右墙上的壁橱
+const WIN = { y: 34, w: 84, z: 36, h: 44 }; // 左墙上的窗
+const DOOR = { y: 133, w: 24, h: 70 }; // 左墙靠外的门
+const CLOSET = { x: 144, w: 40, h: 76 }; // 右墙上的壁橱
 
 function paintFloor() {
   // 六张榻榻米，深色布边
   const mats = [
-    [0, 0, 75, 43],
-    [75, 0, 150, 43],
-    [0, 43, 50, 130],
-    [50, 43, 100, 87],
-    [50, 87, 100, 130],
-    [100, 43, 150, 130],
+    [0, 0, 93, 53],
+    [93, 0, 186, 53],
+    [0, 53, 62, 160],
+    [62, 53, 124, 107],
+    [62, 107, 124, 160],
+    [124, 53, 186, 160],
   ];
   mats.forEach(([x0, y0, x1, y1], n) => {
     const base = n & 1 ? ['#c9bd7c', '#bfb272'] : ['#c2b676', '#b8ab6c'],
@@ -37,8 +37,8 @@ function paintFloor() {
     }
   });
   // 门口的一小块木地板
-  flat(0, 102, 26, 130, 0, '#b9824f');
-  for (let y = 106; y < 130; y += 6) flat(0, y, 26, y + 1, 0, '#96643b');
+  flat(0, DOOR.y - 2, 28, ROOM.d, 0, '#b9824f');
+  for (let y = DOOR.y + 3; y < ROOM.d; y += 6) flat(0, y, 28, y + 1, 0, '#96643b');
   // 地板厚度
   const slab = { x0: 0, x1: ROOM.w, y0: 0, y1: ROOM.d };
   face(slab, 'l', 0, -9, ROOM.w, 9, '#8a5636');
@@ -68,8 +68,8 @@ function paintWalls() {
   onL(0, 30, d, 3, '#7d4c30');
   onR(0, 30, w, 3, '#96603a');
   // 柱子与横梁
-  for (const y of [0, 98]) onL(y, 0, 5, h, '#8a5636');
-  for (const x of [0, 104]) onR(x, 0, 4, h, '#a06a40');
+  for (const y of [0, 126]) onL(y, 0, 5, h, '#8a5636');
+  for (const x of [0, 140]) onR(x, 0, 4, h, '#a06a40');
   onL(0, 84, d, 4, '#8a5636');
   onR(0, 84, w, 4, '#a06a40');
   // 墙顶厚度
@@ -187,11 +187,11 @@ function paintWallThings() {
 
 // 横跨墙角的小彩灯
 const STRING = [];
-for (let i = 0; i <= 26; i++) {
-  const k = i / 26,
+for (let i = 0; i <= 32; i++) {
+  const k = i / 32,
     sag = Math.sin(k * Math.PI * 4) ** 2 * 6;
   STRING.push(
-    k < 0.45 ? { l: 1, p: 96 - (k / 0.45) * 94, v: 83 - sag } : { l: 0, p: ((k - 0.45) / 0.55) * 102, v: 83 - sag },
+    k < 0.45 ? { l: 1, p: 124 - (k / 0.45) * 122, v: 83 - sag } : { l: 0, p: ((k - 0.45) / 0.55) * 138, v: 83 - sag },
   );
 }
 
@@ -248,6 +248,19 @@ function drawOutside(t, rain, dt) {
   g.fillRect(56, 28, 7, 3);
   g.fillStyle = '#c9f4ff';
   g.fillRect(56 + (Math.floor(t * 3) % 6), 29, 2, 1);
+  if (storm.light > 0.02) {
+    g.fillStyle = `rgba(205,215,255,${storm.light * 0.55})`;
+    g.fillRect(0, 0, w, h);
+    if (storm.near < 0.55 && storm.light > 0.3) {
+      g.fillStyle = '#fff';
+      let x = 20 + storm.x * 44;
+      for (let y = 0; y < 26; y++) {
+        x += Math.round((hash(y, storm.n) - 0.5) * 3.4);
+        g.fillRect(x, y, y < 16 ? 2 : 1, 1);
+        if (y === 11) for (let k = 0; k < 8; k++) g.fillRect(x + k, y + k, 1, 1);
+      }
+    }
+  }
   // 雨和玻璃上的水珠
   if (rain > 0.02) {
     g.fillStyle = 'rgba(190,215,255,.45)';
@@ -273,7 +286,42 @@ function drawOutside(t, rain, dt) {
         g.fillRect(d.x | 0, (d.y | 0) - 6, 1, 6);
       }
     }
+    // 雨点撞在玻璃上炸开
+    for (let i = 0; i < rain * 26; i++) {
+      const k = t * (3 + hash(i, 15)) + hash(i, 16) * 7,
+        n = Math.floor(k),
+        f = k - n,
+        x = (hash(i, n) * w) | 0,
+        y = (hash(n, i) * h) | 0;
+      if (f > 0.5) continue;
+      g.fillStyle = `rgba(235,245,255,${0.9 - f * 1.6})`;
+      if (f < 0.15) g.fillRect(x, y, 2, 2);
+      else
+        for (const [a, b] of [
+          [-2, 0],
+          [2, 0],
+          [0, -2],
+          [1, 2],
+        ])
+          g.fillRect(x + a, y + b, 1, 1);
+    }
   }
+  // 铁皮屋檐和檐下滴水
+  g.fillStyle = '#2b2338';
+  g.fillRect(0, 0, w, 4);
+  g.fillStyle = '#5a4a68';
+  for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 2, 4);
+  g.fillStyle = '#8a7a98';
+  g.fillRect(0, 4, w, 1);
+  if (rain > 0.02)
+    for (let i = 0; i < 11; i++) {
+      const p = 1.5 - rain + hash(i, 25) * 0.9,
+        f = ((t + hash(i, 26) * 5) % p) / p,
+        x = 3 + i * 8;
+      g.fillStyle = '#d8ecff';
+      if (f < 0.55) g.fillRect(x, 5, 1, 1 + Math.round(f * 3));
+      else g.fillRect(x, 5 + ((f - 0.55) / 0.45) ** 2 * h, 1, 3);
+    }
 }
 
 // 把一张平面图贴到左墙上
@@ -337,17 +385,17 @@ function paintLaundry() {
       for (let v = 80 - h + 3; v < 78; v += 5) onR(x + 2, v, w - 4, 2, d);
     }
   };
-  hang(108, 15, 22, '#efe6d8', '#cbbda8', 'shirt');
-  hang(122, 12, 26, '#7fa88a', '#fff4d8', 'towel');
-  hang(133, 15, 24, '#7f97b8', '#5f7698', 'shirt');
+  hang(144, 15, 22, '#efe6d8', '#cbbda8', 'shirt');
+  hang(158, 12, 26, '#7fa88a', '#fff4d8', 'towel');
+  hang(169, 15, 24, '#7f97b8', '#5f7698', 'shirt');
 }
 
 let shellC = null;
-const SHELL_OX = 160,
+const SHELL_OX = ROOM.d + 30,
   SHELL_OY = 120;
 function buildShell() {
   if (shellC) return;
-  shellC = canvas(330, 290);
+  shellC = canvas(ROOM.w + ROOM.d + 60, ROOM.h + (ROOM.w + ROOM.d) / 2 + 60);
   use(shellC, SHELL_OX, SHELL_OY);
   paintWalls();
   paintFloor();

@@ -14,10 +14,10 @@ const room = {
   t: 0,
   puffT: 0,
 };
-const me = { x: 70, y: 112, z: 0, dir: 1, path: [], act: null, seat: null, then: null, step: 0, busy: 0, blink: 0 };
+const me = { x: 90, y: 132, z: 0, dir: 1, path: [], act: null, seat: null, then: null, step: 0, busy: 0, blink: 0 };
 const cat = {
-  x: 100,
-  y: 100,
+  x: 126,
+  y: 126,
   z: 0,
   dir: 0,
   path: [],
@@ -158,7 +158,6 @@ function standUp() {
   if (me.act === 'tea') room.state.tea = false;
   me.act = null;
   me.busy = 0;
-  $('play').hidden = true;
 }
 function goTo(x, y, then) {
   standUp();
@@ -188,8 +187,7 @@ function useItem(i) {
     goTo(c.x + c.def.w / 2, c.y + c.def.d + 5, () => {
       sit(c, 'pc', 3);
       s.pc = true;
-      $('play').hidden = false;
-      note('打开电脑。先摸会儿鱼吧');
+      bootOS();
     });
   } else if (i.id === 'table' || id === 'zabu') {
     const z = item('zabu');
@@ -256,6 +254,10 @@ function useItem(i) {
       emote('note', me, 3);
       sound.strum?.();
     });
+  else if (i.id === 'kitchen')
+    then(() => note(pick(['锅里煮着乌冬，咕嘟咕嘟', '碗先泡着，等会儿洗', '下雨天适合喝热汤'])));
+  else if (i.id === 'tower')
+    then(() => (cat.on === i ? note('小花在最高处巡视领地') : (note('拍了拍猫爬架'), catGo('tower'))));
   else if (i.id === 'basket') then(() => note(pick(['明天一定洗', '这件还能再穿一天'])));
   else if (i.id.startsWith('books')) then(() => note('说好这周看完的'));
 }
@@ -283,7 +285,7 @@ function stepMe(dt) {
 }
 
 // ---------- 猫 ----------
-const CAT_LIKES = ['zabu', 'zabu2', 'futon', 'box', 'desk', 'tv', 'table'];
+const CAT_LIKES = ['zabu', 'zabu2', 'futon', 'box', 'desk', 'tv', 'table', 'tower'];
 function catGo(id) {
   const i = item(id);
   if (!i || cat.jump) return;
@@ -388,7 +390,7 @@ function stepCat(dt) {
   if (r < 0.62) catGo(pick(CAT_LIKES.filter((k) => item(k) !== cat.on && item(k) !== me.seat)));
   else if (r < 0.85) {
     leaveSpot();
-    cat.path = findPath(cat.x, cat.y, rnd(20, 140), rnd(40, 124), 1);
+    cat.path = findPath(cat.x, cat.y, rnd(20, ROOM.w - 10), rnd(40, ROOM.d - 8), 1);
     cat.pose = 'walk';
     cat.wait = rnd(2, 5);
   } else {
