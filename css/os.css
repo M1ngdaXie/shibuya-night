@@ -372,3 +372,107 @@
     animation: none;
   }
 }
+
+/* 终端 */
+.win .term {
+  --bg: #101814;
+  --fg: #8fe8a4;
+  --hi: #d8ffe0;
+  --dim: #6fa880;
+  --err: #ff9a8a;
+  background: var(--bg);
+  color: var(--fg);
+  margin: 0 4px 4px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font:
+    15px/1.45 ui-monospace,
+    Menlo,
+    Consolas,
+    "Noto Sans Mono CJK SC",
+    monospace;
+}
+.win .term[data-theme="amber"] {
+  --bg: #1c1408;
+  --fg: #ffc46a;
+  --hi: #ffe8c0;
+  --dim: #c0935a;
+  --err: #ff8f70;
+}
+.win .term[data-theme="paper"] {
+  --bg: #fffaf0;
+  --fg: #3a2a38;
+  --hi: #1f5f7a;
+  --dim: #7a6670;
+  --err: #b8322a;
+}
+.tout {
+  height: min(360px, 46vh);
+  overflow: auto;
+  cursor: text;
+}
+.tout pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tout .hi {
+  color: var(--hi);
+}
+.tout .dim,
+.tout .cmd {
+  color: var(--dim);
+}
+.tout .err {
+  color: var(--err);
+}
+.tout .art {
+  line-height: 1;
+  white-space: pre;
+}
+.tin {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--dim);
+  padding-top: 6px;
+}
+.tin .ps {
+  color: var(--dim);
+  white-space: nowrap;
+}
+#os .tin input {
+  flex: 1;
+  width: 0;
+  min-width: 80px;
+  height: 34px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--hi);
+  caret-color: var(--fg);
+  background: none;
+  border: 0;
+  outline: 0;
+  cursor: text;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+#os .chips button {
+  flex: none;
+  height: 36px;
+  background: none;
+  color: var(--fg);
+  border: 1px solid var(--dim);
+  box-shadow: none;
+}
+@media (max-width: 560px) {
+  .win .term {
+    font-size: 13px;
+  }
+}

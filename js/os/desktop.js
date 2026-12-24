@@ -207,6 +207,24 @@ const ICONS = {
     '................',
   ],
 };
+ICONS.term = [
+  '................',
+  '.kkkkkkkkkkkkkk.',
+  '.kggggggggggggk.',
+  '.kkkkkkkkkkkkkk.',
+  '.kkkkkkkkkkkkkk.',
+  '.kklkkkkkkkkkkk.',
+  '.kkklkkkkkkkkkk.',
+  '.kkkklkkkkkkkkk.',
+  '.kkklkkkkkkkkkk.',
+  '.kklkklllkkkkkk.',
+  '.kkkkkkkkkkkkkk.',
+  '.kkllllkklllkkk.',
+  '.kkkkkkkkkkkkkk.',
+  '.kkkkkkkkkkkkkk.',
+  '................',
+  '................',
+];
 const iconOf = (k) => sprite(ICONS[k], ICON_PAL);
 
 // ---------- 窗口 ----------
@@ -390,8 +408,7 @@ function drawOsCat() {
     c.hidden = !on;
     if (on) {
       beep(300);
-      const n = os.front;
-      if (n?.id === 'note') n.type?.('fjjjjjk;;;;');
+      os.front?.type?.('fjjjjjk;;;;');
     }
   }
   if (!on) return;

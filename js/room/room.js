@@ -31,6 +31,17 @@ function loadRoom() {
     const p = d.p?.[id] || [def.x, def.y];
     return { id, def, x: clamp(p[0], 0, ROOM.w - def.w), y: clamp(p[1], 0, ROOM.d - def.d) };
   });
+  // 新加的家具可能撞上你摆好的东西，给它找个最近的空位
+  for (const i of room.items)
+    if (d.p && !d.p[i.id] && !fits(i, i.x, i.y)) {
+      let best = null;
+      for (let y = 0; y <= ROOM.d - i.def.d; y += 2)
+        for (let x = 0; x <= ROOM.w - i.def.w; x += 2) {
+          const far = Math.hypot(x - i.x, y - i.y);
+          if ((!best || far < best[0]) && fits(i, x, y)) best = [far, x, y];
+        }
+      if (best) [, i.x, i.y] = best;
+    }
 }
 
 // ---------- 家具贴图 ----------
@@ -214,6 +225,7 @@ function animateItem(g, i, ox, oy) {
     t = room.t;
   if (i.id === 'desk') blitFace(g, monC.canvas, 'l', i.x + 11, i.y + 10, 29, ox, oy);
   if (i.id === 'tv' && s.tv) blitFace(g, tvC.canvas, 'r', i.x + 18, i.y + 40 - 3, 15, ox, oy);
+  if (i.id === 'pi') drawPiLive(g, i, ox, oy);
   if (i.id === 'record' && s.music) {
     const a = t * 3.5,
       [x, y] = [i.x + 10 - i.y - 9 + ox, ((i.x + 10 + i.y + 9) >> 1) + oy - 20];
@@ -263,6 +275,7 @@ function applyLight(g, ox, oy) {
   light(L, wx + 40, wy + 24, 80, '#5f8aff', s.lamp ? 0.12 : 0.45);
   const desk = item('desk');
   if (s.pc) light(L, ...P3(desk.x + 26, desk.y + 26, 30), 64, '#8ab0ff', s.lamp ? 0.4 : 0.8);
+  lightPi(L, P3);
   const st0 = item('stove');
   light(L, ...P3(st0.x + 12, st0.y + 14, 9), 46, '#ff8a3f', (s.lamp ? 0.5 : 0.85) + Math.sin(t * 7) * 0.04);
   const tv = item('tv');
@@ -407,6 +420,7 @@ function stepRoom(dt) {
   for (const e of room.emotes) e.t += dt;
   room.emotes = room.emotes.filter((e) => e.t < 1.3);
   stepStorm(dt);
+  stepPi(dt);
   stepTown(dt);
   drawOutside(room.t, st.rain, dt);
 }

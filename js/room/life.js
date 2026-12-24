@@ -259,6 +259,20 @@ function useItem(i) {
     then(() => note(pick(['锅里煮着乌冬，咕嘟咕嘟', '碗先泡着，等会儿洗', '下雨天适合喝热汤'])));
   else if (i.id === 'tower')
     then(() => (cat.on === i ? note('小花在最高处巡视领地') : (note('拍了拍猫爬架'), catGo('tower'))));
+  else if (i.id === 'pi')
+    then(() => {
+      const next = { breath: 'rainbow', rainbow: 'blink', blink: 'off', off: 'breath' };
+      pi.mode = next[pi.mode] || 'breath';
+      click();
+      note(
+        {
+          breath: `树莓派，${piTemp().toFixed(1)}°C，呼吸灯`,
+          rainbow: '树莓派切到彩虹灯',
+          blink: '灯开始一闪一闪',
+          off: 'LED 关了。电脑终端里也能控制它',
+        }[pi.mode],
+      );
+    });
   else if (i.id === 'basket') then(() => note(pick(['明天一定洗', '这件还能再穿一天'])));
   else if (i.id.startsWith('books')) then(() => note('说好这周看完的'));
 }

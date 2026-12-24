@@ -4,6 +4,7 @@ APPS.hw = { n: '首都高夜奔', icon: 'race', run: () => launchGame('hw') };
 APPS.city = { n: '漂移送外卖', icon: 'drift', run: () => launchGame('city') };
 APPS.mines = { n: '别踩猫尾巴', icon: 'mines', w: 340, open: openMines };
 APPS.snake = { n: '寿司列车', icon: 'snake', w: 372, open: openSnake };
+APPS.term = { n: '终端', icon: 'term', w: 600, open: openTerm };
 APPS.paint = { n: '画图', icon: 'paint', w: 420, open: openPaint };
 APPS.note = { n: '日记本', icon: 'note', w: 380, open: openNote };
 APPS.rain = { n: '雨声', icon: 'rain', w: 340, open: openMixer };
