@@ -72,6 +72,16 @@ function paintWalls() {
   for (const x of [0, 140]) onR(x, 0, 4, h, '#a06a40');
   onL(0, 84, d, 4, '#8a5636');
   onR(0, 84, w, 4, '#a06a40');
+  // 墙角、墙根、横梁下的暗部
+  for (let i = 0; i < 9; i++) {
+    const c = `rgba(70,30,40,${0.16 * (1 - i / 9)})`;
+    onL(i * 2, 0, 2, h, c);
+    onR(i * 2, 0, 2, h, c);
+    onL(0, i, d, 1, c);
+    onR(0, i, w, 1, c);
+  }
+  onL(0, 81, d, 3, 'rgba(70,30,40,.16)');
+  onR(0, 81, w, 3, 'rgba(70,30,40,.16)');
   // 墙顶厚度
   flat(-6, -6, w, 0, h, '#6e4229');
   flat(-6, 0, 0, d, h, '#6e4229');
@@ -138,18 +148,20 @@ function paintWallThings() {
     onR(x, v, w, h, bg);
     fn(x, v);
   };
-  poster(6, 52, 17, 24, '#e8654f', (x, v) => {
-    for (let i = 0; i < 11; i++)
-      onR(
-        x + 3 + i,
-        v + 11 - Math.round(Math.sqrt(30 - (i - 5) ** 2)) + 3,
-        1,
-        Math.round(Math.sqrt(30 - (i - 5) ** 2)) * 2,
-        '#ffe0a0',
-      );
-    onR(x + 5, v + 2, 7, 8, '#3f2f3a');
-    onR(x + 5, v + 10, 2, 2, '#3f2f3a');
-    onR(x + 10, v + 10, 2, 2, '#3f2f3a');
+  poster(6, 50, 19, 27, '#e8654f', (x, v) => {
+    for (let i = -7; i <= 7; i++) {
+      const k = Math.round(Math.sqrt(56 - i * i));
+      onR(x + 9 + i, v + 16 - k, 1, k * 2, '#ffe0a0');
+    }
+    // 屋脊上的黑猫
+    onR(x, v, 19, 5, '#3a2436');
+    const C = ['k...k', 'kkkkk', 'kykyk', 'kkkkk', '.kkk.', 'kkkkk', 'kkkkk', 'kkkkk'];
+    C.forEach((r, a) =>
+      [...r].forEach((c, b) => c !== '.' && onR(x + 7 + b, v + 12 - a, 1, 1, c === 'y' ? '#ffd35c' : '#2a1a2a')),
+    );
+    onR(x + 12, v + 5, 1, 1, '#2a1a2a');
+    onR(x + 13, v + 5, 1, 4, '#2a1a2a');
+    onR(x + 3, v + 24, 13, 1, '#fff4d8');
   });
   // 便利贴与拍立得
   for (const [x, v, c] of [
@@ -163,13 +175,6 @@ function paintWallThings() {
     onR(x, v, 5, 5, c);
     if (c === '#fff') onR(x + 1, v + 1, 3, 3, x === 70 ? '#7f97b8' : '#e8a56a');
   }
-  // 圆钟
-  for (let i = -5; i <= 5; i++) {
-    const k = Math.round(Math.sqrt(30 - i * i));
-    onR(50 + i, 72 - k, 1, k * 2, Math.abs(i) > 4 ? '#7d4c30' : '#fffaf0');
-  }
-  onR(50, 72, 1, 4, '#4a2f2a');
-  onR(50, 72, 3, 1, '#4a2f2a');
   // 左墙：窗边的小架子、挂画、风铃
   onL(6, 70, 14, 2, WOOD.t);
   onL(6, 69, 14, 1, WOOD.d);
@@ -179,10 +184,18 @@ function paintWallThings() {
     [16, 3, 7, '#e8b04a'],
   ])
     onL(y, 72, w, h, c);
-  onL(7, 46, 13, 16, '#fffaf0');
-  onL(8, 47, 11, 14, '#7f97b8');
-  for (let i = 0; i < 11; i++)
-    onL(8 + i, 47, 1, Math.max(2, 9 - Math.abs(i - 5) * 1.5) | 0, i > 3 && i < 7 ? '#fffaf0' : '#4e5f86');
+  // 富士山版画
+  onL(5, 44, 17, 21, '#6e4229');
+  onL(6, 45, 15, 19, '#fffaf0');
+  onL(7, 46, 13, 17, '#f0b48a');
+  onL(7, 57, 13, 6, '#7f9fc0');
+  onL(16, 57, 3, 3, '#e8604f');
+  for (let i = 0; i < 13; i++) {
+    const h = 12 - Math.abs(i - 6) * 1.6;
+    if (h > 0) onL(7 + i, 46, 1, Math.round(h), '#3f5f8a');
+    if (h > 6) onL(7 + i, 46 + Math.round(h) - Math.round((h - 5) * 0.7), 1, Math.round((h - 5) * 0.7), '#fffaf0');
+  }
+  onL(7, 46, 13, 2, '#2f4a5a');
 }
 
 // 横跨墙角的小彩灯
@@ -220,12 +233,12 @@ function drawOutside(t, rain, dt) {
   g.fillStyle = '#ff7a3a';
   for (let y = 0; y < 34; y++) {
     const k = y < 8 ? 0 : ((y - 8) / 26) ** 1.8 * 6;
-    g.fillRect(44 - k, 8 + y, 1, 1);
-    g.fillRect(44 + k, 8 + y, 1, 1);
-    if (y % 5 === 0) g.fillRect(44 - k, 8 + y, k * 2, 1);
+    g.fillRect(62 - k, 8 + y, 1, 1);
+    g.fillRect(62 + k, 8 + y, 1, 1);
+    if (y % 5 === 0) g.fillRect(62 - k, 8 + y, k * 2, 1);
   }
   g.fillStyle = '#fff0c0';
-  g.fillRect(42, 24, 5, 2);
+  g.fillRect(60, 24, 5, 2);
   for (const b of SKY) {
     g.fillStyle = b.s & 1 ? '#1f1a42' : '#29214f';
     g.fillRect(b.x, h - b.h, b.w, b.h);
@@ -243,11 +256,11 @@ function drawOutside(t, rain, dt) {
   g.fillStyle = on ? '#ffd0e4' : '#7a3a60';
   for (let i = 0; i < 5; i++) g.fillRect(7 + (i & 1), 22 + i * 3, 2, 2);
   g.fillStyle = '#3fe0ff';
-  g.fillRect(55, 27, 9, 5);
+  g.fillRect(25, 26, 9, 5);
   g.fillStyle = '#10304a';
-  g.fillRect(56, 28, 7, 3);
+  g.fillRect(26, 27, 7, 3);
   g.fillStyle = '#c9f4ff';
-  g.fillRect(56 + (Math.floor(t * 3) % 6), 29, 2, 1);
+  g.fillRect(26 + (Math.floor(t * 3) % 6), 28, 2, 1);
   if (storm.light > 0.02) {
     g.fillStyle = `rgba(205,215,255,${storm.light * 0.55})`;
     g.fillRect(0, 0, w, h);
@@ -325,8 +338,9 @@ function drawOutside(t, rain, dt) {
 }
 
 // 把一张平面图贴到左墙上
-function blitOnLeft(g, img, y, z, w, h, ox, oy) {
+function blitOnLeft(g, img, y, z, w, h, ox, oy, skip) {
   for (let i = 0; i < w; i++) {
+    if (skip?.(i)) continue;
     const yy = y + w - 1 - i,
       s = -yy - 1 + ox,
       q = Math.floor(yy / 2) + oy;
@@ -403,4 +417,32 @@ function buildShell() {
   paintDoor();
   paintWallThings();
   paintLaundry();
+}
+
+// 会走的圆钟，显示真实时间
+function drawClock(g, ox, oy) {
+  use(g, ox, oy);
+  const x = 52,
+    v = 70,
+    d = new Date();
+  for (let i = -6; i <= 6; i++) {
+    const k = Math.round(Math.sqrt(42 - i * i)),
+      n = Math.round(Math.sqrt(Math.max(0, 27 - i * i)));
+    onR(x + i, v - k, 1, k * 2, '#6e4229');
+    if (Math.abs(i) < 6) onR(x + i, v - n, 1, n * 2, '#fffaf0');
+  }
+  for (const [a, b] of [
+    [0, 4],
+    [0, -5],
+    [4, 0],
+    [-5, 0],
+  ])
+    onR(x + a, v + b, 1, 1, '#b0a494');
+  const hand = (turn, len, c) => {
+    const a = turn * Math.PI * 2;
+    for (let i = 0; i <= len; i++) onR(x + Math.round(Math.sin(a) * i), v + Math.round(Math.cos(a) * i), 1, 1, c);
+  };
+  hand((d.getHours() % 12) / 12 + d.getMinutes() / 720, 2, '#3a2430');
+  hand(d.getMinutes() / 60, 4, '#3a2430');
+  onR(x, v, 1, 1, '#d9705f');
 }

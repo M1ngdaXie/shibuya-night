@@ -189,6 +189,20 @@ const CAT_ART = {
     'kwwwwwwwwwwwwwWk',
     '.kkkkkkkkkkkkkk.',
   ],
+  // 被炉里只露出一个头和两只前爪
+  peek: [
+    '..k......k...',
+    '.kbk....kok..',
+    '.kbpkkkkpok..',
+    'kbbbbwwooook.',
+    'kbbbwwwwoook.',
+    'kbbewwwwewok.',
+    'kwbewwwwewwk.',
+    'kwpwwppwwwpk.',
+    '.kwwwwwwwwk..',
+    '.kwwkkkkwwk..',
+    '..kk....kk...',
+  ],
   sleep: [
     '.....kkkkkkkk.....',
     '...kkwwooooookk...',

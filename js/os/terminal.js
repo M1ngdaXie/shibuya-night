@@ -28,13 +28,15 @@ function keyClick(big) {
 const catDoing = () =>
   cat.act === 'eat'
     ? '吃饭'
-    : cat.pose === 'sleep'
-      ? '睡觉'
-      : cat.pose === 'loaf'
-        ? '趴着'
-        : cat.pose.startsWith('walk')
-          ? '巡逻'
-          : '发呆';
+    : cat.pose === 'peek'
+      ? '烤火'
+      : cat.pose === 'sleep'
+        ? '睡觉'
+        : cat.pose === 'loaf'
+          ? '趴着'
+          : cat.pose.startsWith('walk')
+            ? '巡逻'
+            : '发呆';
 const placeOf = () => (cat.on ? cat.on.def.n : '地上');
 
 function openTerm(body, win) {
@@ -146,7 +148,7 @@ function openTerm(body, win) {
     top: [
       '小花的系统监视器',
       () => {
-        const load = { 睡觉: 98, 趴着: 71, 吃饭: 88, 巡逻: 54, 发呆: 33 },
+        const load = { 睡觉: 98, 趴着: 71, 烤火: 99, 吃饭: 88, 巡逻: 54, 发呆: 33 },
           d = catDoing(),
           bar = (n) => '█'.repeat(Math.round(n / 5)).padEnd(20, '░'),
           mem = room.state.food ? 92 : 61;

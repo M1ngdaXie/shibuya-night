@@ -319,9 +319,13 @@ function drawBulbs(g, ox, oy) {
 }
 
 // ---------- 整个画面 ----------
+const onCushion = (i) => i && i.def.soft && i.id !== 'futon';
 function roomBoxes() {
   const list = room.items.map((i) => ({ x0: i.x, x1: i.x + i.def.w, y0: i.y, y1: i.y + i.def.d, i }));
   if (!me.seat) list.push({ x0: me.x - 3, x1: me.x + 3, y0: me.y - 3, y1: me.y + 3, me: 1 });
+  // 坐垫本身在最底层，坐在上面的人和猫要和其他家具一起排前后
+  if (onCushion(me.seat)) list.push({ x0: me.x - 5, x1: me.x + 5, y0: me.y - 5, y1: me.y + 5, me: 1 });
+  if (!cat.jump && onCushion(cat.on)) list.push({ x0: cat.x - 5, x1: cat.x + 5, y0: cat.y - 5, y1: cat.y + 5, cat: 1 });
   if (!cat.on && !cat.jump) list.push({ x0: cat.x - 3, x1: cat.x + 3, y0: cat.y - 3, y1: cat.y + 3, cat: 1 });
   // 软垫、被褥贴着地，永远垫在最下面
   const flatOnes = list.filter((b) => b.i?.def.soft),
@@ -355,8 +359,51 @@ function drawSteam(g, ox, oy) {
     t = item('table');
   puff(d.x + 6, d.y + 17, 30);
   const k = item('stove');
-  puff(k.x + 13, k.y + 7, 30);
-  if (room.state.tea) puff(t.x + 6, t.y + 23, 18);
+  puff(k.x + 17, k.y + 5, 27);
+  if (room.state.tea) puff(t.x + 6, t.y + 23, 19);
+  // 灶上的小锅
+  const c = item('kitchen');
+  puff(c.x + 21, c.y + 9, 36);
+}
+// 家具脚下的影子，朝远离纸灯的方向偏一点，东西才像真的放在地上
+function drawShadows(ox, oy) {
+  use(G, ox, oy);
+  const lamp = item('lamp');
+  for (const i of room.items) {
+    if (i.id === 'futon' || room.drag?.i === i) continue;
+    const { w, d, soft } = i.def,
+      e = i.id === 'table' ? 6 : 0,
+      dx = clamp((i.x + w / 2 - lamp.x) / 30, 0, 3),
+      dy = clamp((i.y + d / 2 - lamp.y) / 30, 0, 3),
+      k = soft ? 1 : 2;
+    const at = (p, c) =>
+      flat(
+        Math.round(clamp(i.x - e - p + dx, 0, ROOM.w)),
+        Math.round(clamp(i.y - e - p + dy, 0, ROOM.d)),
+        Math.round(clamp(i.x + w + e + p + dx * k, 0, ROOM.w)),
+        Math.round(clamp(i.y + d + e + p + dy * k, 0, ROOM.d)),
+        0,
+        c,
+      );
+    at(2, 'rgba(64,30,36,.13)');
+    at(0, 'rgba(64,30,36,.2)');
+  }
+}
+// 灯光里慢慢飘的细尘
+function drawDust(g, ox, oy, t) {
+  if (!room.state.lamp) return;
+  const l = item('lamp');
+  g.fillStyle = '#fff0c0';
+  for (let i = 0; i < 26; i++) {
+    const a = hash(i, 301) * 90,
+      b = hash(i, 302) * 90,
+      z = 12 + ((hash(i, 303) * 60 + t * (1.2 + hash(i, 304))) % 60),
+      x = l.x + 10 + a + Math.sin(t * 0.3 + i) * 4,
+      y = l.y + 10 + b + Math.cos(t * 0.23 + i * 2) * 4;
+    g.globalAlpha = 0.5 * Math.max(0, Math.sin(((z - 12) / 60) * Math.PI)) * (0.5 + 0.5 * Math.sin(t * 0.8 + i * 3));
+    g.fillRect(Math.round(x - y) + ox, Math.round((x + y) / 2 - z) + oy, 1, 1);
+  }
+  g.globalAlpha = 1;
 }
 function renderRoom() {
   const g = G,
@@ -369,10 +416,12 @@ function renderRoom() {
   g.drawImage(shellC.canvas, ox - SHELL_OX, oy - SHELL_OY);
   drawWindow(g, ox, oy, t, st.rain, room.state.window);
   drawArt(g, ox, oy);
+  drawClock(g, ox, oy);
   drawRoofRain(g, ox, oy, t, st.rain);
   drawMonitor(t);
   drawTv(t);
   use(g, ox, oy);
+  drawShadows(ox, oy);
   paintLitter();
   for (const b of roomBoxes()) {
     if (b.me) drawMe(g, ox, oy);
@@ -389,12 +438,12 @@ function renderRoom() {
       const im = itemSprite(i, 'draw');
       g.drawImage(im.c, s - im.ox, y - im.oy - lift);
       animateItem(g, i, ox, oy - lift);
-      if (me.seat === i) drawMe(g, ox, oy);
+      if (me.seat === i && !onCushion(i)) drawMe(g, ox, oy);
       if (i.id === 'futon' && room.state.sleep) {
         const o = itemSprite(i, 'over');
         g.drawImage(o.c, s - o.ox, y - o.oy);
       }
-      if (cat.on === i || cat.jump?.on === i) drawCat(g, ox, oy);
+      if ((cat.on === i && !onCushion(i)) || cat.jump?.on === i) drawCat(g, ox, oy);
       if (i.id === 'box') {
         const o = itemSprite(i, 'over');
         g.drawImage(o.c, s - o.ox, y - o.oy - lift);
@@ -406,10 +455,23 @@ function renderRoom() {
   // 窗外的灯火自己会亮，不受屋里明暗影响
   g.globalCompositeOperation = 'lighter';
   g.globalAlpha = room.state.lamp ? 0.12 : 0.4;
-  blitOnLeft(g, outC.canvas, WIN.y, WIN.z, WIN.w, WIN.h, ox, oy);
+  // 跳过窗帘和中间的窗框
+  const open = room.state.window;
+  blitOnLeft(
+    g,
+    outC.canvas,
+    WIN.y,
+    WIN.z,
+    WIN.w,
+    WIN.h,
+    ox,
+    oy,
+    (i) => i < 6 || i > WIN.w - 8 || (!open && Math.abs(i - WIN.w / 2) < 3),
+  );
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   drawBulbs(g, ox, oy);
+  drawDust(g, ox, oy, t);
   drawEmotes(g, ox, oy);
 }
 

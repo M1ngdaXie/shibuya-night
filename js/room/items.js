@@ -28,6 +28,29 @@ function leaf(s, y, r, c) {
   P.g.fillRect(s - r, y, r * 2, 2);
   P.g.fillRect(s - r + 1, y - 1, r * 2 - 2, 4);
 }
+// 圆柱：杯子、水壶、花盆、炉子都靠它。cols 从亮到暗三种颜色，top 是顶面颜色
+function cyl(x, y, z, h, r, cols, top) {
+  const [s, q] = at(x, y, z),
+    g = P.g,
+    w = Math.round(r * 1.4);
+  for (let i = -w; i < w; i++) {
+    const k = Math.sqrt(1 - ((i + 0.5) / w) ** 2) * w * 0.5;
+    g.fillStyle = cols[i < -w * 0.35 ? 0 : i < w * 0.4 ? 1 : 2];
+    g.fillRect(s + i, Math.round(q - h), 1, Math.round(h + k));
+  }
+  if (top)
+    for (let j = Math.round(-w / 2); j <= w / 2; j++) {
+      const k = Math.round(Math.sqrt(Math.max(0, 1 - (j / (w / 2)) ** 2)) * w);
+      g.fillStyle = top;
+      g.fillRect(s - k, Math.round(q - h) + j, k * 2, 1);
+    }
+}
+// 把字符画直接盖上去，中心在 (x, y, z)
+function stamp(x, y, z, rows, pal, flip) {
+  const im = sprite(rows, pal, flip),
+    [s, q] = at(x, y, z);
+  P.g.drawImage(im, s - (im.width >> 1), q - im.height);
+}
 const at = (x, y, z) => [x - y + P.ox, Math.floor((x + y) / 2) + P.oy - z];
 
 const ITEMS = {
@@ -64,7 +87,11 @@ const ITEMS = {
       q3(39, 17, 3, 4, 24, 1, '#fff8ec', '#d8ccba', '#c0b4a4');
       // 杂物：漫画、马克杯、笔筒、小仙人掌、耳机
       stack(43, 2, 24, 5, 21);
-      q3(4, 15, 5, 5, 24, 5, '#5a3826', '#d9705f', '#b35247');
+      cyl(6, 17, 24, 5, 2.8, ['#f08a78', '#d9705f', '#b35247'], '#4a2c20');
+      P.g.fillStyle = '#d9705f';
+      P.g.fillRect(at(6, 17, 24)[0] - 6, at(6, 17, 24)[1] - 4, 2, 1);
+      P.g.fillRect(at(6, 17, 24)[0] - 7, at(6, 17, 24)[1] - 3, 1, 2);
+      P.g.fillRect(at(6, 17, 24)[0] - 6, at(6, 17, 24)[1] - 1, 2, 1);
       q3(3, 4, 5, 5, 24, 5, '#8a5636', '#e8b04a', '#c98b34');
       for (const [x, c] of [
         [3, '#d9705f'],
@@ -73,8 +100,8 @@ const ITEMS = {
       ])
         sideL(x, 6, 0, 29, 1, 5, c);
       q3(45, 3, 5, 5, 34, 3, '#6e4229', '#e6a87a', '#c08552');
-      q3(37, 4, 3, 3, 24, 5, '#efe6d8', '#d9705f', '#b35247');
-      q3(33, 11, 3, 3, 24, 5, '#efe6d8', '#7fa88a', '#5f866d');
+      cyl(38, 5, 24, 6, 1.7, ['#f08a78', '#d9705f', '#b35247'], '#e4e0dc');
+      cyl(34, 12, 24, 6, 1.7, ['#a8cca8', '#7fa88a', '#5f866d'], '#e4e0dc');
       q3(46, 4, 3, 3, 37, 6, '#8fc08a', '#6fa06e', '#5a8a5a');
       paintPi(PI_AT.x, PI_AT.y, 24);
     },
@@ -216,47 +243,83 @@ const ITEMS = {
     stand: [23, 8, 2],
   },
   table: {
-    n: '矮桌',
+    n: '被炉',
     w: 38,
     d: 30,
     h: 14,
     x: 62,
     y: 68,
     draw(s) {
-      for (const [x, y] of [
-        [2, 2],
-        [33, 2],
-        [2, 25],
-        [33, 25],
-      ])
-        wd(x, y, 3, 3, 0, 11);
+      // 被炉：厚厚的棉被从桌板下垂下来，边角散开一点
+      const R = ['#c4574c', '#a3423c', '#873430'],
+        w = 48,
+        d = 40;
+      q3(-6, -6, 50, 42, 0, 2, ...R);
+      q3(-5, -5, w, d, 0, 10, ...R);
+      const b = { x0: -5, x1: -5 + w, y0: -5, y1: -5 + d };
+      for (const side of ['l', 'r'])
+        for (let u = 3, n = 0; u < lenOf(b, side) - 3; u += 5, n++) {
+          const v = n & 1 ? 6 : 3;
+          face(b, side, u, v, 3, 1, '#f0cfa8');
+          face(b, side, u + 1, v - 1, 1, 3, '#f0cfa8');
+          if (n % 3 === 0) face(b, side, u - 2, 0, 1, 9, 'rgba(60,16,24,.28)');
+        }
+      face(b, 'l', 0, 0, w, 1, '#f0dcc0');
+      face(b, 'r', 0, 0, d, 1, '#d8c0a4');
+      for (let x = -3; x < 42; x += 6) {
+        flat(x, 31, x + 2, 32, 10, '#f0cfa8');
+        flat(x, -4, x + 2, -3, 10, '#f0cfa8');
+      }
+      for (let y = -2; y < 33; y += 6) flat(40, y, 41, y + 2, 10, '#f0cfa8');
       q3(0, 0, 38, 30, 11, 3, WOOD.t, WOOD.e, WOOD.r);
       for (const y of [7, 14, 22]) flat(2, y, 36, y + 1, 14, '#cf955c');
-      // 一碗橘子、茶壶、吃一半的零食、打开的杂志、遥控器
-      q3(14, 9, 11, 10, 14, 3, '#7a4a30', '#a86f42', '#8a5636');
+      flat(1, 1, 37, 2, 14, '#ecc088');
+      // 一篮橘子
+      cyl(19, 13, 14, 3, 6, ['#c08a54', '#a06c3c', '#84542e'], '#5f3a22');
       for (const [x, y, z] of [
-        [15, 10, 17],
-        [19, 10, 17],
-        [16, 14, 17],
-        [20, 14, 17],
-        [18, 12, 20],
+        [16, 11, 17],
+        [21, 10, 17],
+        [17, 15, 17],
+        [22, 15, 17],
+        [19, 13, 20],
+      ]) {
+        cyl(x, y, z, 3, 2.2, ['#ffc060', '#f5962f', '#dc7a22'], '#ffb347');
+        const [a, c] = at(x, y, z + 3);
+        P.g.fillStyle = '#4f8a4a';
+        P.g.fillRect(a, c, 1, 1);
+      }
+      // 茶壶：壶身、壶盖、壶嘴、提手
+      cyl(31, 7, 14, 6, 3.6, ['#9cbcb2', '#7a9c94', '#5f827a'], '#8cb0a6');
+      const [a, c] = at(31, 7, 20);
+      P.g.fillStyle = '#4a3a38';
+      P.g.fillRect(a - 1, c - 3, 2, 2);
+      for (const [x, y] of [
+        [-4, -2],
+        [-4, -4],
+        [-3, -5],
+        [-2, -6],
+        [-1, -6],
+        [0, -6],
+        [1, -6],
+        [2, -5],
+        [3, -4],
+        [3, -2],
       ])
-        q3(x, y, 4, 4, z, 3, '#ffb347', '#f0902f', '#d97a22');
-      flat(20, 14, 21, 15, 23, '#5f8a5a');
-      q3(28, 4, 7, 6, 14, 6, '#8aa8a0', '#6f8f88', '#5a7a74');
-      q3(30, 6, 3, 3, 20, 1, '#5a4a48', '#5a4a48', '#5a4a48');
-      q3(4, 21, 4, 4, 14, 3, s.tea ? '#a8c070' : '#fffaf0', '#efe6d8', '#cbbda8');
-      flat(26, 15, 36, 26, 14, '#fffaf0');
-      flat(31, 15, 32, 26, 14, '#d8ccba');
-      for (const [x, y, c] of [
-        [27, 17, '#d9705f'],
-        [27, 21, '#c0b4a4'],
-        [33, 17, '#c0b4a4'],
-        [33, 20, '#7fa88a'],
-      ])
-        flat(x, y, x + 3, y + 2, 14, c);
+        P.g.fillRect(a + x, c + y, 1, 2);
+      P.g.fillStyle = '#7a9c94';
+      for (let i = 0; i < 4; i++) P.g.fillRect(a - 5 - i, c + 2 - i, 2, 2);
+      cyl(6, 23, 14, 4, 2.4, ['#fffaf0', '#e8decd', '#cbbda8'], s.tea ? '#9ab85f' : '#e0d4c0');
+      // 摊开的杂志、零食盒、遥控器
+      flat(26, 16, 36, 27, 14, '#fffaf0');
+      flat(31, 16, 32, 27, 14, '#d0c4b2');
+      flat(27, 17, 30, 21, 14, '#d9705f');
+      flat(33, 22, 36, 26, 14, '#7fa88a');
+      for (const y of [22, 24]) flat(27, y, 30, y + 1, 14, '#b0a494');
+      for (const y of [17, 19]) flat(33, y, 36, y + 1, 14, '#b0a494');
       q3(3, 5, 8, 7, 14, 4, '#e8b04a', '#d9705f', '#b35247');
-      q3(12, 23, 7, 3, 14, 1, '#4a4048', '#3a3038', '#2a2230');
+      flat(5, 7, 9, 10, 18, '#fff4d8');
+      q3(12, 24, 7, 3, 14, 1, '#4a4048', '#3a3038', '#2a2230');
+      for (const x of [13, 15, 17]) flat(x, 25, x + 1, 26, 15, '#d9705f');
     },
     spots: { cat: [22, 24, 14] },
     use: 'zabu',
@@ -434,22 +497,39 @@ const ITEMS = {
     x: 96,
     y: 20,
     draw() {
-      q3(1, 1, 10, 10, 0, 10, '#6e4229', '#efe6d8', '#cbbda8');
-      sideL(1, 11, 0, 3, 10, 2, '#d9705f');
+      cyl(6, 6, 0, 10, 5.6, ['#fff6e4', '#e6d8c2', '#c4b49c'], '#5a3826');
       const [s, y] = at(6, 6, 10);
-      P.g.fillStyle = '#5a7a4a';
-      for (const k of [-1, 0, 1])
-        for (let i = 0; i < 16; i++) P.g.fillRect(s + Math.round((k * i * i) / 26), y - i, 1, 1);
-      for (const [a, b, r, c] of [
-        [-9, -15, 6, '#5f8a5a'],
-        [8, -16, 6, '#6f9a62'],
-        [0, -22, 6, '#7aa86a'],
-        [-5, -7, 5, '#4f7a4e'],
-        [6, -8, 5, '#5f8a5a'],
+      P.g.fillStyle = '#d9705f';
+      P.g.fillRect(s - 8, y + 4, 16, 1);
+      P.g.fillStyle = '#4f6f42';
+      for (const [k, n] of [
+        [-1, 17],
+        [0, 22],
+        [1, 18],
+        [-2, 9],
+        [2, 10],
+      ])
+        for (let i = 0; i < n; i++) P.g.fillRect(s + Math.round((k * i * i) / 40), y - i, 1, 1);
+      // 龟背竹标志性的裂口叶子
+      const L = [
+        '..dddd...',
+        '.dggggdd.',
+        'dgglgg.gd',
+        'dglgggggd',
+        'dgglg.ggd',
+        '.dgglggd.',
+        '..ddlgd..',
+        '....d....',
+      ];
+      for (const [a, b, f, p] of [
+        [-8, -1, 0, { d: '#2f5238', g: '#4a7a4c', l: '#7fb070' }],
+        [9, -2, 1, { d: '#2f5238', g: '#4f824f', l: '#86b876' }],
+        [-10, -11, 0, { d: '#345c3c', g: '#5a9258', l: '#94c882' }],
+        [10, -12, 1, { d: '#345c3c', g: '#609a5c', l: '#9ed08a' }],
+        [0, -18, 0, { d: '#3a6442', g: '#6caa64', l: '#aadc94' }],
       ]) {
-        leaf(s + a, y + b, r, c);
-        P.g.fillStyle = '#8fc07a';
-        P.g.fillRect(s + a - r + 2, y + b, r * 2 - 4, 1);
+        const im = sprite(L, p, !!f);
+        P.g.drawImage(im, s + a - 4, y + b - 5);
       }
     },
     stand: [6, 18, 3],
@@ -462,16 +542,40 @@ const ITEMS = {
     x: 26,
     y: 106,
     draw() {
-      q3(0, 0, 18, 15, 0, 3, '#5a4a48', '#4a3a3a', '#3a2c30');
-      q3(1, 1, 16, 13, 3, 15, '#7a8a72', '#6a7a64', '#556452');
-      const b = { x0: 1, x1: 17, y0: 1, y1: 14 };
-      face(b, 'l', 2, 5, 12, 10, '#3a2420');
-      for (let i = 0; i < 10; i += 2) face(b, 'l', 3 + i, 6, 1, 8, i % 4 ? '#ff8a3f' : '#ffc060');
-      face(b, 'r', 3, 6, 7, 1, '#8a9a80');
-      // 炉子上的水壶
-      q3(5, 3, 8, 8, 18, 6, '#e0c078', '#cfa552', '#a8823c');
-      q3(7, 5, 4, 4, 24, 2, '#cfa552', '#a8823c', '#8a6a30');
-      q3(13, 6, 3, 2, 21, 2, '#cfa552', '#a8823c', '#8a6a30');
+      // 圆筒煤油炉：底盘、炉身、透出火光的小窗
+      cyl(9, 7.5, 0, 3, 8, ['#6a5a56', '#4a3a3a', '#362a2c'], '#5a4a48');
+      cyl(9, 7.5, 3, 17, 6.4, ['#94a488', '#76866c', '#58684f'], '#4a4440');
+      const [s, y] = at(9, 7.5, 3);
+      P.g.fillStyle = '#c8b070';
+      P.g.fillRect(s - 8, y - 14, 16, 1);
+      P.g.fillRect(s - 8, y + 1, 15, 1);
+      P.g.fillStyle = '#2f1c1a';
+      P.g.fillRect(s - 5, y - 11, 10, 11);
+      for (let i = 0; i < 9; i++) {
+        const h = 4 + Math.round(3 * Math.abs(Math.sin(i * 1.7)));
+        P.g.fillStyle = '#ff7a2f';
+        P.g.fillRect(s - 4 + i, y - 1 - h, 1, h);
+        P.g.fillStyle = '#ffd070';
+        P.g.fillRect(s - 4 + i, y - 1 - (h >> 1), 1, h >> 1);
+      }
+      P.g.fillStyle = '#8a8070';
+      for (const i of [-3, 0, 3]) P.g.fillRect(s + i, y - 11, 1, 11);
+      // 黄铜水壶：鼓肚子、壶嘴、弯提手
+      const K = [
+        '....kkkkk......',
+        '...k.....k.....',
+        '..k..kk...k....',
+        '..k.keek..k....',
+        '..kkkeeekkk....',
+        '.kfeeeeeeddk.k.',
+        'kfeeeeeeeeddkek',
+        'kfeeeeeeeeddeek',
+        'kfeeeeeeeeddek.',
+        'keeeeeeeeeddk..',
+        '.kddddddddkk...',
+        '..kkkkkkkk.....',
+      ];
+      stamp(10, 7.5, 16, K, { k: '#6a4a20', f: '#fff0b8', e: '#e8bc58', d: '#b88a34' });
     },
     stand: [8, 22, 3],
   },
@@ -483,21 +587,43 @@ const ITEMS = {
     x: 1,
     y: 30,
     draw() {
-      const b = { x0: 0, x1: 5, y0: 0, y1: 13 },
-        oval = (v, h, r) => {
-          for (let i = 0; i < h; i++) {
-            const k = Math.round(r * Math.sin(((i + 0.8) / (h + 0.6)) * Math.PI));
-            face(b, 'r', 6 - k, v + i, k * 2 + 1, 1, '#d98f45');
-            face(b, 'r', 6 - k, v + i, 1, 1, '#a8602c');
-          }
-        };
-      oval(1, 13, 6);
-      oval(11, 9, 4);
-      face(b, 'r', 5, 9, 3, 4, '#4a2a20');
-      face(b, 'r', 4, 4, 5, 1, '#5a3826');
-      face(b, 'r', 6, 13, 2, 22, '#6e4229');
-      face(b, 'r', 5, 35, 4, 6, '#4a2a20');
-      face(b, 'r', 6, 5, 1, 32, '#f0dcb0');
+      // 斜靠在墙角的木吉他
+      const G = [
+        '....kkkkk....',
+        '....khhhk....',
+        '...wkhhhkw...',
+        '....khhhk....',
+        '...wkhhhkw...',
+        '....khhhk....',
+        '.....kkk.....',
+        ...Array(13).fill('.....nsn.....'),
+        '...kknsnkk...',
+        '..kffnsneek..',
+        '..kfensneek..',
+        '..keensnedk..',
+        '...keensdk...',
+        '...keensdk...',
+        '..kfehhhedk..',
+        '.kfeehhheedk.',
+        'kfeeehhheeedk',
+        'kfeeeesseeedk',
+        'kfeebbbbbeedk',
+        'keeeeeeeeeedk',
+        '.keeeeeeeedk.',
+        '..kkkkkkkkk..',
+      ];
+      const p = {
+        k: '#5a3018',
+        h: '#3a2018',
+        w: '#e8dcc0',
+        n: '#7a4a2a',
+        s: '#f0dcb0',
+        f: '#ffd08a',
+        e: '#e09a4c',
+        d: '#b8702f',
+        b: '#4a2818',
+      };
+      stamp(4, 7, -3, G, p);
     },
     stand: [18, 8, 2],
   },
@@ -563,13 +689,23 @@ const ITEMS = {
       // 水槽和水龙头
       flat(2, 3, 13, 14, 27, '#a9b8bc');
       flat(3, 4, 12, 13, 27, '#8a9aa0');
-      q3(6, 2, 2, 2, 27, 8, '#dfe6e8', '#c0ccd0', '#a0aeb4');
-      q3(6, 4, 2, 5, 33, 2, '#dfe6e8', '#c0ccd0', '#a0aeb4');
+      // 弯管水龙头
+      const [fs, fy] = at(6, 3, 27);
+      P.g.fillStyle = '#eef3f5';
+      P.g.fillRect(fs, fy - 11, 1, 11);
+      P.g.fillRect(fs - 5, fy - 12, 6, 1);
+      P.g.fillRect(fs - 6, fy - 11, 1, 4);
+      P.g.fillStyle = '#9aa8b0';
+      P.g.fillRect(fs + 1, fy - 11, 1, 11);
+      P.g.fillRect(fs - 5, fy - 11, 5, 1);
+      P.g.fillStyle = '#d9705f';
+      P.g.fillRect(fs + 2, fy - 3, 2, 1);
       // 单口灶和雪平锅
       q3(15, 3, 12, 12, 27, 2, '#4a4048', '#3a3038', '#2a2230');
-      q3(17, 5, 8, 8, 29, 5, '#8a6a52', '#e0b85a', '#c09a44');
-      flat(18, 6, 24, 12, 34, '#f0e0b0');
-      q3(20, 13, 2, 7, 32, 1, WOOD.t, WOOD.l, WOOD.r);
+      cyl(21, 9, 29, 6, 5, ['#f4d488', '#dcb052', '#b48c38'], '#fff0c8');
+      flat(18, 7, 21, 9, 35, '#8fb070');
+      flat(21, 10, 24, 11, 35, '#e8a07a');
+      q3(20, 14, 2, 7, 33, 1, WOOD.t, WOOD.l, WOOD.r);
       // 碗架
       for (const [x, c] of [
         [2, '#fffaf0'],
@@ -628,10 +764,14 @@ function blanket(up = 0) {
 
 // 随手放在地上的小东西，不挡路
 function paintLitter() {
+  // 杂志：封面图、标题、底下一行小字
   const mag = (x, y, c) => {
-    flat(x, y, x + 9, y + 11, 0, c);
-    flat(x + 1, y + 1, x + 8, y + 4, 0, '#fff4d8');
-    flat(x + 2, y + 6, x + 7, y + 9, 0, '#fffaf0');
+    flat(x + 1, y + 1, x + 11, y + 13, 0, 'rgba(50,28,40,.25)');
+    flat(x, y, x + 10, y + 12, 0, '#fffaf0');
+    flat(x, y, x + 10, y + 3, 0, c);
+    flat(x + 2, y + 5, x + 8, y + 9, 0, c);
+    flat(x + 3, y + 6, x + 5, y + 8, 0, '#ffe0b0');
+    flat(x + 2, y + 10, x + 7, y + 11, 0, '#b0a494');
   };
   mag(118, 90, '#d9705f');
   mag(123, 96, '#7fa88a');
@@ -639,8 +779,8 @@ function paintLitter() {
   mag(40, 128, '#7f97b8');
   // 零食袋、揉成团的纸、一只袜子、空罐子
   q3(98, 112, 7, 5, 0, 3, '#e8b04a', '#d9705f', '#b35247');
-  q3(54, 98, 3, 3, 0, 5, '#efe6d8', '#d9705f', '#b35247');
-  q3(58, 95, 3, 3, 0, 5, '#efe6d8', '#7fa88a', '#5f866d');
+  cyl(50, 101, 0, 6, 1.7, ['#f08a78', '#d9705f', '#b35247'], '#e4e0dc');
+  cyl(45, 99, 0, 6, 1.7, ['#a8cca8', '#7fa88a', '#5f866d'], '#e4e0dc');
   for (const [x, y] of [
     [74, 30],
     [79, 33],
@@ -655,14 +795,25 @@ function paintLitter() {
     flat(18, y, 22, y + 4, 1, '#f0a090');
   }
   // 毛线球、逗猫棒、袜子、游戏卡带
-  q3(92, 148, 5, 5, 0, 4, '#f08a9a', '#d96f80', '#b85a6a');
+  stamp(94, 150, -2, ['..kkkk..', '.kfeeek.', 'kfeeeedk', 'keedeedk', 'kedeeddk', '.kdeedk.', '..kkkk..'], {
+    k: '#a04a5c',
+    f: '#ffc4cc',
+    e: '#f08a9a',
+    d: '#cf6a7c',
+  });
   P.g.fillStyle = '#f08a9a';
   for (let i = 0; i < 16; i++)
     P.g.fillRect(92 - 148 + P.ox - i, ((92 + 148) >> 1) + P.oy + 2 + Math.round(Math.sin(i * 0.7) * 2), 1, 1);
   flat(128, 74, 133, 77, 0, '#fffaf0');
   flat(131, 77, 134, 81, 0, '#fffaf0');
-  flat(32, 58, 36, 62, 0, '#5a4a58');
-  flat(38, 64, 42, 68, 0, '#7f97b8');
+  // 连着老电视的游戏手柄
+  P.g.fillStyle = '#4a3a40';
+  for (let i = 0; i < 17; i++)
+    P.g.fillRect(25 - 62 + P.ox + i, ((25 + 62) >> 1) + P.oy + Math.round(i * 0.35 + Math.sin(i * 0.6) * 1.5), 1, 1);
+  q3(36, 54, 6, 10, 0, 2, '#e8e0d4', '#cbbfae', '#b0a494');
+  flat(38, 55, 39, 58, 2, '#3a3038');
+  flat(37, 56, 40, 57, 2, '#3a3038');
+  flat(38, 61, 40, 62, 2, '#d9705f');
   // 从电脑桌拖出来的电线
   P.g.fillStyle = '#4a3a40';
   for (let i = 0; i < 26; i++)

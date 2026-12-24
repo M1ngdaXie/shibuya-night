@@ -194,7 +194,7 @@ function useItem(i) {
     goTo(z.x + z.def.w / 2, z.y + z.def.d + 4, () => {
       sit(z, 'tea', 3);
       s.tea = true;
-      note('泡了杯热茶，剥个橘子');
+      note('窝进被炉，泡了杯热茶，剥个橘子');
       if (Math.random() < 0.6) catGo('zabu2');
     });
   } else if (i.id === 'zabu2')
@@ -317,6 +317,13 @@ function catGo(id) {
       cat.dir = 2;
       return;
     }
+    if (id === 'table' && Math.random() < 0.65) {
+      // 不上桌，钻进被炉里
+      cat.on = i;
+      Object.assign(cat, { pose: 'peek', x: i.x + 34, y: i.y + 37, z: 0, dir: 0, wait: rnd(14, 26) });
+      note('小花钻进被炉，只露出一个头');
+      return;
+    }
     const [sx, sy, sz] = i.def.spots.cat;
     hop(i.x + sx, i.y + sy, sz, i);
   };
@@ -409,7 +416,7 @@ function stepCat(dt) {
     cat.pose = 'walk';
     cat.wait = rnd(2, 5);
   } else {
-    cat.pose = cat.on ? pick(['loaf', 'sleep']) : 'sit';
+    cat.pose = cat.pose === 'peek' ? 'peek' : cat.on ? pick(['loaf', 'sleep']) : 'sit';
     if (cat.pose !== 'sleep') sound.mew(0.6);
     if (cat.on?.id === 'box') cat.pose = 'sit';
     cat.wait = rnd(5, 10);
