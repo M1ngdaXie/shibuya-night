@@ -41,7 +41,7 @@ const placeOf = () => (cat.on ? cat.on.def.n : '地上');
 
 function openTerm(body, win) {
   const out = el('div', 'tout'),
-    form = el('form', 'tin'),
+    line = el('div', 'tin'),
     ps = el('label', 'ps'),
     inp = el('input'),
     chips = el('div', 'chips'),
@@ -61,11 +61,12 @@ function openTerm(body, win) {
     inp.setAttribute(k, v);
   const go = el('button', 'go', '↵');
   go.setAttribute('aria-label', '执行');
-  form.append(ps, inp, go);
+  go.type = 'button';
+  line.append(ps, inp, go);
   win.input = inp;
   // 按这些按钮时，光标留在输入框里
   for (const e of [chips, go]) e.onmousedown = (m) => m.preventDefault();
-  body.append(out, form, chips);
+  body.append(out, line, chips);
   let host = 'room',
     at = hist.length,
     job = null, // 正在播放的动画
@@ -481,16 +482,19 @@ function openTerm(body, win) {
     else if (hit.length > 1) say(hit.join('  '), 'dim');
   }
 
-  form.onsubmit = (e) => {
-    e.preventDefault();
+  // 不用表单提交：有些预览窗口会禁止表单，回车就没反应了
+  const enter = () => {
     const v = inp.value;
     inp.value = '';
     run(v);
   };
   inp.onkeydown = (e) => {
-    if (e.isComposing) return; // 正在用输入法选字
+    if (e.isComposing || e.keyCode === 229) return; // 正在用输入法选字
     keyClick(e.key === 'Enter' || e.key === ' ');
-    if (e.key === 'Tab' && !e.shiftKey && inp.value) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      enter();
+    } else if (e.key === 'Tab' && !e.shiftKey && inp.value) {
       e.preventDefault();
       complete();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -506,6 +510,10 @@ function openTerm(body, win) {
       inp.value = '';
       stopJob();
     }
+  };
+  go.onclick = () => {
+    keyClick(true);
+    enter();
   };
   // 点输出区就能继续打字；正在选文字时不打断
   out.onclick = () => {
