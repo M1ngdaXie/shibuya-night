@@ -17,6 +17,9 @@ const sound = {
     lim.attack.value = 0.002;
     lim.release.value = 0.2;
     this.out.connect(lim).connect(a.destination);
+    this.meter = a.createAnalyser();
+    this.meter.fftSize = 2048;
+    lim.connect(this.meter);
     const buf = a.createBuffer(1, a.sampleRate * 4, a.sampleRate),
       d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -61,6 +64,15 @@ const sound = {
     so.start();
     loadSounds();
     this.city = layerOf('lowpass', 150, 0.5); // 城市低鸣
+  },
+  // 真正送到喇叭的音量，0 到 1
+  level() {
+    if (!this.meter || this.ctx.state !== 'running') return 0;
+    const d = (this.wave ||= new Float32Array(2048));
+    this.meter.getFloatTimeDomainData(d);
+    let e = 0;
+    for (const v of d) e += v * v;
+    return clamp(1 + Math.log10(Math.sqrt(e / 2048) + 1e-6) / 2.5, 0, 1);
   },
   toggle() {
     if (!this.ctx) this.start();

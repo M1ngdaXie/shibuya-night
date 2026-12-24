@@ -153,6 +153,13 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && sound.on) sound.ctx.resume().then(showSound, () => {});
 });
 
+// 按钮旁的小音量格：跟着实际输出跳动。它在跳却听不见，就是设备音量或静音的问题
+function showLevel() {
+  const v = Math.round(sound.level() * 5),
+    e = $('lv');
+  if (+e.dataset.v !== v) e.dataset.v = v;
+}
+
 $('snd').onclick = () => {
   // 声音刚自动打开时按下来，多半是想打开它，不是想关
   if (soundLive()) {

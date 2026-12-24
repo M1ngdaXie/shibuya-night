@@ -38,10 +38,33 @@ function stepStorm(dt) {
 // 录音以 base64 放在 js/sounds.js，这样双击网页也能播放。前后各多录了 0.25 秒，循环时跳过
 const clips = {};
 let layers = null;
+// 录音没加载出来时的替补：纯噪声加细碎的敲击，没有音高
+function noiseRain(k) {
+  const a = sound.ctx,
+    sr = a.sampleRate,
+    n = Math.floor(sr * (LOOP_LEN[k] + 0.5)),
+    buf = a.createBuffer(2, n, sr),
+    taps = { glass: 160, eaves: 60, outside: 0 }[k],
+    smooth = { glass: 0.45, eaves: 0.7, outside: 0.6 }[k];
+  for (const c of [0, 1]) {
+    const d = buf.getChannelData(c);
+    let y = 0,
+      e = 0;
+    for (let i = 0; i < n; i++) {
+      if (Math.random() < taps / sr) e = Math.max(e, 0.15 + Math.random() ** 4);
+      e *= 1 - (k === 'glass' ? 420 : 160) / sr;
+      y = y * smooth + (Math.random() * 2 - 1) * (1 - smooth);
+      d[i] = y * (0.16 + e * 1.4);
+    }
+  }
+  return buf;
+}
 async function loadSounds() {
   const a = sound.ctx;
+  const data = typeof SOUND_DATA === 'undefined' ? {} : SOUND_DATA;
   const load = async (k) => {
-    const b64 = SOUND_DATA[k];
+    const b64 = data[k];
+    if (!b64) return;
     // 某一段坏了只少这一段，不影响其他声音
     try {
       const raw = atob(b64),
@@ -56,8 +79,9 @@ async function loadSounds() {
   };
   // 先准备雨声，雷和猫随后，互不等待
   const rainClips = ['glass', 'eaves', 'outside'];
-  for (const k of Object.keys(SOUND_DATA)) if (!rainClips.includes(k)) load(k);
+  for (const k of Object.keys(data)) if (!rainClips.includes(k)) load(k);
   await Promise.all(rainClips.map(load));
+  for (const k of rainClips) clips[k] ||= noiseRain(k);
   // 缺了的那层借用另一段雨声
   const layer = (want) => {
     const name = [want, 'outside', 'glass', 'eaves'].find((k) => clips[k]);

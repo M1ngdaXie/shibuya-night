@@ -477,3 +477,36 @@ button:active {
   background: #7d4c30;
   box-shadow: inset -3px -3px 0 #5f3824;
 }
+
+#lv {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 22px;
+}
+#lv i {
+  width: 5px;
+  background: #ffffff33;
+}
+#lv i:nth-child(1) {
+  height: 6px;
+}
+#lv i:nth-child(2) {
+  height: 10px;
+}
+#lv i:nth-child(3) {
+  height: 14px;
+}
+#lv i:nth-child(4) {
+  height: 18px;
+}
+#lv i:nth-child(5) {
+  height: 22px;
+}
+#lv[data-v="1"] i:nth-child(-n + 1),
+#lv[data-v="2"] i:nth-child(-n + 2),
+#lv[data-v="3"] i:nth-child(-n + 3),
+#lv[data-v="4"] i:nth-child(-n + 4),
+#lv[data-v="5"] i:nth-child(-n + 5) {
+  background: #8fe0a0;
+}

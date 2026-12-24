@@ -67,6 +67,7 @@ function frame(now) {
   sound.update(st.rain, walking && sig.t < 9 && game.map === 'city');
   updateButtons(walking);
   showSound();
+  showLevel();
   requestAnimationFrame(frame);
 }
 
