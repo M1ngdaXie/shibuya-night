@@ -228,7 +228,7 @@ function useItem(i) {
     then(() => {
       s.music = !s.music;
       click();
-      if (s.music && !sound.on) $('snd').onclick();
+      if (s.music && !soundLive()) $('snd').onclick();
       note(s.music ? '放上一张旧唱片' : '唱针抬起来，只剩雨声');
       if (s.music) emote('note', me, 2);
     });

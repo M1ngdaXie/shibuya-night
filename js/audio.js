@@ -3,6 +3,10 @@ const sound = {
   on: false,
   ctx: null,
   start() {
+    // iPhone 侧边拨到静音时也能播放
+    try {
+      navigator.audioSession.type = 'playback';
+    } catch {}
     const a = (this.ctx = new (window.AudioContext || window.webkitAudioContext)());
     this.out = a.createGain();
     this.out.gain.value = 0;
@@ -61,7 +65,7 @@ const sound = {
   toggle() {
     if (!this.ctx) this.start();
     this.on = !this.on;
-    this.ctx.resume();
+    this.ctx.resume().catch(() => {});
     this.out.gain.setTargetAtTime(this.on ? 0.8 : 0, this.ctx.currentTime, 0.15);
   },
   tone(f, t, len, vol) {

@@ -116,13 +116,51 @@ $('go').onclick = requestWalk;
 
 $('dr').onclick = requestDrift;
 
-$('snd').onclick = () => {
-  sound.toggle();
-  $('snd').textContent = sound.on ? '声音 开' : '声音 关';
-  $('snd').setAttribute('aria-pressed', sound.on);
+// ---------- 声音开关 ----------
+const SOUND_KEY = 'tokyo-sound-2';
+const soundLive = () => sound.on && sound.ctx?.state === 'running';
+let liveAt = 0; // 声音刚响起来的时刻
+let muted = false; // 只有自己按过静音才算
+try {
+  muted = localStorage.getItem(SOUND_KEY) === 'off';
+} catch {}
+
+function setSound(v) {
+  muted = !v;
+  if (sound.on !== v) sound.toggle();
   try {
-    localStorage.setItem('tokyo-sound', sound.on ? 'on' : 'off');
+    localStorage.setItem(SOUND_KEY, v ? 'on' : 'off');
   } catch {}
+  showSound();
+}
+// 按钮只显示真实状态：浏览器还没放行时，不会假装已经打开
+function showSound() {
+  const live = soundLive(),
+    label = live ? '静音' : '打开声音';
+  if ($('snd').textContent !== label) $('snd').textContent = label;
+  $('snd').setAttribute('aria-pressed', live);
+  if (!live) liveAt = 0;
+  else liveAt ||= performance.now();
+}
+// 浏览器只允许在操作之后出声，各家认可的操作不一样，所以每种都试，直到真的响起来
+function wakeSound(e) {
+  if (muted || soundLive() || e.target?.id === 'snd') return;
+  if (!sound.on) setSound(true);
+  else sound.ctx.resume().then(showSound, () => {});
+}
+for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, wakeSound, true);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && sound.on) sound.ctx.resume().then(showSound, () => {});
+});
+
+$('snd').onclick = () => {
+  // 声音刚自动打开时按下来，多半是想打开它，不是想关
+  if (soundLive()) {
+    if (liveAt && performance.now() - liveAt > 1200) setSound(false);
+    return;
+  }
+  if (!sound.on) setSound(true);
+  sound.ctx.resume().then(showSound, () => {});
 };
 
 $('zi').onclick = () => zoom(1);

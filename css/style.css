@@ -465,3 +465,15 @@ button:active {
     flex: 1 0 40%;
   }
 }
+
+/* 还没出声时，提醒一下可以打开 */
+#snd[aria-pressed="false"],
+.room #bar #snd[aria-pressed="false"] {
+  background: #ffd98a;
+  color: #4a2f2a;
+  box-shadow: inset -3px -3px 0 #c9904a;
+}
+.room #bar #snd[aria-pressed="true"] {
+  background: #7d4c30;
+  box-shadow: inset -3px -3px 0 #5f3824;
+}

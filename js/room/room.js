@@ -573,7 +573,6 @@ function initRoom() {
   };
   $('home').onclick = () => fade(enterRoom);
   $('out').onclick = leaveRoom;
-  addEventListener('pointerdown', firstSound, true);
   $('edit').onclick = () => setEdit(!room.edit);
   $('tidy').onclick = () => {
     for (const i of room.items) [i.x, i.y] = [i.def.x, i.def.y];
@@ -624,16 +623,6 @@ function drawRoofRain(g, ox, oy, t, rain) {
   }
   g.globalAlpha = 1;
 }
-// 第一次点房间时把声音打开，除非上次是自己关掉的
-function firstSound(e) {
-  removeEventListener('pointerdown', firstSound, true);
-  let off = false;
-  try {
-    off = localStorage.getItem('tokyo-sound') === 'off';
-  } catch {}
-  if (!off && !sound.on && e.target.id !== 'snd') $('snd').onclick();
-}
-
 // 镜头：贴近时跟着小人走，全屋时停在正中
 function roomCamTarget() {
   const c = { x: 13, y: 44 };

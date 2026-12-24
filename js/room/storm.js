@@ -40,15 +40,28 @@ const clips = {};
 let layers = null;
 async function loadSounds() {
   const a = sound.ctx;
-  await Promise.all(
-    Object.entries(SOUND_DATA).map(async ([k, b64]) => {
+  const load = async (k) => {
+    const b64 = SOUND_DATA[k];
+    // 某一段坏了只少这一段，不影响其他声音
+    try {
       const raw = atob(b64),
         u = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
-      clips[k] = await a.decodeAudioData(u.buffer);
-    }),
-  );
-  const layer = (name) => {
+      clips[k] = await new Promise((ok, no) => {
+        a.decodeAudioData(u.buffer, ok, no)?.then?.(ok, no); // 新旧浏览器的写法都接住
+      });
+    } catch (e) {
+      console.warn('录音加载失败', k, e);
+    }
+  };
+  // 先准备雨声，雷和猫随后，互不等待
+  const rainClips = ['glass', 'eaves', 'outside'];
+  for (const k of Object.keys(SOUND_DATA)) if (!rainClips.includes(k)) load(k);
+  await Promise.all(rainClips.map(load));
+  // 缺了的那层借用另一段雨声
+  const layer = (want) => {
+    const name = [want, 'outside', 'glass', 'eaves'].find((k) => clips[k]);
+    if (!name) return { gain: a.createGain().gain, cut: a.createGain().gain };
     const s = a.createBufferSource(),
       f = a.createBiquadFilter(),
       g = a.createGain(),
@@ -75,7 +88,7 @@ function stepRainSound(rain) {
       l.gain.setTargetAtTime(v, t, 0.35);
       l.cut.setTargetAtTime(cut, t, 0.35);
     },
-    k = clamp(rain, 0, 1) ** 0.95;
+    k = 1.5 * clamp(rain, 0, 1) ** 0.75;
   if (!room.on) {
     // 在街上或开车：直接听见雨
     set(layers.glass, 0, 6000);

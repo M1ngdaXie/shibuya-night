@@ -66,6 +66,7 @@ function frame(now) {
   const walking = sig.phase === 'walk' && sig.t > 0;
   sound.update(st.rain, walking && sig.t < 9 && game.map === 'city');
   updateButtons(walking);
+  showSound();
   requestAnimationFrame(frame);
 }
 
