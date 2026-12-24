@@ -63,9 +63,7 @@ function openMixer(body) {
     },
   );
   for (const [k, n] of [
-    ['glass', '打在玻璃上'],
-    ['eaves', '打在屋檐上'],
-    ['rain', '远处的雨'],
+    ['rain', '雨声'],
     ['thunder', '雷声'],
     ['music', '唱片'],
   ])

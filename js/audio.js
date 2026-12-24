@@ -1,4 +1,4 @@
-// 声音总控：引擎、警笛、城市低鸣等实时合成；雨、雷、猫用真实录音（见 room/storm.js）
+// 全部声音实时合成：雨、引擎、警笛、城市低鸣、过街提示音
 const sound = {
   on: false,
   ctx: null,
@@ -62,7 +62,8 @@ const sound = {
     sf.frequency.value = 1400;
     so.connect(sf).connect(sg).connect(this.out);
     so.start();
-    loadSounds();
+    this.hiss = layerOf('highpass', 2600, 0.3); // 细雨
+    this.body = layerOf('bandpass', 850, 0.4); // 大雨打在地面
     this.city = layerOf('lowpass', 150, 0.5); // 城市低鸣
   },
   // 真正送到喇叭的音量，0 到 1
@@ -117,7 +118,13 @@ const sound = {
     if (!this.on) return;
     const t = this.ctx.currentTime;
     stepLofi();
-    stepRainSound(rain);
+    // 雨声是两层柔和的噪声。街上用原来的比例；屋里少一点尖的，多一点厚的，开窗后变亮
+    const open = room.state.window,
+      [hiss, body] = room.on
+        ? [rain * (open ? 0.09 : 0.03) * mix.rain, (rain * 0.55 + rain * rain * 0.25) * (open ? 1.2 : 1) * mix.rain]
+        : [rain * 0.07, rain * rain * 0.3];
+    this.hiss.gain.setTargetAtTime(hiss, t, 0.25);
+    this.body.gain.setTargetAtTime(body, t, 0.25);
     // 漂移车的引擎与胎噪，越靠近路口越响
     const D = drift,
       near = D.on ? (game.map === 'hw' ? 1 : clamp(1 - Math.hypot(D.x, D.y) / 520, 0, 1)) : 0,

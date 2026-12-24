@@ -236,6 +236,7 @@ function useItem(i) {
     then(() => {
       s.food = 1;
       note('倒了猫粮。小花听见了');
+      sound.mew();
       emote('bang', cat);
       catGo('bowl');
     });
@@ -395,6 +396,7 @@ function stepCat(dt) {
     cat.wait = rnd(2, 5);
   } else {
     cat.pose = cat.on ? pick(['loaf', 'sleep']) : 'sit';
+    if (cat.pose !== 'sleep') sound.mew(0.6);
     if (cat.on?.id === 'box') cat.pose = 'sit';
     cat.wait = rnd(5, 10);
   }

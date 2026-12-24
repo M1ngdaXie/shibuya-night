@@ -1,8 +1,8 @@
-// 雷雨：闪电的节奏、雷声，以及雨打在玻璃、铁皮屋檐、檐角滴水的声音
+// 雷雨：闪电的节奏、雷声，以及猫的声音。全部实时合成
 
 // 各种声音的音量，在电脑的“雨声”里可以调
 const MIX_KEY = 'tokyo-mix';
-const mix = { rain: 0.6, glass: 0.8, eaves: 0.8, thunder: 0.8, music: 0.8 };
+const mix = { rain: 0.8, thunder: 0.8, music: 0.8 };
 try {
   Object.assign(mix, JSON.parse(localStorage.getItem(MIX_KEY)));
 } catch {}
@@ -28,136 +28,127 @@ function stepStorm(dt) {
     sound.thunder(s.near);
     if (s.near < 0.5 && !cat.jump) {
       emote('bang', cat);
+      sound.mew(0.8);
       note(pick(['轰隆一声，小花吓得一哆嗦', '好近的雷！小花钻去躲起来了', '灯闪了一下，小花竖起耳朵']));
       catGo(pick(['box', 'futon']));
     }
   }
 }
 
-// ---------- 真实录音 ----------
-// 录音以 base64 放在 js/sounds.js，这样双击网页也能播放。前后各多录了 0.25 秒，循环时跳过
-const clips = {};
-let layers = null;
-// 录音没加载出来时的替补：纯噪声加细碎的敲击，没有音高
-function noiseRain(k) {
-  const a = sound.ctx,
-    sr = a.sampleRate,
-    n = Math.floor(sr * (LOOP_LEN[k] + 0.5)),
-    buf = a.createBuffer(2, n, sr),
-    taps = { glass: 160, eaves: 60, outside: 0 }[k],
-    smooth = { glass: 0.45, eaves: 0.7, outside: 0.6 }[k];
+// 雷声：近的先有一声炸裂，远的只有闷闷的滚动
+sound.thunder = function (near) {
+  if (!this.on || mix.thunder < 0.02) return;
+  const a = this.ctx,
+    t = a.currentTime,
+    len = 5.5 + near * 2,
+    n = Math.floor(a.sampleRate * len),
+    buf = a.createBuffer(2, n, a.sampleRate),
+    rolls = Array.from({ length: 7 }, (_, i) => ({
+      at: i ? rnd(0.2, len * 0.6) : 0.05,
+      a: i ? rnd(0.25, 0.8) : 1,
+      d: rnd(0.35, 1.1),
+    }));
   for (const c of [0, 1]) {
     const d = buf.getChannelData(c);
-    let y = 0,
-      e = 0;
+    let b = 0;
     for (let i = 0; i < n; i++) {
-      if (Math.random() < taps / sr) e = Math.max(e, 0.15 + Math.random() ** 4);
-      e *= 1 - (k === 'glass' ? 420 : 160) / sr;
-      y = y * smooth + (Math.random() * 2 - 1) * (1 - smooth);
-      d[i] = y * (0.16 + e * 1.4);
+      const s = i / a.sampleRate;
+      let e = 0;
+      for (const r of rolls) if (s > r.at) e += r.a * Math.min(1, (s - r.at) * 14) * Math.exp(-(s - r.at) / r.d);
+      const w = Math.random() * 2 - 1;
+      b = b * 0.985 + w * 0.12;
+      const crack = near < 0.5 ? w * Math.exp(-s * 16) * (0.5 - near) * 1.1 : 0;
+      d[i] = (b * e * 1.5 + crack) * Math.min(1, (len - s) * 2);
     }
   }
-  return buf;
-}
-async function loadSounds() {
-  const a = sound.ctx;
-  const data = typeof SOUND_DATA === 'undefined' ? {} : SOUND_DATA;
-  const load = async (k) => {
-    const b64 = data[k];
-    if (!b64) return;
-    // 某一段坏了只少这一段，不影响其他声音
-    try {
-      const raw = atob(b64),
-        u = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
-      clips[k] = await new Promise((ok, no) => {
-        a.decodeAudioData(u.buffer, ok, no)?.then?.(ok, no); // 新旧浏览器的写法都接住
-      });
-    } catch (e) {
-      console.warn('录音加载失败', k, e);
-    }
-  };
-  // 先准备雨声，雷和猫随后，互不等待
-  const rainClips = ['glass', 'eaves', 'outside'];
-  for (const k of Object.keys(data)) if (!rainClips.includes(k)) load(k);
-  await Promise.all(rainClips.map(load));
-  for (const k of rainClips) clips[k] ||= noiseRain(k);
-  // 缺了的那层借用另一段雨声
-  const layer = (want) => {
-    const name = [want, 'outside', 'glass', 'eaves'].find((k) => clips[k]);
-    if (!name) return { gain: a.createGain().gain, cut: a.createGain().gain };
-    const s = a.createBufferSource(),
-      f = a.createBiquadFilter(),
-      g = a.createGain(),
-      d = clips[name].duration;
-    s.buffer = clips[name];
-    s.loop = true;
-    s.loopStart = 0.2;
-    s.loopEnd = 0.2 + LOOP_LEN[name];
-    f.type = 'lowpass';
-    f.frequency.value = 6000;
-    g.gain.value = 0;
-    s.connect(f).connect(g).connect(sound.out);
-    s.start(0, 0.2 + Math.random() * (d - 0.6));
-    return { gain: g.gain, cut: f.frequency };
-  };
-  layers = { glass: layer('glass'), eaves: layer('eaves'), outside: layer('outside') };
-}
-const LOOP_LEN = { glass: 9.2, eaves: 24, outside: 26 };
-
-function stepRainSound(rain) {
-  if (!layers) return;
-  const t = sound.ctx.currentTime,
-    set = (l, v, cut) => {
-      l.gain.setTargetAtTime(v, t, 0.35);
-      l.cut.setTargetAtTime(cut, t, 0.35);
-    },
-    k = 1.5 * clamp(rain, 0, 1) ** 0.75;
-  if (!room.on) {
-    // 在街上或开车：直接听见雨
-    set(layers.glass, 0, 6000);
-    set(layers.eaves, 0, 6000);
-    set(layers.outside, game.map === 'hw' && hw.tun > 0.5 ? k * 0.12 : k * 0.95, 12000);
-    return;
+  // 统一音量，免得哪次特别响
+  let peak = 0;
+  for (const c of [0, 1]) for (const v of buf.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
+  for (const c of [0, 1]) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < n; i++) d[i] = Math.tanh((d[i] / peak) * 3) * 0.9; // 压一压峰值，滚雷更饱满
   }
-  const open = room.state.window;
-  // 关窗时外面的雨被墙和玻璃闷住；开窗后变亮，打在玻璃上的声音变小
-  set(layers.glass, k * mix.glass * (open ? 0.35 : 1.25), open ? 9000 : 7500);
-  set(layers.eaves, k * mix.eaves * (open ? 1.5 : 1.25), open ? 12000 : 4500);
-  set(layers.outside, k * mix.rain * (open ? 1.3 : 0.8), open ? 14000 : 900);
-}
-// 播放一段录音，返回它的停止函数
-function playClip(name, { vol = 1, rate = 1, cut = 14000, delay = 0, fade = 0 } = {}) {
-  if (!sound.on || !clips[name]) return;
-  const a = sound.ctx,
-    t = a.currentTime + delay,
-    s = a.createBufferSource(),
+  const s = a.createBufferSource(),
     f = a.createBiquadFilter(),
     g = a.createGain();
-  s.buffer = clips[name];
-  s.playbackRate.value = rate;
+  s.buffer = buf;
   f.type = 'lowpass';
-  f.frequency.value = cut;
-  g.gain.setValueAtTime(vol, t);
-  if (fade) {
-    g.gain.setValueAtTime(vol, t + fade - 0.6);
-    g.gain.linearRampToValueAtTime(0, t + fade);
-  }
-  s.connect(f).connect(g).connect(sound.out);
+  f.frequency.setValueAtTime(near < 0.5 ? 3200 : 420, t);
+  f.frequency.exponentialRampToValueAtTime(near < 0.5 ? 240 : 150, t + 1.4);
+  g.gain.value = mix.thunder * (0.95 - near * 0.4) * (room.on && !room.state.window ? 0.85 : 1);
+  s.connect(f).connect(g).connect(this.out);
   s.start(t);
-  if (fade) s.stop(t + fade + 0.05);
-}
-// 雷声：近的清楚响亮，远的只剩低沉的滚动。每次换一段、换一点速度
-sound.thunder = function (near) {
-  if (mix.thunder < 0.02) return;
-  const shut = room.on && !room.state.window;
-  playClip(near < 0.5 && Math.random() < 0.65 ? 'thunder1' : pick(['thunder1', 'thunder2']), {
-    vol: mix.thunder * (1.15 - near * 0.5),
-    rate: rnd(0.78, 1.04) - near * 0.12,
-    cut: (near < 0.5 ? 5200 : 700) * (shut ? 0.55 : 1),
-  });
 };
+
+// ---------- 猫叫和呼噜 ----------
 sound.meow = function (n) {
-  if (n > 1) playClip('purr', { vol: 1.1, fade: 3 });
-  else playClip(pick(['mew1', 'mew2', 'mew3']), { vol: 0.5, rate: rnd(0.95, 1.12) });
+  if (!this.on) return;
+  if (n > 1) this.purr();
+  else this.mew();
+};
+// 喵：音高先扬后抑，嘴巴一张一合用两个共鸣峰来做
+sound.mew = function (vol = 1) {
+  if (!this.on) return;
+  const a = this.ctx,
+    t = a.currentTime + 0.02,
+    k = rnd(0.92, 1.12),
+    len = rnd(0.5, 0.75),
+    o = a.createOscillator(),
+    g = a.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(540 * k, t);
+  o.frequency.linearRampToValueAtTime(790 * k, t + len * 0.3);
+  o.frequency.linearRampToValueAtTime(470 * k, t + len);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(1.7 * vol, t + 0.06);
+  g.gain.setValueAtTime(1.7 * vol, t + len * 0.45);
+  g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  for (const [from, top, end, q, v] of [
+    [700, 1250, 750, 4, 1],
+    [2300, 2700, 1900, 6, 0.5],
+  ]) {
+    const f = a.createBiquadFilter(),
+      m = a.createGain();
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.linearRampToValueAtTime(top, t + len * 0.35);
+    f.frequency.linearRampToValueAtTime(end, t + len);
+    m.gain.value = v;
+    o.connect(f).connect(m).connect(g);
+  }
+  g.connect(this.out);
+  o.start(t);
+  o.stop(t + len + 0.05);
+};
+// 呼噜：低频噪声一呼一吸，每秒颤二十几下
+sound.purr = function () {
+  if (!this.on) return;
+  const a = this.ctx,
+    t = a.currentTime,
+    s = a.createBufferSource(),
+    f = a.createBiquadFilter(),
+    beat = a.createGain(),
+    lfo = a.createOscillator(),
+    depth = a.createGain(),
+    g = a.createGain();
+  s.buffer = this.noise;
+  s.loop = true;
+  f.type = 'bandpass';
+  f.frequency.value = 230;
+  f.Q.value = 0.9;
+  lfo.frequency.value = 24;
+  depth.gain.value = 0.5;
+  beat.gain.value = 0.5;
+  lfo.connect(depth).connect(beat.gain);
+  g.gain.setValueAtTime(0, t);
+  for (let i = 0; i < 3; i++) {
+    g.gain.linearRampToValueAtTime(2.6, t + i * 0.95 + 0.35);
+    g.gain.linearRampToValueAtTime(i < 2 ? 0.7 : 0, t + i * 0.95 + 0.9);
+  }
+  s.connect(f).connect(beat).connect(g).connect(this.out);
+  s.start(t, rnd(3));
+  lfo.start(t);
+  s.stop(t + 3);
+  lfo.stop(t + 3);
 };
