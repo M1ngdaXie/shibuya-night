@@ -1,10 +1,11 @@
 # 涩谷夜雨
 
-像素风的东京雨夜，可以看，也可以自己开车。直接在浏览器里运行，不需要安装。
+像素风的东京雨夜，可以看，可以自己开车，也可以回家撸猫。直接在浏览器里运行，不需要安装。
 
 ## 怎么玩
 
 - **街景**：滑杆控制雨量，“放行”让人群过马路，“漂移”看跑车甩尾。
+- **回家**：一间挤挤的木质小屋和一只叫小花的三花猫。点家具会有反应，也可以自己布置。
 - **涩谷路口**：漂移送外卖。一直漂移，倍率越滚越高，撞到路沿就清零。
 - **首都高夜奔**：贴身超车、冲检查点、甩掉警车。
 
@@ -34,6 +35,7 @@ node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
 | `js/city/` | 涩谷：地面、建筑、店面、大屏幕、红绿灯、车流、行人 |
 | `js/effects/` | 漂移、粒子、雨 |
 | `js/game/` | 驾驶模式：公用状态、开始与结束、送外卖、界面 |
+| `js/room/` | 房间：角色像素画、房间外壳、家具、小人和猫的行为、灯光、唱片机音乐 |
 | `js/highway/` | 首都高：道路、驾驶、警车、沿途景物、绘制 |
 
 脚本是普通 `<script>`，共用全局作用域，加载顺序见 `index.html`。这样双击文件就能运行，不需要服务器。
@@ -53,4 +55,6 @@ node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
 | 高速的转向、极速 | `js/highway/drive.js` 的 `hwMove` |
 | 车流密度 | `js/highway/drive.js` 的 `recycleTraffic` |
 | 警车强度 | `js/highway/police.js` 的 `copSpeed`、`copTarget`、`placeBlock` |
+| 家具的样子和位置 | `js/room/items.js` 的 `ITEMS` |
+| 小人的衣服 | `js/room/art.js` 的 `OUTFITS` |
 | 跑车配色 | `js/vehicles/models.js` 的 `COUPES` |

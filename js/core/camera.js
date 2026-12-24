@@ -20,12 +20,14 @@ function resize(first) {
   const W = innerWidth * dpr,
     H = innerHeight * dpr;
   const far = game.map === 'hw'; // 高速上看得更远
+  const inRoom = game.map === 'room';
   minK = Math.max(1, Math.ceil(far ? Math.max(W / (WW - 2), H / (WH * 2 - 2)) : Math.max(W / (WW - 2), H / (WH - 2))));
-  if (first) cam.k = Math.round(far ? Math.min(H / 400, W / 430) : Math.min(H / 400, W / 300));
+  if (first && inRoom) cam.k = Math.max(1, Math.round(Math.min(W / 292, H / 280)));
+  else if (first) cam.k = Math.round(far ? Math.min(H / 400, W / 430) : Math.min(H / 400, W / 300));
   cam.k = clamp(cam.k, minK, Math.max(minK + 5, 8));
   view.w = Math.ceil(W / cam.k) + 1;
   view.h = Math.ceil(H / cam.k) + 1;
-  for (const c of [cv, wetC.canvas, mirC.canvas]) {
+  for (const c of [cv, wetC.canvas, mirC.canvas, lightC.canvas]) {
     c.width = view.w;
     c.height = view.h;
   }
@@ -35,9 +37,10 @@ function resize(first) {
 }
 
 function place() {
-  if (game.map !== 'hw')
+  if (game.map === 'room') ((cam.x = clamp(cam.x, -110, 130)), (cam.y = clamp(cam.y, -60, 120)));
+  else if (game.map !== 'hw')
     ((cam.x = clamp(cam.x, view.w / 2, WW - view.w / 2)), (cam.y = clamp(cam.y, view.h / 2, WH - view.h / 2)));
-  const free = game.map === 'hw',
+  const free = game.map !== 'city',
     fx = free ? cam.x - view.w / 2 : clamp(cam.x - view.w / 2, 0, WW - view.w),
     fy = free ? cam.y - view.h / 2 : clamp(cam.y - view.h / 2, 0, WH - view.h);
   view.x = Math.floor(fx);

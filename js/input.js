@@ -10,6 +10,7 @@ let pinch = 0,
 cv.addEventListener('pointerdown', (e) => {
   cv.setPointerCapture(e.pointerId);
   ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (room.on && ptr.size === 1) roomDown(e);
   if (ptr.size === 1) moved = 0;
   pinch = 0;
   cam.vx = cam.vy = 0;
@@ -26,6 +27,7 @@ cv.addEventListener('pointermove', (e) => {
   p[1] = e.clientY;
   moved += Math.abs(dx) + Math.abs(dy);
   if (game.on) return;
+  if (room.drag) return roomDrag(e);
   if (ptr.size === 1) {
     cam.x -= dx * k;
     cam.y -= dy * k;
@@ -52,6 +54,11 @@ const up = (e) => {
   if (!ptr.delete(e.pointerId)) return;
   if (e.timeStamp - lastMove > 80) cam.vx = cam.vy = 0;
   if (!ptr.size) cv.classList.remove('drag');
+  if (room.drag) return roomDrop();
+  if (room.on) {
+    if (e.type === 'pointerup' && moved < 8 && !ptr.size) roomTap(e);
+    return;
+  }
   if (e.type === 'pointerup' && moved < 6 && !ptr.size && !game.on) {
     // 点路口也能放行
     const s = (e.clientX * dpr) / cam.k + view.x - CX,

@@ -54,9 +54,9 @@ function drawRain(g, rain, view) {
   g.fillStyle = '#b4d4ff';
   for (let i = 0; i < n; i++) {
     const d = drops[i],
-      x = game.map === 'hw' ? mod(d.x - view.x, WW) | 0 : (d.x - view.x) | 0;
-    let y = game.map === 'hw' ? mod(d.y - view.y, WH) | 0 : (d.y - view.y) | 0;
-    if (game.map === 'hw' && y + WH < view.h && i & 1) y += WH;
+      x = game.map !== 'city' ? mod(d.x - view.x, WW) | 0 : (d.x - view.x) | 0;
+    let y = game.map !== 'city' ? mod(d.y - view.y, WH) | 0 : (d.y - view.y) | 0;
+    if (game.map !== 'city' && y + WH < view.h && i & 1) y += WH;
     if (x < 0 || y < -10 || x > view.w || y > view.h) continue;
     g.globalAlpha = 0.14 + d.k * (0.3 + rain * 0.2);
     const l = (d.l + rain * 4) | 0,

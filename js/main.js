@@ -1,6 +1,6 @@
 // 主循环与启动
 
-const render = () => (game.map === 'hw' ? renderHw() : renderCity());
+const render = () => (game.map === 'hw' ? renderHw() : game.map === 'room' ? renderRoom() : renderCity());
 
 function step(dt) {
   st.t += dt;
@@ -8,6 +8,11 @@ function step(dt) {
   if (st.rain < 0.004) st.rain = 0;
   const w = Math.min(1, st.rain * 2.2);
   st.wet += clamp(w - st.wet, -dt / 14, dt / 4); // 湿得快，干得慢
+  if (game.map === 'room') {
+    stepRoom(dt);
+    stepRain(dt, st.rain, view);
+    return;
+  }
   if (game.map !== 'hw') {
     stepSignal(dt);
     stepCars(dt, st.wet);
@@ -57,7 +62,7 @@ function frame(now) {
   render();
   hud();
   const walking = sig.phase === 'walk' && sig.t > 0;
-  sound.update(st.rain, walking && sig.t < 9);
+  sound.update(st.rain, walking && sig.t < 9 && game.map === 'city');
   updateButtons(walking);
   requestAnimationFrame(frame);
 }
@@ -65,6 +70,8 @@ function frame(now) {
 buildCity();
 
 initGame();
+
+initRoom();
 
 for (const c of COUPES)
   for (let i = 0; i < ANG; i += 12) for (const b of [true, false]) carSprite('coupe', c, b, (i / ANG) * Math.PI * 2);

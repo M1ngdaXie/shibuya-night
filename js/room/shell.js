@@ -1,0 +1,358 @@
+// 房间本体：榻榻米、木墙、壁橱、窗户，以及墙上挂的东西
+const ROOM = { w: 150, d: 130, h: 94 };
+const WOOD = { t: '#d9a066', l: '#b97a48', r: '#96603a', d: '#6e4229', e: '#f0c48a' };
+
+const wallL = { x0: 0, x1: 0, y0: 0, y1: ROOM.d }, // 左墙，u = d - y
+  wallR = { x0: 0, x1: ROOM.w, y0: 0, y1: 0 }; // 右墙，u = x
+const onL = (y, v, w, h, c) => face(wallL, 'r', ROOM.d - y - w, v, w, h, c); // 用 y 坐标定位
+const onR = (x, v, w, h, c) => face(wallR, 'l', x, v, w, h, c);
+
+const WIN = { y: 28, w: 66, z: 36, h: 44 }; // 左墙上的窗
+const DOOR = { y: 104, w: 24, h: 70 }; // 左墙靠外的门
+const CLOSET = { x: 108, w: 40, h: 76 }; // 右墙上的壁橱
+
+function paintFloor() {
+  // 六张榻榻米，深色布边
+  const mats = [
+    [0, 0, 75, 43],
+    [75, 0, 150, 43],
+    [0, 43, 50, 130],
+    [50, 43, 100, 87],
+    [50, 87, 100, 130],
+    [100, 43, 150, 130],
+  ];
+  mats.forEach(([x0, y0, x1, y1], n) => {
+    const base = n & 1 ? ['#c9bd7c', '#bfb272'] : ['#c2b676', '#b8ab6c'],
+      along = x1 - x0 > y1 - y0;
+    flat(x0, y0, x1, y1, 0, base[0]);
+    if (along) for (let y = y0 + 1; y < y1; y += 2) flat(x0, y, x1, y + 1, 0, base[1]);
+    else for (let x = x0 + 1; x < x1; x += 2) flat(x, y0, x + 1, y1, 0, base[1]);
+    const c = '#6b7350';
+    if (along) {
+      flat(x0, y0, x1, y0 + 2, 0, c);
+      flat(x0, y1 - 2, x1, y1, 0, c);
+    } else {
+      flat(x0, y0, x0 + 2, y1, 0, c);
+      flat(x1 - 2, y0, x1, y1, 0, c);
+    }
+  });
+  // 门口的一小块木地板
+  flat(0, 102, 26, 130, 0, '#b9824f');
+  for (let y = 106; y < 130; y += 6) flat(0, y, 26, y + 1, 0, '#96643b');
+  // 地板厚度
+  const slab = { x0: 0, x1: ROOM.w, y0: 0, y1: ROOM.d };
+  face(slab, 'l', 0, -9, ROOM.w, 9, '#8a5636');
+  face(slab, 'r', 0, -9, ROOM.d, 9, '#6b4029');
+  face(slab, 'l', 0, -2, ROOM.w, 2, WOOD.t);
+  face(slab, 'r', 0, -2, ROOM.d, 2, WOOD.l);
+}
+
+function paintWalls() {
+  const { w, d, h } = ROOM;
+  // 米白灰泥，下半截木板
+  onL(0, 0, d, h, '#e9d5b0');
+  onR(0, 0, w, h, '#f3e3c2');
+  for (let i = 0; i < 260; i++) {
+    const v = 32 + hash(i, 1) * 58;
+    onL((hash(i, 2) * (d - 3)) | 0, v | 0, 2, 1, '#e0caa2');
+    onR((hash(i, 3) * (w - 3)) | 0, v | 0, 2, 1, '#ead8b4');
+  }
+  for (let y = 0; y < d; y += 10) {
+    onL(y, 0, 10, 30, (y / 10) & 1 ? '#a86f42' : '#b0764a');
+    onL(y, 0, 1, 30, '#8a5636');
+  }
+  for (let x = 0; x < w; x += 10) {
+    onR(x, 0, 10, 30, (x / 10) & 1 ? '#c08552' : '#c98d58');
+    onR(x, 0, 1, 30, '#a06a40');
+  }
+  onL(0, 30, d, 3, '#7d4c30');
+  onR(0, 30, w, 3, '#96603a');
+  // 柱子与横梁
+  for (const y of [0, 98]) onL(y, 0, 5, h, '#8a5636');
+  for (const x of [0, 104]) onR(x, 0, 4, h, '#a06a40');
+  onL(0, 84, d, 4, '#8a5636');
+  onR(0, 84, w, 4, '#a06a40');
+  // 墙顶厚度
+  flat(-6, -6, w, 0, h, '#6e4229');
+  flat(-6, 0, 0, d, h, '#6e4229');
+  const cap = { x0: -6, x1: 0, y0: 0, y1: d },
+    cap2 = { x0: 0, x1: w, y0: -6, y1: 0 };
+  face(cap, 'l', 0, 0, 6, h, '#7d4c30');
+  face(cap2, 'r', 0, 0, 6, h, '#5f3824');
+}
+
+function paintCloset() {
+  const { x, w, h } = CLOSET;
+  onR(x, 0, w, h, '#5a3826');
+  onR(x + 2, 2, w - 4, h - 4, '#3a2438');
+  onR(x + 2, 36, w - 4, 3, WOOD.l);
+  // 上层：叠好的被子和枕头
+  for (const [v, c, e] of [
+    [39, '#f4ead8', '#d8c8b0'],
+    [45, '#7f97b8', '#64799a'],
+    [51, '#f0c8b8', '#d0a494'],
+    [57, '#fffaf0', '#dccfbc'],
+  ]) {
+    onR(x + 3, v, 18, 6, c);
+    onR(x + 3, v, 18, 1, e);
+  }
+  // 下层：收纳箱、吉他包、电风扇
+  onR(x + 3, 2, 18, 11, '#c9a06a');
+  onR(x + 3, 9, 18, 1, '#a07a48');
+  onR(x + 9, 5, 6, 2, '#fff4d8');
+  onR(x + 4, 13, 15, 9, '#8aa8a0');
+  onR(x + 9, 16, 5, 2, '#fff4d8');
+  onR(x + 5, 22, 6, 8, '#d9705f');
+  onR(x + 12, 22, 5, 6, '#e8b04a');
+  onR(x + 4, 28, 9, 5, '#efe6d8');
+  // 关着的那扇襖
+  onR(x + 21, 2, 17, h - 4, '#f6ecd6');
+  onR(x + 21, 2, 1, h - 4, '#7d4c30');
+  onR(x + 37, 2, 1, h - 4, '#7d4c30');
+  onR(x + 21, h - 4, 17, 2, '#7d4c30');
+  onR(x + 23, 34, 3, 5, '#3f2f3a');
+  // 襖上淡淡的山和月亮
+  for (let i = 0; i < 15; i++)
+    onR(x + 22 + i, 3, 1, 9 + Math.round(5 * Math.sin(i * 0.5) + 4 * Math.sin(i * 0.23)), '#dfe0cc');
+  onR(x + 30, 54, 4, 4, '#ecd9a6');
+  // 门缝里露出来的袖子
+  onR(x + 19, 2, 3, 6, '#7f97b8');
+}
+
+function paintDoor() {
+  const { y, w, h } = DOOR;
+  onL(y - 2, 0, w + 4, h + 3, '#6e4229');
+  onL(y, 0, w, h, '#c08552');
+  for (let v = 26; v < h - 4; v += 10) for (let i = 3; i < w - 3; i += 6) onL(y + i, v, 5, 9, '#f7e6bd');
+  onL(y + 2, 3, w - 4, 19, '#a86f42');
+  onL(y + 3, 30, 2, 6, '#3f2f3a');
+  // 挂着的雨伞和帆布包
+  onL(y - 5, 22, 2, 26, '#d9705f');
+  onL(y - 5, 18, 1, 4, '#5a3826');
+}
+
+function paintWallThings() {
+  // 海报：红日与猫、富士山、演唱会
+  const poster = (x, v, w, h, bg, fn) => {
+    onR(x - 1, v - 1, w + 2, h + 2, '#fffaf0');
+    onR(x, v, w, h, bg);
+    fn(x, v);
+  };
+  poster(6, 52, 17, 24, '#e8654f', (x, v) => {
+    for (let i = 0; i < 11; i++)
+      onR(
+        x + 3 + i,
+        v + 11 - Math.round(Math.sqrt(30 - (i - 5) ** 2)) + 3,
+        1,
+        Math.round(Math.sqrt(30 - (i - 5) ** 2)) * 2,
+        '#ffe0a0',
+      );
+    onR(x + 5, v + 2, 7, 8, '#3f2f3a');
+    onR(x + 5, v + 10, 2, 2, '#3f2f3a');
+    onR(x + 10, v + 10, 2, 2, '#3f2f3a');
+  });
+  // 便利贴与拍立得
+  for (const [x, v, c] of [
+    [27, 70, '#ffe07a'],
+    [33, 73, '#ffb3a0'],
+    [28, 63, '#b8dcb0'],
+    [63, 71, '#fff'],
+    [70, 67, '#fff'],
+    [64, 62, '#fff'],
+  ]) {
+    onR(x, v, 5, 5, c);
+    if (c === '#fff') onR(x + 1, v + 1, 3, 3, x === 70 ? '#7f97b8' : '#e8a56a');
+  }
+  // 圆钟
+  for (let i = -5; i <= 5; i++) {
+    const k = Math.round(Math.sqrt(30 - i * i));
+    onR(50 + i, 72 - k, 1, k * 2, Math.abs(i) > 4 ? '#7d4c30' : '#fffaf0');
+  }
+  onR(50, 72, 1, 4, '#4a2f2a');
+  onR(50, 72, 3, 1, '#4a2f2a');
+  // 左墙：窗边的小架子、挂画、风铃
+  onL(6, 70, 14, 2, WOOD.t);
+  onL(6, 69, 14, 1, WOOD.d);
+  for (const [y, w, h, c] of [
+    [7, 4, 6, '#d9705f'],
+    [12, 3, 4, '#7fa88a'],
+    [16, 3, 7, '#e8b04a'],
+  ])
+    onL(y, 72, w, h, c);
+  onL(7, 46, 13, 16, '#fffaf0');
+  onL(8, 47, 11, 14, '#7f97b8');
+  for (let i = 0; i < 11; i++)
+    onL(8 + i, 47, 1, Math.max(2, 9 - Math.abs(i - 5) * 1.5) | 0, i > 3 && i < 7 ? '#fffaf0' : '#4e5f86');
+}
+
+// 横跨墙角的小彩灯
+const STRING = [];
+for (let i = 0; i <= 26; i++) {
+  const k = i / 26,
+    sag = Math.sin(k * Math.PI * 4) ** 2 * 6;
+  STRING.push(
+    k < 0.45 ? { l: 1, p: 96 - (k / 0.45) * 94, v: 83 - sag } : { l: 0, p: ((k - 0.45) / 0.55) * 102, v: 83 - sag },
+  );
+}
+
+// ---------- 窗外 ----------
+const outC = canvas(WIN.w, WIN.h);
+const SKY = [];
+for (let i = 0, x = -2; x < WIN.w; i++) {
+  const w = 5 + ((hash(i, 40) * 8) | 0);
+  SKY.push({ x, w, h: 10 + ((hash(i, 41) * 20) | 0), s: i });
+  x += w - 1;
+}
+const glassDrops = Array.from({ length: 26 }, (_, i) => ({
+  x: hash(i, 51) * WIN.w,
+  y: hash(i, 52) * WIN.h,
+  v: 0,
+  w: hash(i, 53) * 4,
+}));
+function drawOutside(t, rain, dt) {
+  const g = outC,
+    { w, h } = WIN;
+  ['#1b1740', '#2a2055', '#432a68', '#6a3570', '#8f4672'].forEach((c, i) => {
+    g.fillStyle = c;
+    g.fillRect(0, i * 9, w, 9);
+  });
+  // 东京塔
+  g.fillStyle = '#ff7a3a';
+  for (let y = 0; y < 34; y++) {
+    const k = y < 8 ? 0 : ((y - 8) / 26) ** 1.8 * 6;
+    g.fillRect(44 - k, 8 + y, 1, 1);
+    g.fillRect(44 + k, 8 + y, 1, 1);
+    if (y % 5 === 0) g.fillRect(44 - k, 8 + y, k * 2, 1);
+  }
+  g.fillStyle = '#fff0c0';
+  g.fillRect(42, 24, 5, 2);
+  for (const b of SKY) {
+    g.fillStyle = b.s & 1 ? '#1f1a42' : '#29214f';
+    g.fillRect(b.x, h - b.h, b.w, b.h);
+    for (let y = h - b.h + 2; y < h - 1; y += 3)
+      for (let x = b.x + 1; x < b.x + b.w - 1; x += 2)
+        if (hash(x, y) > 0.55 + 0.12 * Math.sin(t * 0.05 + b.s)) {
+          g.fillStyle = hash(y, x) > 0.7 ? '#9fdcff' : '#ffcf7a';
+          g.fillRect(x, y, 1, 1);
+        }
+  }
+  // 近处的霓虹招牌
+  const on = Math.sin(t * 1.7) > -0.9 || Math.sin(t * 23) > 0;
+  g.fillStyle = on ? '#ff4f9a' : '#5a2450';
+  g.fillRect(6, 20, 5, 17);
+  g.fillStyle = on ? '#ffd0e4' : '#7a3a60';
+  for (let i = 0; i < 5; i++) g.fillRect(7 + (i & 1), 22 + i * 3, 2, 2);
+  g.fillStyle = '#3fe0ff';
+  g.fillRect(55, 27, 9, 5);
+  g.fillStyle = '#10304a';
+  g.fillRect(56, 28, 7, 3);
+  g.fillStyle = '#c9f4ff';
+  g.fillRect(56 + (Math.floor(t * 3) % 6), 29, 2, 1);
+  // 雨和玻璃上的水珠
+  if (rain > 0.02) {
+    g.fillStyle = 'rgba(190,215,255,.45)';
+    for (let i = 0; i < rain * 46; i++)
+      g.fillRect(((hash(i, 9) * w + t * 7) % w) | 0, ((hash(i, 8) * h + t * (90 + (i % 5) * 14)) % h) | 0, 1, 3);
+    for (const d of glassDrops) {
+      if ((d.w -= dt * (0.4 + rain * 2)) < 0) {
+        d.v = rnd(6, 22);
+        if (d.w < -0.7) {
+          d.w = rnd(0.6, 4);
+          d.v = 0;
+        }
+      }
+      d.y += d.v * dt;
+      if (d.y > h) {
+        d.y = 0;
+        d.x = rnd(w);
+      }
+      g.fillStyle = 'rgba(225,240,255,.8)';
+      g.fillRect(d.x | 0, d.y | 0, 1, 2);
+      if (d.v) {
+        g.fillStyle = 'rgba(200,225,255,.25)';
+        g.fillRect(d.x | 0, (d.y | 0) - 6, 1, 6);
+      }
+    }
+  }
+}
+
+// 把一张平面图贴到左墙上
+function blitOnLeft(g, img, y, z, w, h, ox, oy) {
+  for (let i = 0; i < w; i++) {
+    const yy = y + w - 1 - i,
+      s = -yy - 1 + ox,
+      q = Math.floor(yy / 2) + oy;
+    g.drawImage(img, i, 0, 1, h, s, q - z - h, 1, h);
+  }
+}
+
+function drawWindow(g, ox, oy, t, rain, open) {
+  const { y, w, z, h } = WIN;
+  blitOnLeft(g, outC.canvas, y, z, w, h, ox, oy);
+  use(g, ox, oy);
+  if (!open) {
+    onL(y, z, w, h, 'rgba(170,200,255,.07)');
+    for (let i = 0; i < 12; i++) onL(y + 12 + i, z + 8 + i * 2, 1, 7, 'rgba(255,255,255,.09)');
+  }
+  const F = '#7d4c30',
+    E = '#a86f42';
+  onL(y - 3, z - 4, w + 6, 4, E);
+  onL(y - 3, z + h, w + 6, 3, F);
+  onL(y - 3, z, 3, h, F);
+  onL(y + w, z, 3, h, F);
+  if (open) {
+    onL(y + 2, z, 31, h, 'rgba(170,200,255,.12)');
+    for (const a of [0, 2, 31]) onL(y + a, z, 2, h, E);
+  } else for (const a of [w / 2 - 2, w / 2]) onL(y + a, z, 2, h, a & 1 ? F : E);
+  onL(y, z + h / 2, open ? 33 : w, 1, F);
+  // 窗台
+  const sill = { x0: 0, x1: 5, y0: y - 3, y1: y + w + 3 };
+  box(sill, z - 4, 2, WOOD.e, WOOD.t, WOOD.l);
+  // 窗帘
+  const sway = open ? Math.sin(t * 1.4) * 1.6 : 0;
+  for (const [a, dir] of [
+    [y - 4, 1],
+    [y + w - 5, -1],
+  ])
+    for (let i = 0; i < 10; i++) {
+      const c = i % 3 === 0 ? '#d9b98a' : i % 3 === 1 ? '#f0d8a8' : '#e6c898';
+      onL(a + i + Math.round(dir * sway * 0.4), z - 8 + Math.round(Math.sin(i + t * (open ? 2 : 0))), 1, h + 12, c);
+    }
+  onL(y - 8, z + h + 4, w + 16, 1, '#5f3824');
+}
+
+// 挂在横梁上晾的衣服：日本小屋的常见风景
+function paintLaundry() {
+  const hang = (x, w, h, c, d, kind) => {
+    onR(x + (w >> 1), 81, 1, 5, '#8a8090');
+    onR(x + 2, 80, w - 4, 1, '#c98d58');
+    if (kind === 'shirt') {
+      onR(x, 80 - 8, w, 8, c);
+      onR(x + 3, 80 - h, w - 6, h - 8, c);
+      onR(x + 3, 80 - h, 1, h - 8, d);
+      onR(x + (w >> 1) - 1, 78, 3, 2, d);
+      onR(x + 5, 80 - h + 5, w - 10, 3, d);
+    } else {
+      onR(x + 2, 80 - h, w - 4, h, c);
+      for (let v = 80 - h + 3; v < 78; v += 5) onR(x + 2, v, w - 4, 2, d);
+    }
+  };
+  hang(108, 15, 22, '#efe6d8', '#cbbda8', 'shirt');
+  hang(122, 12, 26, '#7fa88a', '#fff4d8', 'towel');
+  hang(133, 15, 24, '#7f97b8', '#5f7698', 'shirt');
+}
+
+let shellC = null;
+const SHELL_OX = 160,
+  SHELL_OY = 120;
+function buildShell() {
+  if (shellC) return;
+  shellC = canvas(330, 290);
+  use(shellC, SHELL_OX, SHELL_OY);
+  paintWalls();
+  paintFloor();
+  paintCloset();
+  paintDoor();
+  paintWallThings();
+  paintLaundry();
+}

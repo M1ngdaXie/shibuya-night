@@ -112,7 +112,10 @@ function initGame() {
     }
   };
   $('me').onclick = () => menu(true);
-  $('mx').onclick = () => menu(false);
+  $('mx').onclick = () => {
+    menu(false);
+    room.toGame = false;
+  };
   for (const [id, m] of [
     ['m1', 'city'],
     ['m2', 'hw'],
@@ -121,6 +124,7 @@ function initGame() {
       document.activeElement?.blur();
       fade(() => {
         menu(false);
+        if (room.on) exitRoom();
         enterGame(m);
       });
     };
@@ -132,7 +136,13 @@ function initGame() {
       enterGame(m);
     });
   };
-  $('quit').onclick = $('back').onclick = () => fade(leaveGame);
+  // 从房间里的电脑进的游戏，退出后回到房间
+  $('quit').onclick = $('back').onclick = () =>
+    fade(() => {
+      leaveGame();
+      if (room.toGame) enterRoom();
+      room.toGame = false;
+    });
   $('again').onclick = () => {
     document.activeElement?.blur();
     fade(resetRound);

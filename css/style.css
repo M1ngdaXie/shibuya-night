@@ -391,3 +391,67 @@ button:active {
     flex: 1;
   }
 }
+
+/* 房间 */
+#home {
+  background: #b9743c;
+  box-shadow: inset -3px -3px 0 #85502a;
+}
+#home:hover {
+  background: #d08a4c;
+}
+#edit,
+#tidy,
+#dress,
+#out {
+  display: none;
+}
+.room #go,
+.room #dr,
+.room #me,
+.room #home,
+.room .z {
+  display: none;
+}
+.room #edit,
+.room #dress,
+.room #out,
+.room #tidy:not([hidden]) {
+  display: block;
+}
+.room #bar {
+  background: #4a2f2af2;
+  border-color: #c98d58;
+  box-shadow: 0 4px 0 #2a1a1a;
+}
+.room #bar button {
+  background: #7d4c30;
+  box-shadow: inset -3px -3px 0 #5f3824;
+}
+.room #bar button:hover {
+  background: #96603a;
+}
+.room #bar button[aria-pressed="true"] {
+  background: #d9705f;
+  box-shadow: inset -3px -3px 0 #a84f42;
+}
+#toast.note {
+  top: 24px;
+  background: #fff4dcf2;
+  border-color: #b97a48;
+  color: #4a2f2a;
+  font-size: 16px;
+  max-width: calc(100vw - 32px);
+}
+#play {
+  position: fixed;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  background: #1f8fc0;
+  box-shadow: inset -3px -3px 0 #14618a;
+}
+.menu #play,
+.driving #play {
+  display: none;
+}

@@ -69,6 +69,28 @@ const delivery = () => {
   return r;
 };
 
+// 房间：每件家具都走得到，猫自己活动，布置时不重叠
+const home = () => {
+  enterRoom();
+  const unreachable = [];
+  for (const i of room.items) {
+    useItem(i);
+    for (let k = 0; k < 60 * 9 && me.path.length; k++) step(1 / 60);
+    step(1 / 60);
+    const far = Math.hypot(me.x - i.x - i.def.w / 2, me.y - i.y - i.def.d / 2);
+    if (far > Math.max(i.def.w, i.def.d) / 2 + 15) unreachable.push(i.id);
+  }
+  const catSpots = new Set();
+  for (let k = 0; k < 60 * 200; k++) {
+    step(1 / 60);
+    if (cat.on) catSpots.add(cat.on.id);
+  }
+  const overlaps = room.items.filter((i) => !fits(i, i.x, i.y)).map((i) => i.id);
+  render();
+  exitRoom();
+  return { unreachable, catSpots: catSpots.size, overlaps, back: game.map };
+};
+
 (async () => {
   const browser = await chromium.launch();
   const run = async (fn) => {
@@ -83,11 +105,13 @@ const delivery = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d] = await Promise.all([run(street), run(highway), run(delivery)]);
+  const [s, h, d, r] = await Promise.all([run(street), run(highway), run(delivery), run(home)]);
   assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);
   assert.strictEqual(s.carHitsPerson, 0);
   assert(h.ended && h.chased && h.checkpoints >= 1 && Number.isFinite(h.score));
   assert(d.ended && d.inside);
+  assert.deepStrictEqual([r.unreachable, r.overlaps, r.back], [[], [], 'city']);
+  assert(r.catSpots >= 3);
   await browser.close();
   console.log('通过');
 })().catch((e) => {

@@ -12,6 +12,7 @@ const sound = {
     const buf = a.createBuffer(1, a.sampleRate * 4, a.sampleRate),
       d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = buf;
     const layerOf = (type, f, q) => {
       const s = a.createBufferSource(),
         b = a.createBiquadFilter(),
@@ -97,6 +98,9 @@ const sound = {
   update(rain, walking) {
     if (!this.on) return;
     const t = this.ctx.currentTime;
+    stepLofi();
+    // 隔着窗户，雨声小一些
+    if (room.on) rain *= room.state.window ? 0.8 : 0.4;
     this.hiss.gain.setTargetAtTime(rain * 0.07, t, 0.2);
     this.body.gain.setTargetAtTime(rain * rain * 0.3, t, 0.2);
     // 漂移车的引擎与胎噪，越靠近路口越响
@@ -111,7 +115,7 @@ const sound = {
       cd = cops.length ? Math.min(...cops.map((c) => Math.abs(c.t - hw.t))) : 999;
     this.sir.gain.setTargetAtTime(clamp(1 - cd / 420, 0, 1) ** 1.5 * 0.07, t, 0.12);
     this.sirO.frequency.setTargetAtTime(640 + 230 * Math.sin(t * 2.1), t, 0.05);
-    this.city.gain.setTargetAtTime(0.3, t, 0.5);
+    this.city.gain.setTargetAtTime(room.on ? 0.12 : 0.3, t, 0.5);
     if (walking && t > this.next) {
       this.tone(1047, t, 0.16, 0.05);
       this.tone(830, t + 0.2, 0.3, 0.05);
