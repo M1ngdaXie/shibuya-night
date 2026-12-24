@@ -1,0 +1,158 @@
+// 计分板、提示、菜单与触屏按键
+
+// 浮在最上层的外卖图标、箭头和得分
+function drawOver(g, ox, oy) {
+  const q = game;
+  if (!q.on) return;
+  const cx = Math.round(q.x - q.y) + ox,
+    cy = Math.round((q.x + q.y) / 2) + oy;
+  if (q.map === 'city' && q.state !== 'over') {
+    const t = q.target,
+      s = (t.x - t.y + ox) | 0,
+      y = ((t.x + t.y) / 2 + oy) | 0,
+      im = iconC[t.k],
+      b = Math.round(Math.sin(st.t * 4) * 2);
+    g.fillStyle = '#ffd23f';
+    for (let i = 0; i < 4; i++) g.fillRect(s - 3 + i, y - 9 + b + i, 7 - i * 2, 1);
+    g.drawImage(im, s - 8, y - 12 - im.height + b);
+    const d = Math.atan2(y - cy, s - cx);
+    if (Math.hypot(s - cx, y - cy) > 60) {
+      g.fillStyle = '#ffd23f';
+      for (let i = 0; i < 6; i++) {
+        const r = 34 - i,
+          w = i;
+        for (let j = -w; j <= w; j++)
+          g.fillRect(
+            Math.round(cx + Math.cos(d) * r - Math.sin(d) * j),
+            Math.round(cy - 4 + Math.sin(d) * r + Math.cos(d) * j),
+            1,
+            1,
+          );
+      }
+    }
+  }
+  if (q.combo > 8) {
+    const m = multi();
+    text(g, String(Math.round(q.combo)), cx, cy - 34, 1, '#fff');
+    if (m > 1) text(g, 'X' + m, cx, cy - 47, 2, m > 5 ? '#ff4f9a' : m > 3 ? '#ffd23f' : '#3fe0ff');
+  }
+  for (const p of q.pops)
+    text(g, p.s, Math.round(p.x - p.y) + ox, (Math.round((p.x + p.y) / 2) + oy - 24 - p.t * 26) | 0, 2, p.c);
+}
+
+// ---------- 界面 ----------
+let hudKey = '';
+
+function hud() {
+  const q = game,
+    H = q.map === 'hw',
+    k = [q.on, q.map, q.state, Math.ceil(q.time), q.score | 0, H && Math.round(hw.v * 0.78), heat.lv, heat.on].join();
+  if (k === hudKey) return;
+  hudKey = k;
+  document.body.classList.toggle('driving', q.on);
+  $('time').textContent = Math.ceil(q.time);
+  $('time').classList.toggle('low', q.time < 10);
+  document.body.classList.toggle('onhw', H);
+  if (H) {
+    $('kmh').textContent = Math.round(hw.v * 0.78);
+    $('ht').textContent = '首都高夜奔';
+  } else $('ht').textContent = '漂移送外卖';
+  $('heat').hidden = !(H && heat.on && q.state === 'play');
+  $('heat').textContent = '通缉 ' + '★'.repeat(heat.lv) + '☆'.repeat(5 - heat.lv);
+  $('score').textContent = q.score | 0;
+  $('best').textContent = q.best;
+  $('hint').hidden = q.state !== 'ready';
+  $('over').hidden = q.state !== 'over';
+  if (q.state === 'over') {
+    $('rs').textContent = q.score;
+    const did = H ? `跑了 ${((q.dist * 0.78) / 3600).toFixed(1)} 公里，通过 ${q.n} 个检查点` : `送出 ${q.n} 份外卖`;
+    $('rn').textContent =
+      (H && q.busted ? '被捕了！' : '') +
+      (q.record ? '新纪录！' : '') +
+      did +
+      (H && heat.down ? `，干掉 ${heat.down} 辆警车` : '') +
+      (q.record ? '' : `，最高分 ${q.best}`);
+  }
+}
+
+let toastT = 0;
+
+function toast(s, c = '') {
+  const e = $('toast');
+  e.textContent = s;
+  e.className = c;
+  void e.offsetWidth;
+  e.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => e.classList.remove('on'), 1900);
+}
+
+let busy = false;
+
+function fade(fn) {
+  if (busy) return;
+  busy = true;
+  $('fade').classList.add('on');
+  setTimeout(() => {
+    keys.clear();
+    fn();
+    $('fade').classList.remove('on');
+    busy = false;
+  }, 320);
+}
+
+function initGame() {
+  const menu = (v) => {
+    $('menu').hidden = !v;
+    document.body.classList.toggle('menu', v);
+    if (v) {
+      $('b1').textContent = bests.city;
+      $('b2').textContent = bests.hw;
+      $('m2').focus({ preventScroll: true });
+    }
+  };
+  $('me').onclick = () => menu(true);
+  $('mx').onclick = () => menu(false);
+  for (const [id, m] of [
+    ['m1', 'city'],
+    ['m2', 'hw'],
+  ])
+    $(id).onclick = () => {
+      document.activeElement?.blur();
+      fade(() => {
+        menu(false);
+        enterGame(m);
+      });
+    };
+  $('other').onclick = () => {
+    const m = game.map === 'hw' ? 'city' : 'hw';
+    document.activeElement?.blur();
+    fade(() => {
+      leaveGame();
+      enterGame(m);
+    });
+  };
+  $('quit').onclick = $('back').onclick = () => fade(leaveGame);
+  $('again').onclick = () => {
+    document.activeElement?.blur();
+    fade(resetRound);
+  };
+  $('swap').onclick = () => {
+    setCar(game.car + 1);
+    $('swap').blur();
+  };
+  for (const [id, k] of [
+    ['tl', 'l'],
+    ['tr', 'r'],
+    ['tb', 'b'],
+  ]) {
+    const e = $(id);
+    e.addEventListener('pointerdown', (v) => {
+      v.preventDefault();
+      e.setPointerCapture(v.pointerId);
+      touch[k] = 1;
+    });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, () => (touch[k] = 0));
+    e.addEventListener('contextmenu', (v) => v.preventDefault());
+  }
+}

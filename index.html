@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>涩谷夜雨</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <canvas id="c" aria-label="像素风的涩谷十字路口夜景，可拖动平移"></canvas>
+    <div id="bar">
+      <label
+        ><span id="name">小雨</span><input id="rain" type="range" min="0" max="100" value="50" aria-label="雨量"
+      /></label>
+      <button id="go">放行</button>
+      <button id="dr">漂移</button>
+      <button id="me">自己开</button>
+      <button id="snd" aria-pressed="false">声音 关</button>
+      <button id="zo" class="z" aria-label="缩小">−</button>
+      <button id="zi" class="z" aria-label="放大">+</button>
+    </div>
+    <div id="hud">
+      <div><small>时间</small><b id="time">35</b></div>
+      <div><small>得分</small><b id="score">0</b></div>
+      <div><small>最高</small><b id="best">0</b></div>
+      <div class="hw"><small>km/h</small><b id="kmh">0</b></div>
+      <button id="swap">换车</button><button id="quit">退出</button>
+    </div>
+    <div id="hint" class="card" hidden>
+      <h2 id="ht">漂移送外卖</h2>
+      <p class="key">方向键或 WASD 开车，空格是手刹</p>
+      <p class="tap">自动加油，左右键转向，按手刹甩尾</p>
+      <p class="ct">开进黄色光圈送达，加时间。一直漂移，倍率越滚越高，撞到路沿就清零。</p>
+      <p class="hw">时间耗尽前冲过检查点。贴着别的车超过去就加倍率，倍率越高跑得越快，撞车清零。</p>
+      <p class="hw">过了第一个检查点警车会来：别慢下来，引它们撞车，或者把它们挤上护栏。</p>
+    </div>
+    <div id="over" class="card" hidden>
+      <h2 id="rs">0</h2>
+      <p id="rn"></p>
+      <div class="row">
+        <button id="again">再来一局</button><button id="other">换地图</button><button id="back">回到街景</button>
+      </div>
+    </div>
+    <div id="menu" class="card" hidden>
+      <h2>去哪里开？</h2>
+      <button id="m1">
+        <b>涩谷路口</b><span>漂移送外卖，最高 <i id="b1">0</i></span>
+      </button>
+      <button id="m2">
+        <b>首都高夜奔</b><span>贴身超车，甩掉警车，最高 <i id="b2">0</i></span>
+      </button>
+      <button id="mx">先不开</button>
+    </div>
+    <div id="toast"></div>
+    <div id="heat" hidden></div>
+    <div id="pad">
+      <button id="tl" aria-label="左转">◀</button><button id="tr" aria-label="右转">▶</button
+      ><button id="tb">手刹</button>
+    </div>
+    <div id="fade"></div>
+    <script src="js/core/iso.js"></script>
+    <script src="js/core/palette.js"></script>
+    <script src="js/core/font.js"></script>
+    <script src="js/core/camera.js"></script>
+    <script src="js/vehicles/models.js"></script>
+    <script src="js/vehicles/sprites.js"></script>
+    <script src="js/city/shops.js"></script>
+    <script src="js/city/buildings.js"></script>
+    <script src="js/city/ground.js"></script>
+    <script src="js/city/screen.js"></script>
+    <script src="js/city/build.js"></script>
+    <script src="js/city/signals.js"></script>
+    <script src="js/city/traffic.js"></script>
+    <script src="js/city/people.js"></script>
+    <script src="js/effects/particles.js"></script>
+    <script src="js/effects/drift.js"></script>
+    <script src="js/effects/rain.js"></script>
+    <script src="js/game/state.js"></script>
+    <script src="js/game/delivery.js"></script>
+    <script src="js/game/session.js"></script>
+    <script src="js/game/ui.js"></script>
+    <script src="js/highway/road.js"></script>
+    <script src="js/highway/drive.js"></script>
+    <script src="js/highway/police.js"></script>
+    <script src="js/highway/scenery.js"></script>
+    <script src="js/highway/render.js"></script>
+    <script src="js/highway/police-render.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/city/scene.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

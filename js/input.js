@@ -1,0 +1,119 @@
+// 鼠标、触屏、键盘与按钮
+
+const ptr = new Map(),
+  keys = new Set();
+
+let pinch = 0,
+  moved = 0,
+  lastMove = 0;
+
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId);
+  ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptr.size === 1) moved = 0;
+  pinch = 0;
+  cam.vx = cam.vy = 0;
+  cv.classList.add('drag');
+});
+
+cv.addEventListener('pointermove', (e) => {
+  const p = ptr.get(e.pointerId);
+  if (!p) return;
+  const dx = e.clientX - p[0],
+    dy = e.clientY - p[1],
+    k = dpr / cam.k;
+  p[0] = e.clientX;
+  p[1] = e.clientY;
+  moved += Math.abs(dx) + Math.abs(dy);
+  if (game.on) return;
+  if (ptr.size === 1) {
+    cam.x -= dx * k;
+    cam.y -= dy * k;
+    const dt = Math.max(8, e.timeStamp - lastMove) / 1000;
+    lastMove = e.timeStamp;
+    cam.vx = cam.vx * 0.6 - ((dx * k) / dt) * 0.4;
+    cam.vy = cam.vy * 0.6 - ((dy * k) / dt) * 0.4;
+  } else {
+    const [a, b] = [...ptr.values()],
+      d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    moved = 99;
+    if (!pinch) pinch = d;
+    if (d > pinch * 1.25) {
+      zoom(1, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      pinch = d;
+    } else if (d < pinch / 1.25) {
+      zoom(-1, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      pinch = d;
+    }
+  }
+});
+
+const up = (e) => {
+  if (!ptr.delete(e.pointerId)) return;
+  if (e.timeStamp - lastMove > 80) cam.vx = cam.vy = 0;
+  if (!ptr.size) cv.classList.remove('drag');
+  if (e.type === 'pointerup' && moved < 6 && !ptr.size && !game.on) {
+    // 点路口也能放行
+    const s = (e.clientX * dpr) / cam.k + view.x - CX,
+      q = ((e.clientY * dpr) / cam.k + view.y - CY) * 2;
+    if (Math.abs(q + s) / 2 < R + 24 && Math.abs(q - s) / 2 < R + 24) requestWalk();
+  }
+};
+
+cv.addEventListener('pointerup', up);
+
+cv.addEventListener('pointercancel', up);
+
+let wheel = 0;
+
+cv.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    wheel += e.deltaY;
+    if (Math.abs(wheel) > 60) {
+      zoom(wheel < 0 ? 1 : -1, e.clientX, e.clientY);
+      wheel = 0;
+    }
+  },
+  { passive: false },
+);
+
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (
+    (e.code.startsWith('Arrow') && e.target.tagName !== 'INPUT') ||
+    (game.on && /^(Key[WASD]|Space|ShiftLeft)$/.test(e.code) && !(e.code === 'Space' && e.target.tagName === 'BUTTON'))
+  ) {
+    keys.add(e.code);
+    e.preventDefault();
+  }
+});
+
+addEventListener('keyup', (e) => keys.delete(e.code));
+
+addEventListener('blur', () => keys.clear());
+
+addEventListener('resize', () => resize());
+
+const setRain = () => {
+  const v = $('rain').value / 100;
+  st.target = v;
+  $('name').textContent = v < 0.03 ? '晴' : v < 0.35 ? '小雨' : v < 0.72 ? '中雨' : '暴雨';
+};
+
+$('rain').addEventListener('input', setRain);
+
+$('go').onclick = requestWalk;
+
+$('dr').onclick = requestDrift;
+
+$('snd').onclick = () => {
+  sound.toggle();
+  $('snd').textContent = sound.on ? '声音 开' : '声音 关';
+  $('snd').setAttribute('aria-pressed', sound.on);
+};
+
+$('zi').onclick = () => zoom(1);
+
+$('zo').onclick = () => zoom(-1);

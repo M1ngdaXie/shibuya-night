@@ -1,0 +1,96 @@
+// 冒烟测试：加速模拟两张地图和街景，检查有没有报错、卡死或穿帮。
+// 需要 Playwright：npm i -D playwright && npx playwright install chromium && node tests/smoke.js
+const { chromium } = require('playwright');
+const path = require('path');
+const assert = require('assert');
+
+const PAGE = 'file://' + path.resolve(__dirname, '../index.html');
+
+// 以下函数在网页里执行
+const street = () => {
+  let carHitsPerson = 0;
+  const phases = new Set();
+  for (let i = 0; i < 30 * 150; i++) {
+    step(1 / 30);
+    phases.add(sig.phase);
+    if (i % 5) continue;
+    for (const l of lanes)
+      for (const c of l.cars) {
+        const b = carBox(l, c);
+        for (const p of people)
+          if (p.st === 'cross' && p.legs === 1 && p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1) carHitsPerson++;
+      }
+  }
+  render();
+  return { phases: [...phases], carHitsPerson };
+};
+
+// 只会躲车和躲路障的简单司机
+const highway = () => {
+  enterGame('hw');
+  let n = 0;
+  let chased = false;
+  while (game.state !== 'over' && n++ < 60 * 600) {
+    let best = 0,
+      score = -Infinity;
+    for (const o of [-46, -39, -26, -13, 0, 13, 26, 39, 46]) {
+      let s = -Math.abs(o - hw.off) * 0.4;
+      for (const c of hw.cars)
+        if (c.t > hw.t - 35 && c.t < hw.t + 200 && Math.abs(c.off - o) < 17) s -= 240 - c.t + hw.t;
+      if (heat.block && !heat.block.done && blocked(heat.block, o)) s -= 600;
+      if (s > score) [score, best] = [s, o];
+    }
+    keys.clear();
+    keys.add('ArrowUp');
+    if (best > hw.off + 4) keys.add('ArrowRight');
+    if (best < hw.off - 4) keys.add('ArrowLeft');
+    step(1 / 60);
+    chased ||= heat.on;
+  }
+  render();
+  const r = { ended: game.state === 'over', seconds: n / 60, score: game.score, checkpoints: game.n, chased };
+  leaveGame();
+  return r;
+};
+
+const delivery = () => {
+  enterGame('city');
+  let n = 0;
+  while (game.state !== 'over' && n++ < 60 * 600) {
+    keys.clear();
+    keys.add('ArrowUp');
+    if (n % 90 < 30) keys.add('ArrowRight');
+    if (n % 90 < 8) keys.add('Space');
+    step(1 / 60);
+  }
+  render();
+  const r = { ended: game.state === 'over', inside: Math.abs(game.x) < 230 && Math.abs(game.y) < 230 };
+  leaveGame();
+  return r;
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const run = async (fn) => {
+    const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('requestfailed', (r) => errors.push('加载失败 ' + r.url()));
+    await page.addInitScript(() => (window.requestAnimationFrame = () => 0));
+    await page.goto(PAGE);
+    const result = await page.evaluate(fn);
+    assert.deepStrictEqual(errors, []);
+    console.log(fn.name, JSON.stringify(result));
+    return result;
+  };
+  const [s, h, d] = await Promise.all([run(street), run(highway), run(delivery)]);
+  assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);
+  assert.strictEqual(s.carHitsPerson, 0);
+  assert(h.ended && h.chased && h.checkpoints >= 1 && Number.isFinite(h.score));
+  assert(d.ended && d.inside);
+  await browser.close();
+  console.log('通过');
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

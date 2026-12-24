@@ -1,0 +1,56 @@
+# 涩谷夜雨
+
+像素风的东京雨夜，可以看，也可以自己开车。直接在浏览器里运行，不需要安装。
+
+## 怎么玩
+
+- **街景**：滑杆控制雨量，“放行”让人群过马路，“漂移”看跑车甩尾。
+- **涩谷路口**：漂移送外卖。一直漂移，倍率越滚越高，撞到路沿就清零。
+- **首都高夜奔**：贴身超车、冲检查点、甩掉警车。
+
+| | 电脑 | 手机 |
+|---|---|---|
+| 转向 | ← → 或 A D | 左右按钮 |
+| 油门 / 刹车 | ↑ ↓ 或 W S | 自动加油 |
+| 手刹 | 空格 | 手刹按钮 |
+
+## 运行
+
+双击 `index.html` 即可。原生 HTML、JavaScript 和 Canvas 2D，没有依赖：画面全部用代码绘制，声音用 Web Audio 实时合成。
+
+```bash
+python3 build.py       # 合成单个文件 dist/shibuya-night.html，方便发给别人
+node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
+```
+
+## 代码结构
+
+| 位置 | 内容 |
+|---|---|
+| `js/main.js` | 主循环与启动 |
+| `js/input.js`、`js/audio.js` | 操作、声音 |
+| `js/core/` | 等距投影、像素字、配色、镜头 |
+| `js/vehicles/` | 汽车外形（`models.js`）和投影成像素图（`sprites.js`） |
+| `js/city/` | 涩谷：地面、建筑、店面、大屏幕、红绿灯、车流、行人 |
+| `js/effects/` | 漂移、粒子、雨 |
+| `js/game/` | 驾驶模式：公用状态、开始与结束、送外卖、界面 |
+| `js/highway/` | 首都高：道路、驾驶、警车、沿途景物、绘制 |
+
+脚本是普通 `<script>`，共用全局作用域，加载顺序见 `index.html`。这样双击文件就能运行，不需要服务器。
+
+### 约定
+
+- 世界坐标：`x` 朝屏幕右下，`y` 朝左下，`z` 朝上，1 单位等于 1 个像素点。屏幕位置是 `(x - y, (x + y) / 2 - z)`。
+- 首都高用道路坐标：`t` 沿路前进，`off` 横向偏移，右为正。`pos(t, off)` 换算成世界坐标。
+- 遮挡靠排序：按 `x + y` 从远到近画。
+- `step(dt)` 只更新状态，`render()` 只负责画。
+
+### 想调手感，改这里
+
+| 想改什么 | 位置 |
+|---|---|
+| 涩谷的转向、抓地力 | `js/game/delivery.js` 的 `driveCar` |
+| 高速的转向、极速 | `js/highway/drive.js` 的 `hwMove` |
+| 车流密度 | `js/highway/drive.js` 的 `recycleTraffic` |
+| 警车强度 | `js/highway/police.js` 的 `copSpeed`、`copTarget`、`placeBlock` |
+| 跑车配色 | `js/vehicles/models.js` 的 `COUPES` |
