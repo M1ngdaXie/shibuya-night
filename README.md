@@ -19,7 +19,7 @@
 
 ## 运行
 
-双击 `index.html` 即可。原生 HTML、JavaScript 和 Canvas 2D，没有依赖：画面全部用代码绘制，声音用 Web Audio 实时合成。
+双击 `index.html` 即可。原生 HTML、JavaScript 和 Canvas 2D，没有依赖：画面全部用代码绘制，声音用 Web Audio 实时合成，只有猫叫是真猫录音（CC0，出处写在 `js/room/cat-voice.js`）。
 
 ```bash
 python3 build.py       # 合成单个文件 dist/shibuya-night.html，方便发给别人

@@ -81,14 +81,62 @@ sound.thunder = function (near) {
 };
 
 // ---------- 猫叫和呼噜 ----------
+const catBuf = {};
+// 把 μ-law 字节还原成波形；失败就返回空，改用下面的合成版
+function catClip(k) {
+  if (k in catBuf) return catBuf[k];
+  catBuf[k] = null;
+  try {
+    const raw = atob(CAT_VOICE[k]),
+      buf = sound.ctx.createBuffer(1, raw.length, 16000),
+      d = buf.getChannelData(0);
+    for (let i = 0; i < raw.length; i++) {
+      const y = raw.charCodeAt(i) / 127.5 - 1;
+      d[i] = (Math.sign(y) * (256 ** Math.abs(y) - 1)) / 255;
+    }
+    catBuf[k] = buf;
+  } catch (e) {
+    console.warn('猫叫没能还原', e);
+  }
+  return catBuf[k];
+}
+function playCat(k, vol, rate, len = 0) {
+  const buf = catClip(k);
+  if (!buf) return false;
+  const a = sound.ctx,
+    t = a.currentTime,
+    s = a.createBufferSource(),
+    g = a.createGain();
+  s.buffer = buf;
+  s.playbackRate.value = rate;
+  g.gain.setValueAtTime(vol, t);
+  if (len) {
+    s.loop = true;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.25);
+    g.gain.setValueAtTime(vol, t + len - 0.7);
+    g.gain.linearRampToValueAtTime(0, t + len);
+  }
+  s.connect(g).connect(sound.out);
+  s.start(t);
+  if (len) s.stop(t + len + 0.05);
+  return true;
+}
+let purrEnd = 0;
 sound.meow = function (n) {
   if (!this.on) return;
-  if (n > 1) this.purr();
-  else this.mew();
+  if (n <= 1) return this.mew();
+  // 正在呼噜时不要再叠一层
+  if (this.ctx.currentTime < purrEnd) return;
+  purrEnd = this.ctx.currentTime + 3.4;
+  if (!playCat('purr', 0.9, 1, 4)) this.purrSynth();
 };
-// 喵：音高先扬后抑，嘴巴一张一合用两个共鸣峰来做
 sound.mew = function (vol = 1) {
   if (!this.on) return;
+  if (!playCat(pick(['mew1', 'mew2', 'mew3']), 0.75 * vol, rnd(0.96, 1.08))) this.mewSynth(vol);
+};
+// 以下是备用的合成版。喵：音高先扬后抑，嘴巴一张一合用两个共鸣峰来做
+sound.mewSynth = function (vol = 1) {
   const a = this.ctx,
     t = a.currentTime + 0.02,
     k = rnd(0.92, 1.12),
@@ -122,8 +170,7 @@ sound.mew = function (vol = 1) {
   o.stop(t + len + 0.05);
 };
 // 呼噜：低频噪声一呼一吸，每秒颤二十几下
-sound.purr = function () {
-  if (!this.on) return;
+sound.purrSynth = function () {
   const a = this.ctx,
     t = a.currentTime,
     s = a.createBufferSource(),
