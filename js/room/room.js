@@ -241,6 +241,12 @@ function applyLight(g, ox, oy) {
   L.globalCompositeOperation = 'source-over';
   L.globalAlpha = 1;
   const dim = me.act === 'sleep' ? 0.75 : 1;
+  // 屋外自己有光，不受室内灯影响；只在房间的轮廓里算灯光
+  L.fillStyle = '#ffffff';
+  L.fillRect(0, 0, w, h);
+  L.save();
+  roomPath(L, ox, oy);
+  L.clip();
   L.fillStyle = s.lamp ? (dim < 1 ? '#8a7088' : '#cdb0a4') : '#5f5788';
   L.fillRect(0, 0, w, h);
   L.globalCompositeOperation = 'lighter';
@@ -271,6 +277,7 @@ function applyLight(g, ox, oy) {
     L.fillRect(0, 0, w, h);
     L.globalAlpha = 1;
   }
+  L.restore();
   g.globalCompositeOperation = 'multiply';
   g.globalAlpha = 1;
   g.drawImage(L.canvas, 0, 0);
@@ -299,25 +306,6 @@ function drawBulbs(g, ox, oy) {
 }
 
 // ---------- 整个画面 ----------
-const bokeh = Array.from({ length: 46 }, (_, i) => ({
-  x: hash(i, 91),
-  y: hash(i, 92),
-  r: 3 + hash(i, 93) * 9,
-  c: NEON[(hash(i, 94) * 6) | 0],
-  p: hash(i, 95) * 9,
-}));
-function drawBackdrop(g, w, h) {
-  const sky = g.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#120f28');
-  sky.addColorStop(1, '#2a1c46');
-  g.fillStyle = sky;
-  g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'lighter';
-  for (const b of bokeh)
-    light(g, b.x * w, b.y * h, Math.round(b.r) * 2, b.c, 0.16 + 0.07 * Math.sin(room.t * 0.6 + b.p));
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = 'source-over';
-}
 function roomBoxes() {
   const list = room.items.map((i) => ({ x0: i.x, x1: i.x + i.def.w, y0: i.y, y1: i.y + i.def.d, i }));
   if (!me.seat) list.push({ x0: me.x - 3, x1: me.x + 3, y0: me.y - 3, y1: me.y + 3, me: 1 });
@@ -359,14 +347,12 @@ function drawSteam(g, ox, oy) {
 }
 function renderRoom() {
   const g = G,
-    { w, h } = view,
     ox = -view.x,
     oy = -view.y,
     t = room.t;
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
-  drawBackdrop(g, w, h);
-  if (st.rain > 0.01) drawRain(g, st.rain, view);
+  drawTown(g, ox, oy, t);
   g.drawImage(shellC.canvas, ox - SHELL_OX, oy - SHELL_OY);
   drawWindow(g, ox, oy, t, st.rain, room.state.window);
   drawArt(g, ox, oy);
@@ -421,6 +407,7 @@ function stepRoom(dt) {
   for (const e of room.emotes) e.t += dt;
   room.emotes = room.emotes.filter((e) => e.t < 1.3);
   stepStorm(dt);
+  stepTown(dt);
   drawOutside(room.t, st.rain, dt);
 }
 
@@ -536,6 +523,7 @@ function setEdit(v) {
 // ---------- 进出 ----------
 let roomReady = false;
 function enterRoom() {
+  const first = !roomReady;
   if (!roomReady) {
     buildShell();
     loadRoom();
@@ -549,9 +537,12 @@ function enterRoom() {
   puffs.length = 0;
   document.body.classList.add('room');
   standUp();
-  Object.assign(me, { x: 36, y: DOOR.y + 10, dir: 0, path: [], then: null });
+  // 刚打开网页时就坐在屋里，从外面回来则站在门口
+  Object.assign(me, first ? { x: 108, y: 114, dir: 1 } : { x: 36, y: DOOR.y + 10, dir: 0 }, { path: [], then: null });
+  buildTown();
   resize(true);
-  Object.assign(cam, { x: 13, y: 41, vx: 0, vy: 0 });
+  room.follow = true;
+  Object.assign(cam, roomCamTarget(), { vx: 0, vy: 0 });
   drawOutside(room.t, st.rain, 0);
   note(pick(['我回来了。小花抬头看了你一眼', '下雨天，就待在家里吧', '小花伸了个懒腰']));
 }
@@ -573,6 +564,13 @@ function click() {
   saveRoom();
 }
 function initRoom() {
+  $('fit').onclick = () => {
+    room.wide = !room.wide;
+    $('fit').textContent = room.wide ? '贴近' : '全屋';
+    resize(true);
+    room.follow = true;
+    Object.assign(cam, roomCamTarget(), { vx: 0, vy: 0 });
+  };
   $('home').onclick = () => fade(enterRoom);
   $('out').onclick = leaveRoom;
   addEventListener('pointerdown', firstSound, true);
@@ -634,4 +632,22 @@ function firstSound(e) {
     off = localStorage.getItem('tokyo-sound') === 'off';
   } catch {}
   if (!off && !sound.on && e.target.id !== 'snd') $('snd').onclick();
+}
+
+// 镜头：贴近时跟着小人走，全屋时停在正中
+function roomCamTarget() {
+  const c = { x: 13, y: 44 };
+  if (room.wide) return c;
+  const k = 0.52,
+    x = me.x - me.y,
+    y = (me.x + me.y) / 2 - 24;
+  return { x: c.x + (x - c.x) * k, y: c.y + (y - c.y) * k };
+}
+function followRoom(dt) {
+  if (me.path.length) room.follow = true;
+  if (!room.follow || room.edit || ptr.size) return;
+  const t = roomCamTarget(),
+    f = 1 - Math.exp(-dt * 2.2);
+  cam.x += (t.x - cam.x) * f;
+  cam.y += (t.y - cam.y) * f;
 }

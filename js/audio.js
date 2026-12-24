@@ -1,6 +1,4 @@
-// 实时合成的声音
-
-// 全部声音实时合成：雨、城市低鸣、过街提示音
+// 声音总控：引擎、警笛、城市低鸣等实时合成；雨、雷、猫用真实录音（见 room/storm.js）
 const sound = {
   on: false,
   ctx: null,
@@ -33,8 +31,6 @@ const sound = {
       s.start(0, Math.random() * 4);
       return g;
     };
-    this.hiss = layerOf('highpass', 2600, 0.3); // 细雨
-    this.body = layerOf('bandpass', 850, 0.4); // 大雨打在地面
     this.tyre = layerOf('bandpass', 1500, 7); // 轮胎尖叫
     const eg = (this.eng = a.createGain()),
       ef = a.createBiquadFilter();
@@ -59,6 +55,7 @@ const sound = {
     sf.frequency.value = 1400;
     so.connect(sf).connect(sg).connect(this.out);
     so.start();
+    loadSounds();
     this.city = layerOf('lowpass', 150, 0.5); // 城市低鸣
   },
   toggle() {
@@ -100,15 +97,11 @@ const sound = {
     }
   },
   next: 0,
-  drip: 0,
   update(rain, walking) {
     if (!this.on) return;
     const t = this.ctx.currentTime;
     stepLofi();
     stepRainSound(rain);
-    if (room.on) rain *= mix.rain * (room.state.window ? 0.9 : 0.35); // 隔着窗户，雨声小一些
-    this.hiss.gain.setTargetAtTime(rain * 0.07, t, 0.2);
-    this.body.gain.setTargetAtTime(rain * rain * 0.3, t, 0.2);
     // 漂移车的引擎与胎噪，越靠近路口越响
     const D = drift,
       near = D.on ? (game.map === 'hw' ? 1 : clamp(1 - Math.hypot(D.x, D.y) / 520, 0, 1)) : 0,
@@ -127,9 +120,5 @@ const sound = {
       this.tone(830, t + 0.2, 0.3, 0.05);
       this.next = t + 1.1;
     } // 布谷鸟提示音
-    if (!room.on && rain > 0.05 && t > this.drip) {
-      this.tone(rnd(900, 2200), t, 0.05, rnd(0.005, 0.02));
-      this.drip = t + rnd(0.03, 0.35) / (rain + 0.2);
-    }
   },
 };

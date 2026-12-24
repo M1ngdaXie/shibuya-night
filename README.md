@@ -19,7 +19,7 @@
 
 ## 运行
 
-双击 `index.html` 即可。原生 HTML、JavaScript 和 Canvas 2D，没有依赖：画面全部用代码绘制，声音用 Web Audio 实时合成。
+双击 `index.html` 即可。原生 HTML、JavaScript 和 Canvas 2D，没有依赖：画面全部用代码绘制，引擎、警笛和音乐用 Web Audio 实时合成；雨、雷和猫用 CC0 真实录音，来源见 [`sounds/CREDITS.md`](sounds/CREDITS.md)。
 
 ```bash
 python3 build.py       # 合成单个文件 dist/shibuya-night.html，方便发给别人
@@ -38,6 +38,8 @@ node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
 | `js/effects/` | 漂移、粒子、雨 |
 | `js/game/` | 驾驶模式：公用状态、开始与结束、送外卖、界面 |
 | `js/room/` | 房间：角色像素画、房间外壳、家具、小人和猫的行为、灯光、唱片机音乐、雷雨声（`storm.js`） |
+| `js/room/town.js` | 房间外面的街区 |
+| `sounds/` | 录音原文件。改动后运行 `python3 build.py`，会重新生成 `js/sounds.js` |
 | `js/os/` | 电脑里的桌面：窗口系统（`desktop.js`）和各个程序，新程序加在 `apps.js` |
 | `js/highway/` | 首都高：道路、驾驶、警车、沿途景物、绘制 |
 

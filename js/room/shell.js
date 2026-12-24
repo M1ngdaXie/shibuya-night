@@ -77,8 +77,8 @@ function paintWalls() {
   flat(-6, 0, 0, d, h, '#6e4229');
   const cap = { x0: -6, x1: 0, y0: 0, y1: d },
     cap2 = { x0: 0, x1: w, y0: -6, y1: 0 };
-  face(cap, 'l', 0, 0, 6, h, '#7d4c30');
-  face(cap2, 'r', 0, 0, 6, h, '#5f3824');
+  face(cap, 'l', 0, -9, 6, h + 9, '#7d4c30');
+  face(cap2, 'r', 0, -9, 6, h + 9, '#5f3824');
 }
 
 function paintCloset() {

@@ -401,6 +401,7 @@ button:active {
   background: #d08a4c;
 }
 #edit,
+#fit,
 #tidy,
 #dress,
 #out {
@@ -414,6 +415,7 @@ button:active {
   display: none;
 }
 .room #edit,
+.room #fit,
 .room #dress,
 .room #out,
 .room #tidy:not([hidden]) {

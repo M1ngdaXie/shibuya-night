@@ -34,145 +34,93 @@ function stepStorm(dt) {
   }
 }
 
-// ---------- 雨滴声 ----------
-// 往循环缓冲里加一颗雨滴：几个快速衰减的正弦，加一点点击声。glide 让音高滑动，听起来像水泡
-function addDrop(buf, at, { f, decay, amp, pan, click = 0, glide = 0 }) {
-  const sr = buf.sampleRate,
-    L = buf.getChannelData(0),
-    R = buf.getChannelData(1),
-    n = Math.floor(sr * decay * 6),
-    i0 = Math.floor(at * sr),
-    l = amp * Math.sqrt(1 - pan),
-    r = amp * Math.sqrt(pan);
-  let p1 = 0,
-    p2 = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / sr,
-      e = Math.exp(-t / decay) * Math.min(1, i / (sr * 0.0004)),
-      w = (2 * Math.PI * f * (1 + glide * (t / decay))) / sr;
-    p1 += w;
-    p2 += w * 2.63;
-    let v = (Math.sin(p1) + 0.45 * Math.sin(p2) * Math.exp(-t / (decay * 0.4))) * e;
-    if (click && t < 0.003) v += (Math.random() * 2 - 1) * click * (1 - t / 0.003);
-    const k = (i0 + i) % L.length; // 尾巴绕回开头，循环没有接缝
-    L[k] += v * l;
-    R[k] += v * r;
-  }
-}
-function makeLoop(seconds, count, drop) {
-  const a = sound.ctx,
-    buf = a.createBuffer(2, Math.floor(a.sampleRate * seconds), a.sampleRate);
-  for (let i = 0; i < count; i++) addDrop(buf, Math.random() * seconds, drop());
-  let peak = 0;
-  for (const c of [0, 1]) for (const v of buf.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
-  for (const c of [0, 1]) {
-    const d = buf.getChannelData(c);
-    for (let i = 0; i < d.length; i++) d[i] *= 0.85 / peak;
-  }
-  return buf;
-}
-const quiet = () => 0.15 + Math.random() ** 3; // 大多数雨滴很轻，偶尔一颗重的
-const DROPS = {
-  // 玻璃：又短又脆的“嗒”
-  glass: () => ({ f: rnd(1500, 4300), decay: rnd(0.002, 0.0065), amp: quiet(), pan: rnd(0.02, 0.98), click: 0.7 }),
-  // 铁皮屋檐：低一些、有点空的“咚”
-  tin: () => ({ f: rnd(260, 980), decay: rnd(0.008, 0.026), amp: quiet(), pan: rnd(0.02, 0.98), click: 0.35 }),
-  // 檐角滴进水洼：音高往上滑的“叮咚”
-  drip: () => ({
-    f: rnd(620, 1250),
-    decay: rnd(0.02, 0.045),
-    amp: 0.4 + Math.random() * 0.6,
-    pan: rnd(0.05, 0.95),
-    glide: rnd(0.1, 0.35),
-  }),
-};
+// ---------- 真实录音 ----------
+// 录音以 base64 放在 js/sounds.js，这样双击网页也能播放。前后各多录了 0.25 秒，循环时跳过
+const clips = {};
 let layers = null;
-function startRainSound() {
-  const a = sound.ctx,
-    play = (buf, cut) => {
-      const s = a.createBufferSource(),
-        f = a.createBiquadFilter(),
-        g = a.createGain();
-      s.buffer = buf;
-      s.loop = true;
-      f.type = 'lowpass';
-      f.frequency.value = cut;
-      g.gain.value = 0;
-      s.connect(f).connect(g).connect(sound.out);
-      s.start(0, Math.random() * buf.duration);
-      return g.gain;
-    };
-  // 长短互质的循环，叠在一起听不出重复
-  layers = {
-    glassFew: play(makeLoop(7.3, 70, DROPS.glass), 9000),
-    glassMany: play(makeLoop(5.9, 620, DROPS.glass), 8000),
-    tinFew: play(makeLoop(8.1, 60, DROPS.tin), 4200),
-    tinMany: play(makeLoop(6.7, 560, DROPS.tin), 3600),
-    drip: play(makeLoop(9.7, 22, DROPS.drip), 6000),
+async function loadSounds() {
+  const a = sound.ctx;
+  await Promise.all(
+    Object.entries(SOUND_DATA).map(async ([k, b64]) => {
+      const raw = atob(b64),
+        u = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
+      clips[k] = await a.decodeAudioData(u.buffer);
+    }),
+  );
+  const layer = (name) => {
+    const s = a.createBufferSource(),
+      f = a.createBiquadFilter(),
+      g = a.createGain(),
+      d = clips[name].duration;
+    s.buffer = clips[name];
+    s.loop = true;
+    s.loopStart = 0.2;
+    s.loopEnd = 0.2 + LOOP_LEN[name];
+    f.type = 'lowpass';
+    f.frequency.value = 6000;
+    g.gain.value = 0;
+    s.connect(f).connect(g).connect(sound.out);
+    s.start(0, 0.2 + Math.random() * (d - 0.6));
+    return { gain: g.gain, cut: f.frequency };
   };
+  layers = { glass: layer('glass'), eaves: layer('eaves'), outside: layer('outside') };
 }
+const LOOP_LEN = { glass: 9.2, eaves: 24, outside: 26 };
+
 function stepRainSound(rain) {
+  if (!layers) return;
+  const t = sound.ctx.currentTime,
+    set = (l, v, cut) => {
+      l.gain.setTargetAtTime(v, t, 0.35);
+      l.cut.setTargetAtTime(cut, t, 0.35);
+    },
+    k = clamp(rain, 0, 1) ** 0.95;
   if (!room.on) {
-    if (layers) for (const g of Object.values(layers)) g.setTargetAtTime(0, sound.ctx.currentTime, 0.2);
+    // 在街上或开车：直接听见雨
+    set(layers.glass, 0, 6000);
+    set(layers.eaves, 0, 6000);
+    set(layers.outside, game.map === 'hw' && hw.tun > 0.5 ? k * 0.12 : k * 0.95, 12000);
     return;
   }
-  if (!layers) startRainSound();
-  const t = sound.ctx.currentTime,
-    open = room.state.window,
-    wet = clamp(rain * 3, 0, 1),
-    heavy = clamp((rain - 0.25) / 0.75, 0, 1),
-    set = (g, v) => g.setTargetAtTime(v, t, 0.25);
-  // 开窗后玻璃声小了，屋檐声更清楚
-  const glass = mix.glass * (open ? 0.45 : 1),
-    eaves = mix.eaves * (open ? 1.25 : 0.7);
-  set(layers.glassFew, wet * glass * 1.15);
-  set(layers.glassMany, heavy * glass * 1.3);
-  set(layers.tinFew, wet * eaves * 1.1);
-  set(layers.tinMany, heavy * eaves * 1.25);
-  set(layers.drip, wet * eaves * (0.7 - heavy * 0.25));
+  const open = room.state.window;
+  // 关窗时外面的雨被墙和玻璃闷住；开窗后变亮，打在玻璃上的声音变小
+  set(layers.glass, k * mix.glass * (open ? 0.35 : 1.25), open ? 9000 : 7500);
+  set(layers.eaves, k * mix.eaves * (open ? 1.5 : 1.25), open ? 12000 : 4500);
+  set(layers.outside, k * mix.rain * (open ? 1.3 : 0.8), open ? 14000 : 900);
 }
-
-// 雷声：近的先有一声炸裂，远的只有闷闷的滚动
-sound.thunder = function (near) {
-  if (!this.on || mix.thunder < 0.02) return;
-  const a = this.ctx,
-    t = a.currentTime,
-    len = 5.5 + near * 2,
-    n = Math.floor(a.sampleRate * len),
-    buf = a.createBuffer(2, n, a.sampleRate),
-    rolls = Array.from({ length: 7 }, (_, i) => ({
-      at: i ? rnd(0.2, len * 0.6) : 0.05,
-      a: i ? rnd(0.25, 0.8) : 1,
-      d: rnd(0.35, 1.1),
-    }));
-  for (const c of [0, 1]) {
-    const d = buf.getChannelData(c);
-    let b = 0;
-    for (let i = 0; i < n; i++) {
-      const s = i / a.sampleRate;
-      let e = 0;
-      for (const r of rolls) if (s > r.at) e += r.a * Math.min(1, (s - r.at) * 14) * Math.exp(-(s - r.at) / r.d);
-      const w = Math.random() * 2 - 1;
-      b = b * 0.985 + w * 0.12;
-      const crack = near < 0.5 ? w * Math.exp(-s * 16) * (0.5 - near) * 1.1 : 0;
-      d[i] = (b * e * 1.5 + crack) * Math.min(1, (len - s) * 2);
-    }
-  }
-  // 统一音量，免得哪次特别响
-  let peak = 0;
-  for (const c of [0, 1]) for (const v of buf.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
-  for (const c of [0, 1]) {
-    const d = buf.getChannelData(c);
-    for (let i = 0; i < n; i++) d[i] = Math.tanh((d[i] / peak) * 3) * 0.9; // 压一压峰值，滚雷更饱满
-  }
-  const s = a.createBufferSource(),
+// 播放一段录音，返回它的停止函数
+function playClip(name, { vol = 1, rate = 1, cut = 14000, delay = 0, fade = 0 } = {}) {
+  if (!sound.on || !clips[name]) return;
+  const a = sound.ctx,
+    t = a.currentTime + delay,
+    s = a.createBufferSource(),
     f = a.createBiquadFilter(),
     g = a.createGain();
-  s.buffer = buf;
+  s.buffer = clips[name];
+  s.playbackRate.value = rate;
   f.type = 'lowpass';
-  f.frequency.setValueAtTime(near < 0.5 ? 3200 : 420, t);
-  f.frequency.exponentialRampToValueAtTime(near < 0.5 ? 240 : 150, t + 1.4);
-  g.gain.value = mix.thunder * (0.95 - near * 0.4) * (room.on && !room.state.window ? 0.85 : 1);
-  s.connect(f).connect(g).connect(this.out);
+  f.frequency.value = cut;
+  g.gain.setValueAtTime(vol, t);
+  if (fade) {
+    g.gain.setValueAtTime(vol, t + fade - 0.6);
+    g.gain.linearRampToValueAtTime(0, t + fade);
+  }
+  s.connect(f).connect(g).connect(sound.out);
   s.start(t);
+  if (fade) s.stop(t + fade + 0.05);
+}
+// 雷声：近的清楚响亮，远的只剩低沉的滚动。每次换一段、换一点速度
+sound.thunder = function (near) {
+  if (mix.thunder < 0.02) return;
+  const shut = room.on && !room.state.window;
+  playClip(near < 0.5 && Math.random() < 0.65 ? 'thunder1' : pick(['thunder1', 'thunder2']), {
+    vol: mix.thunder * (1.15 - near * 0.5),
+    rate: rnd(0.78, 1.04) - near * 0.12,
+    cut: (near < 0.5 ? 5200 : 700) * (shut ? 0.55 : 1),
+  });
+};
+sound.meow = function (n) {
+  if (n > 1) playClip('purr', { vol: 1.1, fade: 3 });
+  else playClip(pick(['mew1', 'mew2', 'mew3']), { vol: 0.5, rate: rnd(0.95, 1.12) });
 };

@@ -25,6 +25,7 @@ function step(dt) {
 
 // 街景里拖动后的惯性，以及方向键平移
 function driftCamera(dt) {
+  if (room.on) followRoom(dt);
   if (!ptr.size) {
     cam.x += cam.vx * dt;
     cam.y += cam.vy * dt;

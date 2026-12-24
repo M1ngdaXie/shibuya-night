@@ -28,6 +28,7 @@ cv.addEventListener('pointermove', (e) => {
   moved += Math.abs(dx) + Math.abs(dy);
   if (game.on) return;
   if (room.drag) return roomDrag(e);
+  if (moved > 8) room.follow = false;
   if (ptr.size === 1) {
     cam.x -= dx * k;
     cam.y -= dy * k;

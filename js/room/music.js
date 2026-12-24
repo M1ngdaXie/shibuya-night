@@ -1,4 +1,4 @@
-// 唱片机里的 lo-fi，以及猫叫、呼噜。全部实时合成
+// 唱片机里的 lo-fi 和吉他，实时合成
 const lofi = { next: 0, beat: 0, bus: null };
 const CHORDS = [
   [53, 57, 60, 64],
@@ -85,46 +85,6 @@ function stepLofi() {
     lofi.next += E8;
   }
 }
-sound.meow = function (n) {
-  if (!this.on) return;
-  const a = this.ctx,
-    t = a.currentTime;
-  if (n > 1) {
-    // 呼噜：低频噪声一阵一阵
-    for (let i = 0; i < 26; i++) {
-      const s = a.createBufferSource(),
-        f = a.createBiquadFilter(),
-        g = a.createGain(),
-        q = t + i * 0.045;
-      s.buffer = this.noise;
-      f.type = 'lowpass';
-      f.frequency.value = 170;
-      g.gain.setValueAtTime(0.5, q);
-      g.gain.exponentialRampToValueAtTime(0.01, q + 0.04);
-      s.connect(f).connect(g).connect(this.out);
-      s.start(q, rnd(3), 0.05);
-    }
-    return;
-  }
-  const o = a.createOscillator(),
-    f = a.createBiquadFilter(),
-    g = a.createGain();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(520, t);
-  o.frequency.linearRampToValueAtTime(820, t + 0.12);
-  o.frequency.linearRampToValueAtTime(560, t + 0.42);
-  f.type = 'bandpass';
-  f.Q.value = 3;
-  f.frequency.setValueAtTime(900, t);
-  f.frequency.linearRampToValueAtTime(1900, t + 0.15);
-  f.frequency.linearRampToValueAtTime(900, t + 0.42);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(0.16, t + 0.05);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-  o.connect(f).connect(g).connect(this.out);
-  o.start(t);
-  o.stop(t + 0.5);
-};
 sound.strum = function () {
   if (!this.on) return;
   [40, 47, 52, 56, 59, 64].forEach((n, i) => this.tone(hz(n), this.ctx.currentTime + i * 0.045, 1.3, 0.09));
