@@ -360,7 +360,7 @@ function drawCabin(g, w, h, t) {
   for (const [x, ww] of DOORS2) doorPair(g, f, x, ww, h, T.door);
   // 驾驶员
   const dx = 700,
-    im = humanSprite('g1', 'stand', true, false, false);
+    im = humanSprite('driver', 'stand', true, false, false);
   g.drawImage(im, 0, 0, 17, 22, dx - 16, wB - 40, 34, 44);
   f('#2a3458', dx - 15, wB - 43, 30, 8);
   f('#ffd23f', dx - 15, wB - 36, 30, 2);

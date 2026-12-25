@@ -17,6 +17,10 @@ const inShop = () => room.on && room.at === 'shop';
 Object.assign(OUTFITS, {
   clerk: {
     // 橘色头发，一眼就能认出是小克
+    f: 'messy',
+    t: 'clerk',
+    b: 'pants',
+    w: '#f4f0f4',
     h: '#e8823a',
     H: '#ffb469',
     j: '#bf6128',
@@ -26,8 +30,12 @@ Object.assign(OUTFITS, {
     p: '#3a4260',
     P: '#2a304a',
   },
-  g0: { h: '#8a4a30', H: '#b86a48', j: '#6a3622', o: '#4a5a8a', O: '#38456c', y: '#fff', p: '#3a3a4a', P: '#2a2a38' },
+  g0: { f: 'cap', t: 'tee', b: 'pants', w: '#f4eef0', c: '#f4f0ea', h: '#8a4a30', H: '#b86a48', j: '#6a3622', o: '#4a5a8a', O: '#38456c', y: '#fff', p: '#3a3a4a', P: '#2a2a38' },
   g1: {
+    f: 'long',
+    t: 'cardigan',
+    b: 'skirt',
+    w: '#6a3440',
     h: '#2a2430',
     H: '#4a4458',
     j: '#1c1822',
@@ -37,8 +45,14 @@ Object.assign(OUTFITS, {
     p: '#e8dccc',
     P: '#c8b8a4',
   },
-  g2: { h: '#d8c8b0', H: '#f4e8d4', j: '#b8a48c', o: '#5a8a6a', O: '#446a50', y: '#fff', p: '#5a4a3a', P: '#443628' },
+  g2: { f: 'short', t: 'cardigan', b: 'pants', w: '#4a3430', x: 'glasses', h: '#d8c8b0', H: '#f4e8d4', j: '#b8a48c', o: '#5a8a6a', O: '#446a50', y: '#fff', p: '#5a4a3a', P: '#443628' },
   g3: {
+    f: 'mohawk',
+    c: '#b86aff',
+    t: 'leather',
+    b: 'ripped',
+    w: '#1e1a28',
+    x: 'stud ring',
     h: '#3a2a4a',
     H: '#6a4a8a',
     j: '#2a1c38',

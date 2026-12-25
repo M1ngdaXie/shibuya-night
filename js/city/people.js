@@ -16,18 +16,20 @@ const COAT = [
   '#c9b8a0',
 ];
 
-// 透明伞在日本最常见
+// 透明伞在日本最常见，其次是黑、藏青这些深色；鲜艳的只是点缀
 const UMB = [
-  ['#dff4ff', '#a9cfe8', 1],
-  ['#dff4ff', '#a9cfe8', 1],
-  ['#dff4ff', '#a9cfe8', 1],
-  ['#ff5c8a', '#b8366a'],
-  ['#ffd23f', '#c98f2b'],
-  ['#3fc8e8', '#2a86b0'],
-  ['#7a5fe0', '#4f3aa8'],
-  ['#34315c', '#1f1c3f'],
-  ['#ff7a4f', '#b84a38'],
-  ['#f4f0ff', '#b8b0d8'],
+  ['#dcecf8', '#a9cfe8', 1],
+  ['#dcecf8', '#a9cfe8', 1],
+  ['#dcecf8', '#a9cfe8', 1],
+  ['#dcecf8', '#a9cfe8', 1],
+  ['#3c3a5c', '#24223f'],
+  ['#3c3a5c', '#24223f'],
+  ['#4a5a8c', '#303c68'],
+  ['#d8c4a4', '#a88c70'],
+  ['#d05a68', '#94384e'],
+  ['#e0a848', '#a87430'],
+  ['#4a9aa8', '#306a80'],
+  ['#8a74c0', '#5c4a90'],
 ];
 
 const CORNERS = [
@@ -88,7 +90,7 @@ function newPerson() {
   return p;
 }
 
-for (let i = 0; i < 560; i++) {
+for (let i = 0; i < 470; i++) {
   const p = newPerson(),
     r = Math.random();
   if (r < 0.72) {

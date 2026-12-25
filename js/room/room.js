@@ -27,7 +27,7 @@ function loadRoom() {
     d = JSON.parse(localStorage.getItem(SAVE)) || {};
   } catch {}
   room.state = { lamp: true, tv: false, window: false, ...d.s };
-  room.outfit = d.o || 0;
+  room.outfit = (d.o || 0) % OUTFITS.length;
   room.items = room.home = Object.entries(ITEMS).map(([id, def]) => {
     // 书架长在墙上，搬不走
     const p = (id !== 'shelf' && d.p?.[id]) || [def.x, def.y];
@@ -730,6 +730,7 @@ function initRoom() {
   $('dress').onclick = () => {
     room.outfit = (room.outfit + 1) % OUTFITS.length;
     emote('heart', me);
+    note(`换上了：${OUTFITS[room.outfit].n}`);
     saveRoom();
   };
 }

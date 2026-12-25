@@ -300,14 +300,25 @@ function drawUmbrella(g, u, ox, oy) {
     up = Math.sin(u.a) > 0;
   g.globalAlpha = Math.min(1, (26 - u.t) / 3);
   g.fillStyle = 'rgba(5,3,20,.4)';
-  g.fillRect(s - 3, Math.round((u.x + u.y) / 2) + oy + 1, 7, 1);
-  g.fillStyle = up ? c : d;
-  g.fillRect(s - 4, q - 2, 9, 2);
-  g.fillRect(s - 3, q - 3, 7, 1);
-  g.fillStyle = up ? d : c;
-  g.fillRect(s - 2, q, 5, 1);
-  g.fillStyle = '#d8d8e8';
-  g.fillRect(s + side * 5, q - 1, 2, 1);
+  g.fillRect(s - 6, Math.round((u.x + u.y) / 2) + oy + 1, 12, 1);
+  const r = (col, x, y, w, h = 1) => ((g.fillStyle = col), g.fillRect(s + x, q + y, w, h));
+  if (up) {
+    // 翻过来：看得见伞骨
+    r(d, -7, -3, 15, 2);
+    r(d, -5, -1, 11);
+    r(d, -3, 0, 7);
+    r(c, -7, -3, 15);
+    r('#d8d4e8', 0, -6, 1, 5);
+    r('#d8d4e8', side > 0 ? 0 : -1, -7, 2);
+  } else {
+    r(c, -2, -5, 5);
+    r(c, -5, -4, 11);
+    r(c, -7, -3, 15, 2);
+    r(d, 2, -4, 4);
+    r(d, 3, -3, 5, 2);
+    for (const x of [-7, -3, 1, 5]) r(d, x, -1, 2);
+    r('#d8d4e8', side * 7, -1, 3);
+  }
   g.globalAlpha = 1;
 }
 // 镜头：始终俯视，稳稳罩住路口，跟着头车轻轻偏一点
