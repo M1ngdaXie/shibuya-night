@@ -12,6 +12,7 @@
 - **圣诞**：每年 12 月 20 到 26 日，雨会变成雪。终端里输入 `xmas` 可以随时开关。
 - **雷雨**：雨大了会打雷，雨声、雷声和唱片可以分别调。
 - **出门**：看涩谷街景，滑杆控制雨量，“放行”让人群过马路，“漂移”看跑车甩尾，“暴走”会有三台车冲进过马路的人群。
+- **开什么车**：点“换车”挑，都是 2000 年前后的日本车：R34 GT-R、Supra、RX-7、AE86、Impreza、NSX、Silvia、Lancer Evo。
 - **涩谷路口**：漂移送外卖。一直漂移，倍率越滚越高，撞到路沿就清零。
 - **首都高夜奔**：贴身超车、冲检查点、甩掉警车。
 
@@ -73,4 +74,4 @@ node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
 | 家具的配色、木纹、轮廓 | `js/room/craft.js` 的 `TONE`、`grain`、`tintLine` |
 | 终端命令 | `js/os/terminal.js` 的 `CMD`，说明留空就是隐藏命令 |
 | 小人的衣服 | `js/room/art.js` 的 `OUTFITS` |
-| 跑车配色 | `js/vehicles/models.js` 的 `COUPES` |
+| 跑车的车型和配色 | `js/vehicles/models.js` 的 `COUPES`、`SHAPES` |

@@ -62,7 +62,8 @@ function resetRound() {
 function setCar(i) {
   game.car = i % COUPES.length;
   drift.c = COUPES[game.car];
-  for (let n = 0; n < ANG; n++) for (const b of [true, false]) carSprite('coupe', drift.c, b, (n / ANG) * Math.PI * 2);
+  warming.length = 0;
+  warmCar(drift.c);
 }
 
 function endRound() {

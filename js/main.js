@@ -64,6 +64,7 @@ function frame(now) {
   step(dt * rush.rate);
   if (game.map === 'hw') camHw(dt);
   place();
+  stepWarm();
   if (os.open) stepOS(dt);
   else render();
   hud();
@@ -87,8 +88,7 @@ initBase();
 
 initShop();
 
-for (const c of COUPES)
-  for (let i = 0; i < ANG; i += 12) for (const b of [true, false]) carSprite('coupe', c, b, (i / ANG) * Math.PI * 2);
+for (const c of COUPES) warmCar(c, 12);
 
 resize(true);
 

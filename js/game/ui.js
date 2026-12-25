@@ -150,6 +150,7 @@ function initGame() {
   };
   $('swap').onclick = () => {
     setCar(game.car + 1);
+    toast(drift.c.name);
     $('swap').blur();
   };
   for (const [id, k] of [

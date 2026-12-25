@@ -1,9 +1,9 @@
 // 暴走：绿灯、人走到路中央，三台车冲进来绕着路口漂移，人群四散奔逃，车走了人再慢慢回来
 const rush = { on: false, t: 0, rate: 1, extra: [], cars: [], umb: [], panic: false, beams: 0 };
 const RUSH_CARS = [
-  { c: { a: '#ff7a1f', b: '#17141c', n: '#ff9a4a', hood: 1 }, lag: 0 },
-  { c: { a: '#d6263f', b: '#eef0ff', n: '#ff4f9a', st: 1 }, lag: 0.62 },
-  { c: { a: '#3f5fd0', b: '#e8ecff', n: '#3fe0ff', st: 1 }, lag: 1.24 },
+  { c: { ...COUPES[1], n: '#ff9a4a' }, lag: 0 },
+  { c: { ...COUPES[10], n: '#ff4f9a' }, lag: 0.62 },
+  { c: COUPES[0], lag: 1.24 },
 ];
 const LEAD_IN = 7.4; // 从绿灯到第一台车冲进路口
 let rushRoute = null;
