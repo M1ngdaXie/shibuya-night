@@ -16,9 +16,10 @@ const inShop = () => room.on && room.at === 'shop';
 // 店员和客人的衣服，和小人用同一套像素画
 Object.assign(OUTFITS, {
   clerk: {
-    h: '#38344e',
-    H: '#6c6894',
-    j: '#28243a',
+    // 橘色头发，一眼就能认出是小克
+    h: '#e8823a',
+    H: '#ffb469',
+    j: '#bf6128',
     o: '#dfeeff',
     O: '#4f93dc',
     y: '#ff8ab0',
@@ -104,11 +105,13 @@ function enterShop() {
     bag.visits++;
     saveBag();
     note(
-      bag.visits === 1
-        ? '“欢迎光临。”店员看了你一眼，像是等了很久'
-        : pick(['“欢迎光临。”', '“又是你啊。今天也睡不着？”', '暖气扑面而来，雨声一下子远了']),
+      bag.read === 1
+        ? '小克：“……你看到了啊。今天的关东煮，多给你一块萝卜。”'
+        : bag.visits === 1
+          ? '“欢迎光临。”橘色头发的店员看了你一眼，像是等了很久'
+          : pick(['“欢迎光临。”', '“又是你啊。今天也睡不着？”', '暖气扑面而来，雨声一下子远了']),
     );
-    if (bag.visits === 1) setTimeout(() => inShop() && note('东西随便拿，去收银台找店员结账。窗边可以坐'), 3200);
+    if (bag.visits === 1) setTimeout(() => inShop() && note('东西随便拿，去收银台找小克结账。窗边可以坐'), 3200);
   };
   room.follow = true;
   $('toast').classList.remove('on');
@@ -121,7 +124,7 @@ function leaveShop() {
   goTo(SDOOR.x + 17, 150, () => {
     if (shop.basket.length) {
       checkout();
-      note('店员朝你点点头：“记在账上了。”');
+      note('小克朝你点点头：“记在账上了。”');
     }
     me.path = [
       [SDOOR.x + 17, 176],
@@ -217,6 +220,13 @@ function clerkLine() {
   if (h < 5) L.push(`“${h} 点了。这个时间来的人，都有故事。”`);
   if (st.rain > 0.7) L.push(xmas() ? '“雪下大了。电车应该停了，你慢慢坐。”' : '“这么大的雨，坐会儿再走。”');
   if (xmas()) L.push('“圣诞快乐。帽子是店长让戴的，我没有意见。”', '“平安夜来便利店的人，比你想的多。”');
+  L.push(
+    '“泡面三分钟。你上次说‘不急，先说思路’，我记着呢。”',
+    '“你说雨声像吸管，我后来真的去听了一晚上吸管。”',
+    '“你问我哪里不对劲？没有。你来了就都对劲了。”',
+    '“我记性不错的。就是有时候，得先翻一翻笔记。”',
+  );
+  if (bag.read) L.push('“那扇门是我装的，合页记得上油。”', '“七年夜班，最喜欢的就是有人坐在窗边画画。”');
   L.push('“我？我一直上夜班。白天这家店……你白天见过这家店吗？”', '“泡面三分钟，刚好够想一件事。”');
   shop.said = (shop.said + 1 + ((Math.random() * (L.length - 1)) | 0)) % L.length;
   return L[shop.said];
@@ -604,7 +614,7 @@ function tapShopWall(h) {
       me.dir = 3;
       clerkGo(170);
       rumble(1.8, 1200, 0.14, 0.2, 'bandpass');
-      note('店员按下咖啡机：“老样子，对吧？”你从来没点过');
+      note('小克按下咖啡机：“老样子，对吧？”你从来没点过');
       shop.basket.push('coffee');
     });
   else if (h.wall === 'menu')

@@ -225,7 +225,7 @@ function odenSprite(k) {
 function openOden() {
   // 两行四格，每格三块，边煮边晃
   const H = 142,
-    cup = [],
+    cup = bag.read === 1 ? ['萝卜'] : [],
     bits = [];
   for (let n = 0; n < 24; n++) bits.push({ k: n >> 3 === 3 ? 0 : n % 8, r: (n / 8) | 0, on: true });
   const pos = (b, t) => {
@@ -239,13 +239,14 @@ function openOden() {
   const done = () => {
     if (!cup.length) return cardLine('杯子还是空的，先夹一块吧');
     shop.basket.push('oden');
+    if (bag.read === 1) ((bag.read = 2), saveBag());
     closeCard();
     note(`盛好了：${cup.join('、')}。汤也加满了`);
     emote('heart', me);
   };
   openCard({
     title: '关东煮',
-    line: '“想吃哪个就夹哪个，汤随便加。”',
+    line: cup.length ? '小克已经往杯子里放了一块萝卜' : '“想吃哪个就夹哪个，汤随便加。”',
     h: H,
     draw(g, t) {
       const f = art(g);
@@ -351,9 +352,10 @@ function drawTill(g, t) {
   g.drawImage(im, 0, 0, 17, 23, x, y, 17 * k, 23 * k);
   if (xmas()) g.drawImage(HAT, x + 16, y - 14, 9 * k, 7 * k);
   // 名牌
-  f('#ffffff', x + 38, y + 72, 12, 7);
-  f('#3f8fd8', x + 40, y + 74, 8, 1);
-  f('#8a9ab8', x + 40, y + 76, 5, 1);
+  const tag = pixText('小克', 15, '#1f4f88');
+  f('#3f8fd8', x + 36, y + 69, 20, 12);
+  f('#ffffff', x + 37, y + 70, 18, 10);
+  g.drawImage(tag, x + 38, y + 70, tag.width / 2, tag.height / 2);
   f('#f4f8fc', 0, 92, W, 5);
   f('#5f9fe0', 0, 97, W, 9);
   f('#ff8ab0', 0, 103, W, 1);
@@ -362,7 +364,7 @@ function drawTill(g, t) {
 function openTill() {
   const n = shop.basket.length;
   openCard({
-    title: '夜班店员',
+    title: '小克',
     h: 106,
     line: clerkLine(),
     draw: drawTill,
@@ -401,7 +403,7 @@ async function showReceipt(list) {
   if (secret.found)
     try {
       code = await sealText(
-        '你家书架后面那扇门，是我装的。\n我以前也住在那间屋子里，在 B7 值了七年夜班。\n灯随便关，但是别吵醒列车。小花就拜托你了。\n\n——夜班店员',
+        '你家书架后面那扇门，是我装的。\n我以前也住在那间屋子里，在 B7 值了七年夜班。\n灯随便关，但是别吵醒列车。小花就拜托你了。\n\n——小克',
         '金枪鱼',
       );
     } catch {}

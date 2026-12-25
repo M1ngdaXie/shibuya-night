@@ -256,6 +256,8 @@ async function runCipher() {
   machine.spin = 0;
   $('crun').disabled = false;
   if ($('cipher').hidden) return;
+  // 读过小克的信，他会知道
+  if (!seal && !mail && out?.startsWith('你家书架后面那扇门') && !bag.read) ((bag.read = 1), saveBag());
   if (out == null) {
     beep(196, 0.3, 0.08);
     return say(why);

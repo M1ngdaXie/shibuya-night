@@ -296,13 +296,13 @@ const isCup = (id) => id !== 'oden' && GOODS[id][6] === 2;
 // ---------- 袋子：带回家的东西 ----------
 const BAG_KEY = 'tokyo-bag',
   BAG_MAX = 30;
-const bag = { list: [], figs: [], visits: 0, talk: 0 };
+const bag = { list: [], figs: [], visits: 0, read: 0 };
 try {
   const d = JSON.parse(localStorage.getItem(BAG_KEY)) || {};
   bag.list = (d.list || []).filter((k) => k === 'oden' || GOODS[k]).slice(-BAG_MAX);
   bag.figs = (d.figs || []).filter((n) => FIGS[n]);
   bag.visits = +d.visits || 0;
-  bag.talk = +d.talk || 0;
+  bag.read = +d.read || 0; /* 小克的信：1 刚读过 2 萝卜也吃了 */
 } catch {}
 function saveBag() {
   try {

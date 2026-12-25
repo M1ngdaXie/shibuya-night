@@ -222,7 +222,7 @@ const SHOP_ITEMS = {
         clerkGo(171);
         note(
           pick([
-            '店员夹了一块炸鸡给你：“刚出锅的，趁热。”',
+            '小克夹了一块炸鸡给你：“刚出锅的，趁热。”',
             '最后一个肉包，被小心地装进纸袋',
             '玻璃上贴着：今日推荐，酥脆炸鸡',
           ]),
@@ -464,7 +464,7 @@ const SHOP_ITEMS = {
       then(() => {
         shop.basket.push(pick(['shoyu', 'seafood', 'curry', 'spicy']));
         clack(0, 0.3);
-        note(pick(['小心翼翼地从塔上抽了一杯，没倒', '抽走一杯。店员在那边松了口气']));
+        note(pick(['小心翼翼地从塔上抽了一杯，没倒', '抽走一杯。小克在那边松了口气']));
       }),
   },
   stand: {
