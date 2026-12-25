@@ -65,20 +65,29 @@ function paw(put, u, v, c) {
 
 function paintMart() {
   const { w, d, h } = ROOM;
-  onL(0, 0, d, h, '#e4ecf6');
-  onR(0, 0, w, h, '#f4f8fd');
-  for (let y = 0; y < d; y += 16) onL(y, 0, 1, h, '#d2dcea');
-  for (let x = 0; x < w; x += 16) onR(x, 0, 1, h, '#e2eaf4');
-  // 墙顶一圈蓝带子
-  for (const [put, len] of [
-    [onL, d],
-    [onR, w],
+  onL(0, 0, d, h, '#d8e2f2');
+  onR(0, 0, w, h, '#eef4fc');
+  // 白墙板：每块上沿亮、右边一道缝
+  for (let v = 6; v < 74; v += 17) {
+    for (let y = 0; y < d; y += 16) (onL(y, v + 16, 16, 1, '#c0cce2'), onL(y, v + 15, 15, 1, '#eef4fc'), onL(y, v, 1, 17, '#c0cce2'));
+    for (let x = 0; x < w; x += 16) (onR(x, v + 16, 16, 1, '#d2dcee'), onR(x, v + 15, 15, 1, '#ffffff'), onR(x, v, 1, 17, '#d2dcee'));
+  }
+  // 墙顶一圈蓝色灯箱
+  for (const [put, len, k] of [
+    [onL, d, 0],
+    [onR, w, 1],
   ]) {
-    put(0, 76, len, 15, '#3f8fd8');
+    put(0, 76, len, 15, k ? '#3a8ce0' : '#2f78c8');
+    put(0, 87, len, 4, k ? '#5aa8f0' : '#4a94e0');
+    put(0, 76, len, 2, k ? '#2a6cb8' : '#225aa0');
+    for (let u = 0; u < len; u += 32) put(u, 76, 1, 15, 'rgba(20,40,110,.3)');
     put(0, 75, len, 1, '#ff7aa8');
-    put(0, 91, len, 3, '#d6e0ee');
-    put(0, 0, len, 5, '#5a6a88');
-    put(0, 5, len, 1, '#8a9ab8');
+    put(0, 74, len, 1, '#ffffff');
+    put(0, 91, len, 3, '#ffffff');
+    put(0, 94, len, 1, '#b4c4e0');
+    put(0, 0, len, 5, '#4a5a84');
+    put(0, 5, len, 1, '#8a9ac0');
+    put(0, 0, len, 1, '#2f3a60');
   }
   for (const [side, u, s] of [
     ['r', 14, '冷饮'],
@@ -88,42 +97,82 @@ function paintMart() {
     ['l', 108, '全天营业'],
   ])
     upright(side === 'r' ? [u, 0, 1] : [0, ROOM.d - u, -1], 77, s, 11, '#ffffff', 13);
-  // 收银台背后：矮柜、香烟架一样的小格子、菜单灯箱
-  onR(104, 6, 80, 18, '#c8d4e4');
-  onR(104, 23, 80, 2, '#8a9ab8');
-  for (let i = 0; i < 9; i++)
-    for (let r = 0; r < 4; r++) {
-      onR(
-        108 + i * 4,
-        32 + r * 7,
-        3,
-        5,
-        ['#e8f0ff', '#ff8a7a', '#7fc8a8', '#ffd070', '#8ab0f0', '#d0a8e8'][(i * 3 + r * 5) % 6],
-      );
-      onR(108 + i * 4, 34 + r * 7, 3, 1, '#ffffff');
+  // 收银台背后：一排矮柜、按编号摆的小盒子、菜单灯箱
+  onR(104, 5, 82, 19, '#a4b4d4');
+  for (let x = 105; x < 184; x += 16) {
+    onR(x, 6, 15, 17, '#c8d6ec');
+    onR(x, 22, 15, 1, '#ffffff');
+    onR(x + 11, 13, 1, 5, '#6a7aa4');
+  }
+  onR(103, 24, 84, 2, '#ffffff');
+  onR(103, 23, 84, 1, '#7a8ab4');
+  onR(105, 29, 43, 35, '#5a6894');
+  onR(106, 30, 41, 33, '#dce6f6');
+  for (let r = 0; r < 4; r++) {
+    onR(106, 30 + r * 8, 41, 1, '#8494be');
+    for (let i = 0; i < 10; i++) {
+      const c = ['#ffffff', '#e8584a', '#3f9a7a', '#f0b040', '#4a80d8', '#8a6ac8', '#2f3a5a'][(i * 3 + r * 5) % 7],
+        x = 107 + i * 4;
+      onR(x, 31 + r * 8, 3, 6, c);
+      onR(x, 34 + r * 8, 3, 1, c === '#ffffff' ? '#4a80d8' : '#ffffff');
+      onR(x, 36 + r * 8, 3, 1, '#ffd86a');
     }
-  onR(106, 30, 40, 1, '#8a9ab8');
-  onR(106, 60, 40, 1, '#8a9ab8');
-  for (const [x, c, e] of [
-    [150, '#ffb84a', '#d9502f'],
-    [162, '#fff4e0', '#e8a03f'],
-    [174, '#7a3a24', '#ffd84f'],
+  }
+  // 三块亮着的菜单：炸鸡、饭团、咖啡
+  for (const [x, c, e, k] of [
+    [150, '#ffb050', '#c85a2a', 0],
+    [162, '#a8d8b8', '#ffffff', 1],
+    [174, '#8a4a34', '#fff0d8', 2],
   ]) {
-    onR(x, 46, 10, 26, '#fffaf0');
-    onR(x + 1, 55, 8, 15, c);
-    onR(x + 2, 58, 6, 6, e);
-    onR(x + 2, 60, 2, 2, '#ffffff');
-    onR(x + 1, 50, 6, 1, '#8a6a58');
-    onR(x + 1, 48, 4, 1, '#e8304a');
+    onR(x, 44, 11, 29, '#4a5a84');
+    onR(x + 1, 45, 9, 27, '#fffaf0');
+    onR(x + 1, 55, 9, 16, c);
+    onR(x + 1, 69, 9, 2, '#fff4dc');
+    if (k === 0) for (const [a, b] of [[2, 58], [5, 57], [4, 61]]) (onR(x + a, b, 4, 4, e), onR(x + a, b + 3, 3, 1, '#f09a4a'));
+    if (k === 1) for (let i = 0; i < 7; i++) onR(x + 2 + (i >> 1), 57 + i, 7 - (i >> 1) * 2, 1, i < 3 ? '#2a4a40' : e);
+    if (k === 2) (onR(x + 3, 57, 5, 7, e), onR(x + 3, 60, 5, 2, '#c84a3a'), onR(x + 4, 65, 1, 3, '#d8c0b0'), onR(x + 6, 66, 1, 2, '#d8c0b0'));
+    onR(x + 2, 51, 6, 1, '#7a5a58');
+    onR(x + 2, 47, 5, 2, '#e8404a');
+    onR(x + 8, 47, 1, 2, '#e8404a');
   }
   // 微波炉和咖啡机
-  onR(152, 25, 14, 11, '#4a5468');
-  onR(153, 26, 9, 9, '#1f2838');
-  onR(154, 28, 7, 4, '#ffb84a');
-  onR(163, 32, 2, 2, '#4dffb8');
-  onR(170, 25, 11, 17, '#3a4254');
-  onR(171, 35, 9, 5, '#8fd8f0');
-  onR(173, 25, 5, 5, '#fff4e0');
+  onR(151, 26, 16, 12, '#2f3650');
+  onR(152, 27, 14, 10, '#4a5474');
+  onR(153, 28, 9, 8, '#161a2a');
+  onR(154, 29, 7, 5, '#ffa840');
+  onR(155, 30, 4, 2, '#fff0b8');
+  onR(163, 33, 2, 2, '#5dffb0');
+  for (const v of [28, 30]) onR(163, v, 2, 1, '#a8b4d0');
+  onR(169, 26, 13, 17, '#262c44');
+  onR(170, 27, 11, 15, '#3f4868');
+  onR(171, 36, 9, 5, '#8fe0f4');
+  onR(172, 38, 5, 1, '#ffffff');
+  onR(171, 27, 9, 7, '#1a1e30');
+  onR(173, 27, 5, 5, '#ffffff');
+  onR(173, 29, 5, 1, '#e8584a');
+  onR(175, 32, 1, 2, '#8a5030');
+  // 左墙空着的一段：海报、排班表、挂钟
+  for (const [y, v, a, b, c, e] of [
+    [118, 34, 14, 22, '#ff8ab0', '#fff0f4'],
+    [135, 34, 14, 22, '#2f8f7a', '#ffe08a'],
+  ]) {
+    onL(y, v, a, b, '#8494be');
+    onL(y + 1, v + 1, a - 2, b - 2, c);
+    onL(y + 2, v + 3, a - 4, 9, e);
+    onL(y + 4, v + 5, 3, 4, c);
+    onL(y + 7, v + 6, 3, 3, '#ffb050');
+    onL(y + 2, v + 15, a - 5, 2, '#ffffff');
+    onL(y + 2, v + 13, a - 8, 1, '#ffffff');
+  }
+  for (let i = -4; i <= 4; i++) {
+    const k = Math.round(Math.sqrt(20 - i * i));
+    onL(152 + i, 52 - k, 1, k * 2 + 1, '#4a5a84');
+    if (k > 1) onL(152 + i, 53 - k, 1, k * 2 - 1, '#ffffff');
+  }
+  onL(152, 52, 1, 3, '#2a3050');
+  onL(150, 52, 2, 1, '#e8404a');
+  // 顶灯在墙上洗出来的一片亮
+  for (const u of [22, 92]) for (let i = 0; i < 6; i++) onR(u + i * 3, 73 - i * 4, 50 - i * 6, 4, 'rgba(255,255,255,.16)');
   // 墙角变暗
   for (let i = 0; i < 9; i++) {
     const c = `rgba(40,60,110,${0.14 * (1 - i / 9)})`;
@@ -139,14 +188,29 @@ function paintMart() {
 }
 function paintMartFloor() {
   const { w, d } = ROOM;
-  flat(0, 0, w, d, 0, '#e2e8f0');
-  for (let y = 0; y < d; y += 12)
-    for (let x = 0; x < w; x += 12) {
-      const k = hash(x, y);
-      if (k > 0.5) flat(x, y, Math.min(w, x + 12), Math.min(d, y + 12), 0, k > 0.8 ? '#eef2f8' : '#dbe2ec');
+  flat(0, 0, w, d, 0, '#dbe4f0');
+  // 抛光地砖：每块左上有亮边、右下有缝，亮的那几块像反着顶灯
+  for (let y = 0; y < d; y += 14)
+    for (let x = 0; x < w; x += 14) {
+      const k = hash(x, y),
+        X = Math.min(w, x + 14),
+        Y = Math.min(d, y + 14);
+      flat(x, y, X, Y, 0, k > 0.86 ? '#eef4fc' : k > 0.45 ? '#dfe8f4' : '#d4deec');
+      flat(x, y, X, Math.min(Y, y + 1), 0, '#f6faff');
+      flat(x, y, Math.min(X, x + 1), Y, 0, '#f6faff');
+      flat(X - 1, y, X, Y, 0, '#b8c6dc');
+      flat(x, Y - 1, X, Y, 0, '#b8c6dc');
     }
-  for (let y = 0; y < d; y += 12) flat(0, y, w, y + 1, 0, '#ccd5e2');
-  for (let x = 0; x < w; x += 12) flat(x, 0, x + 1, d, 0, '#ccd5e2');
+  // 灯管和冷柜映在地上的光
+  for (const y of [44, 86, 128])
+    for (let x = 34; x < 176; x += 48) {
+      flat(x, y, x + 34, y + 5, 0, 'rgba(255,255,255,.4)');
+      flat(x + 3, y + 1, x + 31, y + 3, 0, 'rgba(255,255,255,.5)');
+    }
+  flat(4, 16, 48, 25, 0, 'rgba(110,200,255,.24)');
+  flat(52, 16, 96, 25, 0, 'rgba(255,190,110,.24)');
+  flat(4, 16, 48, 20, 0, 'rgba(110,200,255,.2)');
+  flat(52, 16, 96, 20, 0, 'rgba(255,190,110,.2)');
   // 引导线：从门口到收银台
   flat(64, 50, 176, 52, 0, '#7fb8e8');
   for (const x of [118, 145, 172]) {
@@ -155,9 +219,10 @@ function paintMartFloor() {
     flat(x + 1, 47, x + 4, 49, 0, '#fff');
   }
   // 门口的吸水垫
-  flat(SDOOR.x, 134, SDOOR.x + SDOOR.w, d, 0, '#3a4a68');
-  flat(SDOOR.x + 2, 136, SDOOR.x + SDOOR.w - 2, d, 0, '#4a5c80');
-  for (let y = 138; y < d; y += 3) flat(SDOOR.x + 3, y, SDOOR.x + SDOOR.w - 3, y + 1, 0, '#40506f');
+  flat(SDOOR.x, 134, SDOOR.x + SDOOR.w, d, 0, '#2a3658');
+  flat(SDOOR.x + 1, 135, SDOOR.x + SDOOR.w - 1, d, 0, '#6a7cae');
+  flat(SDOOR.x + 2, 136, SDOOR.x + SDOOR.w - 2, d, 0, '#43548a');
+  for (let y = 137; y < d; y += 2) for (let x = SDOOR.x + 3; x < SDOOR.x + SDOOR.w - 3; x += 4) flat(x + (y % 4 ? 2 : 0), y, x + (y % 4 ? 4 : 2), y + 1, 0, '#364574');
   paw((a, b, ww, hh, c) => flat(36 + a, 154 - b - hh, 36 + a + ww, 154 - b, 0, c), 0, 0, '#8fc0f0');
   // 地板厚度和前面剩下的矮墙
   const slab = { x0: -6, x1: 190, y0: -6, y1: 164 };
@@ -183,6 +248,7 @@ function paintYard() {
         f('#1a1830', a + Math.round(Math.cos(t) * 6), -5 - a * 0.25 + Math.round(Math.sin(t) * 6), 1, 1);
         f('#c8d0e0', a + Math.round(Math.cos(t) * 5), -5 - a * 0.25 + Math.round(Math.sin(t) * 5), 1, 1);
       }
+    for (const a of [-8, 9]) (f('#8a94b0', a - 4, -5 - a * 0.25, 9, 1), f('#8a94b0', a, -9 - a * 0.25, 1, 9), f('#ffffff', a, -5 - a * 0.25, 1, 1));
     for (let i = 0; i < 9; i++) f(c, -7 + i, -5 - i * 0.7, 2, 1);
     for (let i = 0; i < 10; i++) f(c, i - 1, -5 - i * 0.6, 2, 1);
     f(c, -5, -11, 10, 1);
@@ -190,7 +256,8 @@ function paintYard() {
     f('#2a2436', -7, -14, 5, 2);
     f('#2a2436', 6, -17, 4, 1);
     f('#8a7a68', 9, -16, 6, 5);
-    f('#b8a488', 9, -16, 6, 1);
+    f('#d8c4a0', 9, -16, 6, 1);
+    for (let i = 10; i < 15; i += 2) f('#5a4a44', i, -15, 1, 4);
     f('#fff0b0', 12, -10, 2, 2);
   };
   // 右侧墙边一排
@@ -208,6 +275,10 @@ function paintYard() {
     g.fillRect(s, q - 50, 1, 48);
     g.fillStyle = c;
     g.fillRect(s + 1, q - 49, 11, 40);
+    g.fillStyle = 'rgba(255,255,255,.22)';
+    g.fillRect(s + 1, q - 49, 2, 40);
+    g.fillStyle = 'rgba(40,10,60,.25)';
+    g.fillRect(s + 10, q - 49, 2, 40);
     g.fillStyle = e;
     g.fillRect(s + 1, q - 49, 11, 2);
     g.fillRect(s + 1, q - 11, 11, 2);
@@ -216,16 +287,23 @@ function paintYard() {
   flag(110, 172, '#e8303f', '#ffd23f', '关东煮');
   flag(200, 118, '#2f8f6a', '#ffd23f', '热饭团');
   // 白色大收纳箱和分类垃圾桶
-  q3(-2, 168, 20, 10, -4, 11, '#f0ece0', '#d8d2c4', '#b8b2a6');
-  q3(-3, 167, 22, 12, 7, 3, '#fffaf0', '#e8e2d4', '#c8c2b6');
-  for (const [x, c] of [
-    [128, '#5fa8e8'],
-    [138, '#7fc06a'],
-    [148, '#e8a04a'],
+  crate(-2, 168, -4, 20, 10, 11, TONE.cream, { l: (u, v) => (u % 7 === 6 ? TONE.cream[2] : TONE.cream[3]) });
+  crate(-3, 167, 7, 22, 12, 3, TONE.cream);
+  for (const [x, r, m] of [
+    [128, TONE.sky, 0],
+    [138, TONE.leaf, 1],
+    [148, TONE.orange, 2],
   ]) {
-    q3(x, 167, 9, 8, -4, 17, '#c8d2e0', '#a8b4c8', '#8a96b0');
-    sideL(x + 1, 175, 0, 6, 7, 5, c);
-    sideL(x + 3, 175, 0, 8, 3, 2, '#1a1c2c');
+    const S = TONE.steel;
+    crate(x, 167, -4, 9, 8, 17, S, {
+      l: (u, v) => {
+        if (v > 9 && v < 15 && u > 0 && u < 8) return v === 12 && u > 1 && u < 7 ? '#1c1a30' : v === 14 ? r[4] : r[3];
+        // 分类的小图案：瓶子、罐子、火苗
+        if (v > 2 && v < 8 && u > 2 && u < 6) return [['.x.', 'xxx', 'xxx', 'xxx', 'xxx'], ['xxx', 'x.x', 'xxx', 'xxx', '.x.'], ['.x.', '.xx', 'xxx', 'xxx', '.x.']][m][7 - v][u - 3] === 'x' ? r[2] : S[3];
+        return S[3];
+      },
+      t: () => r[3],
+    });
   }
 }
 // 可以整个掀开的店面和屋顶
@@ -276,6 +354,8 @@ function paintFront() {
     const s = (a, c) => (k ? c : a);
     put(0, 62, w, 27, s('#ffffff', '#d4dcec'));
     put(0, 66, w, 17, s('#2f86dc', '#2468b4'));
+    put(0, 79, w, 4, s('#5aaaf4', '#3a84d0'));
+    put(0, 66, w, 2, s('#2268b4', '#1a4e8c'));
     put(0, 63, w, 2, s('#ff6f9f', '#d8527f'));
     put(0, 89, w, 9, s('#a4b0c8', '#7f8ca8'));
     put(0, 97, w, 1, s('#d8e0ee', '#a4b0c8'));
@@ -300,15 +380,17 @@ function paintFront() {
       y = b.y0 + 6 + hash(i, 6) * 152;
     flat(x | 0, y | 0, (x | 0) + 3, (y | 0) + 1, 98, hash(i, 7) > 0.5 ? '#4e5978' : '#3f4864');
   }
+  const fan = (n) => (a, c) => {
+    const r = Math.hypot((a % n) - n / 2 + 0.3, c - 6.5);
+    return r < 1 ? METAL[5] : r < 3.4 ? METAL[1] : r < 4.4 ? METAL[2] : METAL[4];
+  };
   for (const [x, y] of [
     [20, 20],
     [48, 20],
     [120, 100],
-  ]) {
-    q3(x, y, 20, 14, 98, 12, '#c4cede', '#a4b0c6', '#8592ac');
-    for (let i = 2; i < 18; i += 2) sideL(x + i, y + 14, 0, 100, 1, 8, '#7484a0');
-  }
-  q3(134, 24, 26, 26, 98, 18, '#b8c4d8', '#96a4bc', '#7886a2');
+  ])
+    crate(x, y, 98, 20, 14, 11, METAL, { l: (u, v) => (u % 10 === 9 ? METAL[2] : v % 2 ? METAL[1] : METAL[3]), t: fan(10) });
+  keg(147, 37, 98, 17, 15, TANK, TANK[3], (e, v) => (v === 4 || v === 11 ? TANK[1] : 0));
   // 屋顶上立着的大猫头招牌
   const s = 92 - 78 + P.ox,
     q = 85 + P.oy - 98,

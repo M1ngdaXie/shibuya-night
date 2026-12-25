@@ -1,110 +1,132 @@
 // 便利店里的陈设。写法和小屋的 ITEMS 一样；live 画会动的部分，tap 点了做什么
-const white = (x, y, w, d, z, h) => q3(x, y, w, d, z, h, '#fbfdff', '#d3dded', '#aebbd2');
-// 一层密密麻麻的小商品，画在朝左下的面上。ids 决定颜色
+// 货架上的商品：每种包装有自己的形状。[宽, 高, 画法]，画法给出 (u, v) 处的颜色，v 从下往上，返回空就是透明
+const lit3 = (u, w) => (u === 0 ? 1 : u === w - 1 ? 2 : 0); // 左边受光、右边背光
+const tone3 = (c, k) => (k === 1 ? blend(c, '#ffffff', 0.72) : k === 2 ? blend(c, '#2a1450', 0.74) : c);
+const FACING = {
+  bottle: [4, 10, (u, v, a, b, c) => (v > 8 ? (u === 1 || u === 2 ? c : 0) : v === 8 ? (u && u < 3 ? tone3(a, 1) : 0) : tone3(v > 2 && v < 6 ? (v === 4 && u === 1 ? c : b) : a, lit3(u, 4)))],
+  can: [4, 7, (u, v, a, b, c) => (v === 6 ? '#dce4f0' : v === 0 ? '#8a94ac' : tone3(v > 1 && v < 5 ? (v === 3 && (u === 1 || u === 2) ? c : b) : a, lit3(u, 4)))],
+  carton: [5, 9, (u, v, a, b, c) => (v === 8 ? (u && u < 4 ? '#ffffff' : 0) : v > 5 ? tone3(a, lit3(u, 5)) : v > 1 && v < 5 && u && u < 4 ? (v === 3 && u === 2 ? c : b) : tone3('#fff8f0', lit3(u, 5)))],
+  onigiri: [7, 6, (u, v, a) => (Math.abs(u - 3) > 3.4 - v * 0.56 ? 0 : v < 2 && Math.abs(u - 3) < 2 ? '#22343c' : v === 3 && Math.abs(u - 3) < 2 ? a : u > 4 ? '#d4deee' : '#ffffff')],
+  sando: [7, 6, (u, v, a, b) => (u + v > 6.4 ? 0 : v === 0 ? '#d8a868' : u === 0 ? '#e8c890' : u + v > 5 ? '#fff4dc' : (u + v) % 3 === 0 ? b : a)],
+  bento: [9, 5, (u, v, a, b, c) => (v === 0 || u === 0 || u === 8 ? '#2a2038' : v === 4 ? '#c8d8e8' : u < 4 ? (u === 2 && v === 2 ? '#e8364f' : '#fffaf0') : v > 1 ? (u < 7 ? a : c) : b)],
+  bowl: [8, 6, (u, v, a, b, c) => (v === 5 ? b : v === 4 ? '#ffffff' : (u < 1 || u > 6) && v < 2 ? 0 : tone3(v === 2 && u > 1 && u < 6 ? c : a, lit3(u, 8)))],
+  cup: [6, 8, (u, v, a, b, c) => (v === 7 ? '#ffffff' : v === 6 ? '#ccd4e4' : (u < 1 || u > 4) && v < 2 ? 0 : tone3(v > 2 && v < 6 ? (v === 4 && u > 1 && u < 4 ? c : b) : a, lit3(u, 6)))],
+  pudding: [6, 5, (u, v, a, b, c) => (v === 4 ? '#ffffff' : (u < 1 || u > 4) && v < 1 ? 0 : v < 2 ? b : v === 3 && u === 2 ? c : tone3(a, lit3(u, 6)))],
+  bagged: [7, 9, (u, v, a, b, c) => ((v === 8 || v === 0) && u % 2 ? 0 : v > 4 && v < 7 && u && u < 6 ? b : v > 1 && v < 4 && u > 1 && u < 5 ? c : tone3(a, lit3(u, 7)))],
+  boxed: [5, 8, (u, v, a, b, c) => (v > 4 && v < 7 ? b : v > 0 && v < 4 && (u === 1 || u === 3) ? c : tone3(a, v === 7 ? 1 : lit3(u, 5)))],
+  flat: [7, 7, (u, v, a, b, c) => (v === 6 ? (u === 3 ? '#8a94ac' : tone3(a, 1)) : v > 3 && u && u < 5 ? b : v > 0 && v < 4 && u > 3 && u < 6 ? c : tone3(a, lit3(u, 7)))],
+  tin: [7, 8, (u, v, a, b, c) => (v % 4 === 3 ? '#dfe8f4' : v % 4 === 0 ? '#98a4bc' : u > 1 && u < 5 ? (v % 4 === 2 && u !== 3 ? c : b) : tone3(a, lit3(u, 7)))],
+  stick: [5, 8, (u, v, a, b, c) => (v < 2 ? (u === 2 ? '#e0b878' : 0) : tone3(v > 5 ? b : v === 4 && u === 2 ? c : a, lit3(u, 5)))],
+  tall: [3, 10, (u, v, a, b, c) => (v > 7 ? (u === 1 ? '#d8a868' : 0) : v < 2 ? (u === 1 ? '#8a94ac' : 0) : u === 1 ? a : u ? b : c)],
+  mag: [6, 9, (u, v, a, b, c) => (v > 6 ? b : v > 1 && v < 6 && u && u < 5 ? c : tone3(a, lit3(u, 6)))],
+};
+// 一层商品：先铺一排暗的，再摆前排；同一种摆几件，偶尔被拿走一件
 function rowOf(x, y, z, w, tall, ids, s) {
-  for (let i = 0, n = 0; i < w - 1; n++) {
-    const id = ids[Math.floor((i / w) * ids.length)],
-      [k, a, b, c] = GOODS[id],
-      ww = { bento: 5, bowl: 5, flat: 4, bagged: 4, sando: 4, tin: 4, onigiri: 4, cup: 4, pudding: 4, mag: 5 }[k] || 3,
-      hh =
-        Math.min(
-          tall,
-          {
-            bottle: 9,
-            can: 6,
-            carton: 8,
-            onigiri: 4,
-            sando: 5,
-            bento: 4,
-            bowl: 5,
-            cup: 7,
-            pudding: 4,
-            bagged: 8,
-            boxed: 6,
-            flat: 5,
-            tin: 3,
-            mag: 9,
-            tall: 9,
-            stick: 5,
-          }[k],
-        ) - (hash(n, s) > 0.86 ? 1 : 0),
-      W = Math.min(ww - 1, w - i);
-    if (hash(n + 3, s) > 0.05) {
-      sideL(x + i, y, 0, z, W, hh, a);
-      if (k === 'onigiri') {
-        sideL(x + i, y, 0, z, W, hh, '#ffffff');
-        sideL(x + i + 1, y, 0, z, Math.max(1, W - 2), 2, '#2a3438');
-        sideL(x + i + 1, y, 0, z + 2, 1, 1, a);
-      } else {
-        sideL(x + i, y, 0, z + (hh >> 2), W, Math.max(1, hh >> 1), b);
-        sideL(x + i + (W >> 1), y, 0, z + (hh >> 1), 1, 1, c);
-        if (k === 'bottle') sideL(x + i, y, 0, z + hh - 1, W, 1, c);
+  const each = w / ids.length;
+  ids.forEach((id, n) => {
+    const [k, a, b, c] = GOODS[id],
+      [ww, hh, fn] = FACING[k],
+      m = Math.max(1, Math.floor((each + 1) / ww)),
+      gap = (each - m * ww) / m,
+      drop = Math.max(0, hh - tall);
+    for (const back of [1, 0])
+      for (let i = 0; i < m; i++) {
+        if (!back && hash(i + n * 7, s) > 0.93) continue;
+        const X = Math.round(x + n * each + i * (ww + gap) + gap / 2);
+        inkL(X, y, z + back, ww, Math.min(tall - back, hh), (u, v) => {
+          const col = X + u < x + w && fn(u, v >= hh - drop - 1 ? v + drop : v, a, b, c);
+          return col && (back ? blend(col, '#4a4a88', 0.42) : col);
+        });
       }
-    }
-    i += ww;
-  }
+  });
 }
+// 层板前沿：白边、价签，隔一段一张黄色的特价
+const lip = (x, y, z, w, s) =>
+  inkL(x, y, z, w, 2, (u, v) => {
+    const p = mod(u + s * 3, 9);
+    return p > 1 && p < 6 ? (hash((u / 9) | 0, s) > 0.7 ? (v ? '#ffe060' : '#e85a4a') : v ? '#ffffff' : p === 3 ? '#6a7498' : '#ffffff') : v ? '#e4ecf8' : '#98a8c8';
+  });
+
 // 双面货架：顶上也摆满
 function gondola(w, d, ids, top, sign) {
-  white(0, 0, w, d, 0, 30);
-  sideL(0, d, 0, 0, w, 3, '#5a6a88');
+  const { white: W, sky: B } = TONE;
+  crate(0, 0, 0, w, d, 31, W, {
+    l: (u, v) => (v < 3 ? '#4a5a84' : '#7886b0'),
+    // 端头：挂着一包包小东西
+    r: (u, v) => {
+      if (v < 3) return '#3a4870';
+      const a = ((u - 1) / 4) | 0,
+        k = ((v - 4) / 9) | 0,
+        p = (u - 1) % 4,
+        q = (v - 4) % 9;
+      if (u < 1 || u > 11 || p === 3 || q > 7 || v < 4) return q === 8 ? '#e4ecf8' : '#9aa8cc';
+      const c = ['#ff9a6a', '#6ac4a4', '#ffc860', '#7aa4f0', '#f08ab4', '#b48ae8'][(a * 2 + k) % 6];
+      return q === 7 ? '#ffffff' : q > 3 ? c : q > 0 && p === 1 ? '#fff8e8' : tone3(c, 2);
+    },
+    t: () => W[3],
+  });
   for (let k = 0; k < 3; k++) {
-    const z = 3 + k * 9;
-    sideL(1, d, 0, z, w - 2, 8, '#8d9cba');
-    rowOf(1, d, z, w - 2, 7, ids.slice(k * 3, k * 3 + 3), k + w);
-    sideL(0, d, 0, z + 8, w, 1, '#ffffff');
-    for (let i = 2; i < w - 3; i += 6) sideL(i, d, 0, z + 8, 3, 1, i % 4 ? '#ffd23f' : '#ff7a5f');
+    const z = 4 + k * 9;
+    rowOf(1, d, z + 1, w - 2, 7, ids.slice(k * 3, k * 3 + 3), k + w);
+    lip(0, d, z - 1, w, k + w);
   }
-  // 端头也挂着东西
-  for (let k = 0; k < 3; k++)
-    for (let y = 1; y < d - 3; y += 4)
-      face(
-        { x0: 0, x1: w, y0: 0, y1: d },
-        'r',
-        d - y - 4,
-        5 + k * 8,
-        3,
-        6,
-        ['#ff9a6a', '#7fc8a8', '#ffd070', '#8ab0f0'][(y + k) & 3],
-      );
-  flat(0, 0, w, d, 30, '#e8eef6');
   top();
   if (sign) {
+    // 从天花板吊下来的牌子
     const c = pixText(sign, 11, '#ffffff'),
-      [s, q] = at(w / 2, d / 2, 52);
-    P.g.fillStyle = '#3f8fd8';
-    P.g.fillRect(s - (c.width >> 1) - 2, q, c.width + 4, 15);
-    P.g.drawImage(c, s - (c.width >> 1), q);
-    P.g.fillStyle = '#8a9ab8';
-    P.g.fillRect(s, q + 15, 1, 7);
+      [s, q] = at(w / 2, d / 2, 52),
+      m = (c.width >> 1) + 3;
+    bar(s - m + 2, q + 15, 1, 6, '#8a98bc');
+    bar(s + m - 3, q + 15, 1, 6, '#8a98bc');
+    bar(s - m, q - 1, m * 2, 17, '#ffffff');
+    bar(s - m + 1, q, m * 2 - 2, 15, B[2]);
+    bar(s - m + 1, q, m * 2 - 2, 2, B[3]);
+    bar(s - m + 1, q + 13, m * 2 - 2, 2, '#ff7aa8');
+    P.g.drawImage(c, s - (c.width >> 1), q - 1);
   }
 }
-const cupAt = (x, y, z, c, e) => {
-  cyl(x, y, z, 5, 2.2, ['#ffffff', c, e], '#fffaf0');
-};
+const cupAt = (x, y, z, r) => keg(x, y, z, 6, 3, r, '#fffaf0', (e, v) => (v === 5 ? '#ffffff' : v > 1 && v < 4 ? (Math.abs(e) < 0.4 ? TONE.brass[4] : TONE.cream[5]) : 0));
 // 冷柜：一整面发光的玻璃门
 function cooler(w, h, doors, ids, open) {
-  white(0, 0, w, 14, 0, h);
-  sideL(1, 14, 0, 5, w - 2, h - 13, open ? '#eaf4fc' : '#d8f0ff');
-  sideL(0, 14, 0, 0, w, 5, '#4a5c80');
-  for (let u = 2; u < w - 2; u += 3) sideL(u, 14, 0, 1, 2, 2, '#2f3c5a');
+  const { white: W, sky: B, orange: O, black: K } = TONE,
+    top = h - 9,
+    H = open ? O : B;
+  crate(0, 0, 0, w, 14, h, W, {
+    l: (u, v) => (v < 2 ? K[1] : v < 5 ? (u % 3 ? '#3c4870' : '#5a6894') : v >= top ? H[v > h - 4 ? 3 : 2] : open ? '#fff2d4' : '#cdeeff'),
+    r: (u, v) => (v < 5 ? '#3a4668' : v >= top ? H[1] : u === 7 ? W[1] : v % 24 === 8 ? W[1] : W[2]),
+    t: () => W[4],
+  });
   const n = 5,
-    gap = Math.floor((h - 14) / n);
+    gap = Math.floor((top - 6) / n);
   for (let k = 0; k < n; k++) {
     const z = 6 + k * gap;
-    rowOf(2, 14, z, w - 3, gap - 2, ids.slice((k % 3) * 3, (k % 3) * 3 + 3), k * 7 + w);
-    sideL(1, 14, 0, z - 1, w - 2, 1, '#ffffff');
-    for (let i = 3; i < w - 4; i += 7) sideL(i, 14, 0, z - 1, 3, 1, i & 1 ? '#ffd23f' : '#ff8a5f');
+    // 每层顶上一条灯
+    inkL(1, 14, z + gap - 2, w - 2, 1, () => '#ffffff');
+    rowOf(2, 14, z + 1, w - 4, gap - 3, ids.slice((k % 3) * 3, (k % 3) * 3 + 3), k * 7 + w);
+    lip(1, 14, z - 1, w - 2, k + w);
   }
-  sideL(0, 14, 0, h - 8, w, 8, open ? '#ff8a4a' : '#3f8fd8');
-  sideL(0, 14, 0, h - 9, w, 1, '#ffffff');
+  // 灯箱：小图案一排
+  inkL(0, 14, top - 1, w, 1, () => '#ffffff');
+  for (let i = 3; i < w - 6; i += 9)
+    inkL(i, 14, top + 2, 5, 5, (u, v) => {
+      const p = open ? ['.xxx.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'] : ['..x..', 'x.x.x', '.xxx.', 'x.x.x', '..x..'];
+      return p[4 - v][u] === 'x' ? '#ffffff' : 0;
+    });
   if (!open)
     for (let i = 0; i < doors; i++) {
-      const u = Math.round((i * w) / doors);
-      sideL(u, 14, 0, 4, 1, h - 12, '#8a9ab8');
-      sideL(u + 2, 14, 0, 24, 1, 14, '#f8fbff');
-      for (let k = 0; k < 9; k++) sideL(u + 4 + (k >> 1), 14, 0, 14 + k * 4, 1, 4, 'rgba(255,255,255,.35)');
+      const u = Math.round((i * w) / doors),
+        ww = Math.round(w / doors);
+      // 门框、把手、玻璃上斜着的反光
+      inkL(u, 14, 5, 1, top - 6, () => '#5a6894');
+      inkL(u + 1, 14, 5, 1, top - 6, () => '#b8c8e4');
+      inkL(u + 2, 14, 26, 1, 16, () => '#ffffff');
+      inkL(u + 3, 14, 26, 1, 16, () => '#6a78a0');
+      inkL(u + 2, 14, 6, ww - 3, top - 8, (a, v) => {
+        const p = a - v * 0.4 + 9;
+        return p > 0 && p < 2.2 ? 'rgba(255,255,255,.5)' : p > 3.4 && p < 4.4 ? 'rgba(255,255,255,.32)' : 0;
+      });
     }
+  if (!open) inkL(w - 1, 14, 5, 1, top - 6, () => '#5a6894');
 }
 
 const SHOP_ITEMS = {
@@ -136,29 +158,24 @@ const SHOP_ITEMS = {
     x: 104,
     y: 28,
     draw() {
-      counter(27);
-      // 不锈钢方锅，隔成小格
-      q3(3, 2, 21, 10, 22, 6, '#c8d2de', '#a8b4c4', '#8896aa');
-      flat(4, 3, 23, 11, 28, '#d9a04a');
-      for (const x of [10, 16]) flat(x, 3, x + 1, 11, 28, '#e8eef4');
-      flat(4, 6, 23, 7, 28, '#e8eef4');
-      for (const [x, y, c] of [
-        [5, 4, '#fff4dc'],
-        [7, 4, '#fff4dc'],
-        [12, 4, '#ffe0a0'],
-        [14, 5, '#e8b888'],
-        [18, 4, '#8a9098'],
-        [20, 4, '#8a9098'],
-        [5, 8, '#fffaf0'],
-        [8, 9, '#c98a4a'],
-        [12, 8, '#3a5a44'],
-        [14, 9, '#fff4dc'],
-        [18, 8, '#e8b888'],
-        [21, 9, '#ffe0a0'],
-      ])
-        flat(x, y, x + 2, y + 2, 29, c);
-      sideL(0, 14, 0, 6, 27, 14, '#c8303f');
+      const { steel: S, red: R, brass: Y, cream: C } = TONE;
+      counter(27, 'red');
+      // 不锈钢方锅：六个格子，汤是金色的
+      const F = { 萝卜: ['#fff0cc', '#ffffff'], 蛋: ['#e8b478', '#ffe0ac'], 竹轮: ['#d89a58', '#fff0d0'], 魔芋: ['#7c7f92', '#a8acc0'], 福袋: ['#d88a3a', '#ffc070'], 海带: ['#2f5a48', '#5a9070'] },
+        K = Object.values(F);
+      crate(3, 2, 22, 21, 10, 6, S, {
+        t: (a, b) => {
+          a |= 0;
+          b |= 0;
+          if (a < 1 || b < 1 || a > 19 || b > 8 || a % 7 === 6 || b === 5) return S[4];
+          const c = K[((a / 7) | 0) + (b > 5 ? 3 : 0)];
+          return a % 7 === 3 ? '#c88434' : (a + b) % 2 ? c[0] : c[1];
+        },
+      });
+      inkL(5, 12, 23, 5, 3, (u, v) => (v === 1 ? '#fff' : C[4])); // 贴着价签
       upright([0, 14, 1], 6, '关东煮', 9, '#fff4d0', 8);
+      inkL(24, 14, 8, 2, 8, () => Y[3]);
+      keg(26, 11, 22, 5, 2, R, C[5]);
     },
     live(g, i, ox, oy) {
       steamAt(g, i.x + 13, i.y + 7, 31, ox, oy, 9);
@@ -174,18 +191,17 @@ const SHOP_ITEMS = {
     x: 131,
     y: 28,
     draw() {
+      const { gun: G, sky: B, white: W, brass: Y, red: R } = TONE;
       counter(26);
-      // 收银机：朝着店员的屏幕，朝着你的小屏
-      q3(14, 3, 9, 7, 22, 4, '#4a5468', '#3a4254', '#2a3040');
-      q3(15, 5, 7, 2, 26, 8, '#5a6478', '#3a4254', '#2a3040');
-      sideL(16, 7, 0, 28, 5, 5, '#8fe8d0');
-      sideL(17, 7, 0, 30, 3, 1, '#1f6a5a');
-      // 零钱盘、扫码枪、募捐箱
-      flat(2, 7, 10, 12, 22, '#3f8fd8');
-      flat(3, 8, 9, 11, 22, '#5fa8e8');
-      q3(2, 2, 5, 4, 22, 6, '#e8f8ff', '#b8dcf0', '#98c0d8');
-      sideL(3, 6, 0, 22, 3, 2, '#e8b04a');
-      sideL(3, 14, 0, 7, 20, 11, '#ffffff');
+      // 收银机：朝店员的大屏，朝你的小屏
+      crate(13, 3, 22, 11, 8, 4, G, { t: (a, b) => (b > 4 && a > 1 && a < 9 && (a | 0) % 2 ? G[5] : G[3]) });
+      crate(15, 5, 26, 8, 2, 9, G, { l: (u, v) => (u > 0 && u < 7 && v > 1 && v < 8 ? (v === 6 ? '#e8fff4' : v === 3 && u > 3 ? '#ffd86a' : '#48b8a0') : G[1]) });
+      // 零钱盘、招财猫、募捐箱、刷卡机
+      inkT(2, 8, 11, 13, 22, (a, b) => (a < 1 || b < 1 || a > 8 || b > 4 ? B[2] : Math.hypot(a - 3, b - 2.5) < 1 ? Y[4] : B[4]));
+      crate(1, 2, 22, 5, 4, 6, W, { l: (u, v) => (v > 0 && v < 3 ? Y[(u % 2) + 2] : v === 4 ? R[3] : B[5]) });
+      stamp(9, 4, 21, ['w..w...', 'wwww.k.', 'wowo.ww', 'wwww.ww', 'rryrrw.', 'wwwwww.', 'wyyyww.', 'wwwwww.'], { w: '#fff8ee', o: '#3a2038', k: '#ffc8c0', r: R[2], y: Y[4] });
+      crate(23, 9, 22, 3, 4, 2, G, { t: (a, b) => (b < 1.5 ? '#7fe0c8' : G[4]) });
+      inkL(3, 14, 6, 20, 12, (u, v) => (!u || !v || u === 19 || v === 11 ? B[4] : '#ffffff'));
       paw((u, v, w, h, c) => sideL(8 + u, 14, 0, 8 + v, w, h, c), 0, 0, '#3f8fd8');
     },
     stand: [13, 22, 3],
@@ -199,22 +215,35 @@ const SHOP_ITEMS = {
     x: 157,
     y: 28,
     draw() {
+      const { orange: O, gun: G, brass: Y, card: B, cream: C, red: R } = TONE;
       counter(27);
-      // 暖黄的玻璃柜，里面是炸鸡和包子
-      q3(3, 3, 21, 9, 22, 2, '#5a6478', '#4a5468', '#3a4254');
-      q3(4, 4, 19, 7, 24, 13, '#fff0c8', '#ffd88a', '#e8b860');
-      sideL(4, 11, 0, 30, 19, 1, '#8a5a3a');
-      for (let i = 0; i < 5; i++) sideL(5 + i * 3.6, 11, 0, 25, 3, 3, i & 1 ? '#c97a34' : '#d98a3a');
-      for (let i = 0; i < 4; i++) {
-        sideL(5 + i * 4.6, 11, 0, 31, 4, 3, '#fffaf0');
-        sideL(6 + i * 4.6, 11, 0, 34, 1, 1, '#ff9ab0');
-      }
-      q3(3, 3, 21, 9, 37, 2, '#ff8a4a', '#e8702f', '#c85a20');
-      for (let i = 0; i < 6; i++) sideL(6 + i * 3, 11, 0, 25, 1, 11, 'rgba(255,255,255,.22)');
-      sideL(3, 14, 0, 6, 21, 13, '#fff4e0');
-      sideL(5, 14, 0, 8, 8, 7, '#d98a3a');
-      sideL(14, 14, 0, 14, 8, 2, '#e8402f');
-      sideL(14, 14, 0, 10, 6, 1, '#8a6a58');
+      crate(3, 3, 22, 21, 9, 2, G);
+      // 保温柜：上层包子，下层炸鸡，顶上一排暖灯
+      const inside = (u, v) => {
+        if (v > 11) return '#fff6d0';
+        if (v === 6) return B[1];
+        if (v === 5 || v === 11) return '#ffe8a8';
+        if (v < 5) {
+          const p = u % 5,
+            y = v;
+          if (p > 0 && y < 3 + (p === 2 || p === 3 ? 1 : 0)) return y > 2 ? O[4] : (u * 7 + v * 3) % 5 < 2 ? O[1] : O[2];
+          return '#ffd488';
+        }
+        const p = u % 5,
+          y = v - 7;
+        if (p > 0 && y < (p === 1 || p === 4 ? 2 : 3)) return y === 2 ? '#ffffff' : p > 3 ? C[3] : C[4];
+        if (y === 3 && p === 2) return '#ff9ab0';
+        return '#ffe0a0';
+      };
+      crate(4, 4, 24, 19, 7, 13, Y, { l: (u, v) => (u % 9 === 8 && v < 12 ? '#fffbe8' : inside(u, v)), r: (u, v) => (v === 6 ? B[1] : v > 11 ? '#ffe8a8' : v < 4 && u > 1 && u < 6 ? O[1] : '#e8b058') });
+      crate(3, 3, 37, 21, 9, 3, O, { l: (u, v) => (v === 1 && u % 4 < 2 ? '#fff4d8' : O[2]) });
+      // 海报：炸鸡
+      inkL(3, 14, 6, 21, 12, (u, v) => {
+        if (!u || !v || u === 20 || v === 11) return O[3];
+        const d = Math.hypot((u - 6) / 1.25, v - 5.5);
+        if (d < 3.4) return d < 1.6 ? O[3] : (u + v) % 3 ? O[2] : O[1];
+        return v > 7 && u > 11 && u < 19 ? R[2] : v === 5 && u > 11 && u < 18 ? B[1] : v === 3 && u > 11 && u < 16 ? B[1] : C[5];
+      });
     },
     stand: [13, 22, 3],
     tap: (i, then) =>
@@ -245,8 +274,8 @@ const SHOP_ITEMS = {
         13,
         RACKS.snack.row,
         () => {
-          for (let i = 0; i < 9; i++) cupAt(5 + i * 6, 4, 30, '#fff4e0', '#e0d0b8');
-          for (let i = 0; i < 9; i++) cupAt(5 + i * 6, 9, 30, i % 3 ? '#e8503f' : '#4f8fd0', '#8a3028');
+          for (let i = 0; i < 8; i++) cupAt(5 + i * 7, 4, 31, TONE.brass);
+          for (let i = 0; i < 8; i++) cupAt(5 + i * 7, 9, 31, i % 3 ? TONE.red : TONE.sky);
         },
         '泡面',
       ),
@@ -266,18 +295,12 @@ const SHOP_ITEMS = {
         13,
         RACKS.daily.row,
         () => {
-          for (let i = 0; i < 8; i++)
-            q3(
-              3 + i * 7,
-              3,
-              4,
-              7,
-              30,
-              3 + (i % 3),
-              '#dfe6f0',
-              ['#3f7fc8', '#e8a03f', '#ff8aa8'][i % 3],
-              ['#2f5f98', '#b87a2f', '#c86a84'][i % 3],
-            );
+          // 纸巾、洗衣液、保鲜盒，高高低低
+          for (let i = 0; i < 8; i++) {
+            const r = [TONE.sky, TONE.pink, TONE.brass, TONE.teal][i % 4];
+            if (i % 3 === 1) keg(6 + i * 7, 6, 31, 7, 3, r, '#ffffff', (e, v) => (v === 6 ? '#ffffff' : v > 1 && v < 4 ? TONE.white[4] : 0));
+            else crate(3 + i * 7, 3, 31, 5, 7, 3 + (i % 3), r, { l: (u, v) => (v === 1 && u > 0 && u < 4 ? '#ffffff' : r[3]) });
+          }
         },
         '日用',
       ),
@@ -292,26 +315,33 @@ const SHOP_ITEMS = {
     x: 134,
     y: 68,
     draw() {
-      white(0, 0, 46, 17, 0, 18);
-      sideL(0, 17, 0, 0, 46, 3, '#4a5c80');
-      sideL(0, 17, 0, 6, 46, 7, '#5fb8e8');
-      for (let i = 2; i < 44; i += 7) {
-        sideL(i + 1, 17, 0, 8, 3, 1, '#fff');
-        sideL(i + 2, 17, 0, 7, 1, 3, '#fff');
-      }
-      flat(2, 2, 44, 15, 18, '#8fc8e8');
-      for (let x = 3; x < 43; x += 4)
-        for (let y = 3; y < 14; y += 4)
-          flat(
-            x,
-            y,
-            x + 3,
-            y + 3,
-            18,
-            ['#7fd8f0', '#fff8e0', '#9a5a5a', '#a8c86a', '#ffb84a', '#ffffff'][(hash(x, y) * 6) | 0],
-          );
-      flat(22, 1, 24, 16, 19, '#dfe8f4');
-      for (let i = 0; i < 7; i++) flat(6 + i, 4 + i, 9 + i, 5 + i, 19, 'rgba(255,255,255,.6)');
+      const { white: W, sky: B, black: K } = TONE;
+      crate(0, 0, 0, 46, 17, 18, W, {
+        l: (u, v) => {
+          if (v < 3) return v ? '#3a4a74' : K[1];
+          if (v > 13) return W[4];
+          // 蓝底上一片片雪花
+          const p = ((u - 2) % 9) - 3,
+            q = v - 8;
+          if (u > 1 && u < 44 && ((p === 0 && Math.abs(q) < 4) || (q === 0 && Math.abs(p) < 3) || (Math.abs(p) === Math.abs(q) && Math.abs(p) === 2))) return '#ffffff';
+          return v > 11 ? B[4] : v < 5 ? B[2] : B[3];
+        },
+        r: (u, v) => (v < 3 ? '#2c3a5e' : v > 13 ? W[3] : B[2]),
+        t: (a, b) => {
+          // 从上面看进去：一格一格的冰淇淋，玻璃盖有斜斜的反光
+          if (a < 2 || b < 2 || a > 43 || b > 14) return W[4];
+          if (Math.abs(a - 22.5) < 1) return W[2];
+          const i = (a / 5) | 0,
+            j = (b / 4.4) | 0,
+            p = a % 5,
+            q = b % 4.4,
+            c = [B[4], '#fff0c8', '#a85a60', '#a8d070', '#ffb850', '#ffc0d4', '#8a5a44'][(hash(i, j + 3) * 7) | 0];
+          const base = p < 0.9 || q < 0.8 ? '#5a88b8' : p > 1.6 && p < 3.4 && q > 1.4 && q < 2.8 ? '#ffffff' : c;
+          const sh = mod(a + b * 1.4, 22);
+          return sh < 3 ? blend(base, '#ffffff', 0.35) : sh < 4.2 ? blend(base, '#ffffff', 0.65) : base;
+        },
+      });
+      inkL(20, 17, 14, 6, 2, () => K[4]);
     },
     live(g, i, ox, oy, t) {
       // 冷气顺着边往下流
@@ -335,26 +365,36 @@ const SHOP_ITEMS = {
     x: 142,
     y: 116,
     draw() {
-      const C = [
-        ['#ff6a7a', '#d8404f', '#a82c3c'],
-        ['#5fb8f0', '#3f8fd0', '#2c6aa0'],
-        ['#ffd05f', '#e8a83a', '#b87f28'],
-      ];
+      const C = [TONE.red, TONE.sky, TONE.brass],
+        { steel: S, black: K } = TONE;
       for (let k = 0; k < 3; k++) {
-        const x = k * 14;
-        q3(x, 0, 13, 12, 0, 17, ...C[k]);
-        q3(x + 1, 1, 11, 10, 17, 17, '#f0faff', '#c8e4f4', '#a4c8e0');
-        for (let i = 0; i < 12; i++) {
-          const u = x + 2 + (i % 4) * 2.4,
-            v = 18 + ((i / 4) | 0) * 4 + (hash(i, k) > 0.5 ? 1 : 0);
-          sideL(Math.round(u), 11, 0, v, 2, 2, NEON[(i + k * 2) % 6]);
-          sideL(Math.round(u), 11, 0, v + 2, 2, 1, '#ffffff');
-        }
-        q3(x, 0, 13, 12, 34, 3, ...C[k]);
-        // 旋钮和出口
-        sideL(x + 3, 12, 0, 8, 6, 6, '#f4f8fc');
-        sideL(x + 5, 12, 0, 8, 2, 6, '#7a88a0');
-        sideL(x + 3, 12, 0, 2, 7, 4, '#2a3040');
+        const x = k * 14,
+          R = C[k];
+        crate(x, 0, 0, 13, 12, 17, R, {
+          l: (u, v) => {
+            // 投币旋钮、出口、价签
+            const d = Math.hypot(u - 6, v - 11);
+            if (d < 3) return Math.abs(v - 11) < 1 ? S[1] : S[4];
+            if (d < 3.8) return S[2];
+            if (v > 1 && v < 7 && u > 2 && u < 10) return v === 6 ? K[3] : v === 2 ? S[3] : K[0];
+            if (u === 11 && v > 9 && v < 13) return '#fff';
+            return R[3];
+          },
+        });
+        // 透明罩里一颗颗双色扭蛋
+        const balls = (s) => (u, v) => {
+          const a = (u / 3) | 0,
+            b = (v / 3) | 0,
+            p = u % 3,
+            q = v % 3,
+            c = NEON[((hash(a + s * 5, b + k * 3) * 6) | 0) % 6];
+          if (v > 13) return '#e4f4ff';
+          if (u === 1) return '#ffffff';
+          return q === 0 ? blend(c, '#2a1040', 0.75) : q === 1 ? c : p === 0 ? '#ffffff' : '#e0ecf8';
+        };
+        crate(x + 1, 1, 17, 11, 10, 17, TONE.white, { l: balls(1), r: balls(2) });
+        crate(x, 0, 34, 13, 12, 4, R, { t: (a, b) => (Math.hypot(a - 6, b - 6) < 2.5 ? '#ffffff' : R[4]) });
+        inkL(x + 2, 12, 35, 9, 2, (u, v) => (u % 2 ? '#ffffff' : R[3]));
       }
     },
     stand: [21, 20, 3],
@@ -368,14 +408,18 @@ const SHOP_ITEMS = {
     x: 1,
     y: 116,
     draw() {
-      q3(0, 0, 20, 18, 0, 20, '#f0f4fa', '#ccd6e4', '#aab6ca');
-      for (const v of [3, 9]) {
-        sideL(2, 18, 0, v, 16, 4, '#b4c0d2');
-        sideL(8, 18, 0, v + 2, 4, 1, '#5a6a88');
-      }
-      q3(0, 0, 20, 14, 20, 5, '#5a6888', '#4a5674', '#3a445e');
-      q3(3, 14, 12, 3, 20, 3, '#8fe8d0', '#5f9a90', '#4a7a72');
-      face({ x0: 0, x1: 20, y0: 0, y1: 18 }, 'r', 3, 12, 11, 3, '#ffffff');
+      const { white: W, gun: G, teal: A } = TONE;
+      crate(0, 0, 0, 20, 18, 20, W, {
+        l: (u, v) => {
+          if (v < 2) return G[1];
+          const k = (v - 2) % 6;
+          if (v < 14 && u > 0 && u < 19) return k === 5 ? W[1] : k === 3 && u > 6 && u < 13 ? G[2] : k === 4 ? W[5] : W[3];
+          return v === 16 && u > 1 && u < 12 ? '#3f8fd8' : W[3];
+        },
+        r: (u, v) => (v > 8 && v < 13 && u > 3 && u < 14 ? (v === 9 ? W[1] : '#ffffff') : v < 2 ? G[1] : u > 12 && v % 2 && v > 13 ? W[1] : W[2]),
+      });
+      crate(0, 0, 20, 20, 13, 5, G, { l: () => G[2], t: (a, b) => (a > 3 && a < 16 && b > 3 && b < 9 ? G[4] : G[3]) });
+      crate(2, 13, 20, 13, 4, 3, G, { t: (a, b) => (a > 1 && a < 8 ? (b > 1 && b < 3 ? A[5] : A[3]) : (a | 0) % 2 ? '#ffffff' : '#5fd090') });
     },
     stand: [28, 9, 2],
     tap: (i, then) => then(copyCat),
@@ -388,14 +432,22 @@ const SHOP_ITEMS = {
     x: 0,
     y: 26,
     draw() {
-      for (const y of [2, 32, 61]) q3(3, y, 3, 3, 0, 22, '#8a9ab8', '#7484a4', '#5f6e90');
-      q3(0, 0, 13, 66, 22, 2, '#e0b078', '#c08a54', '#a06c3c');
-      for (const x of [4, 9]) flat(x, 1, x + 1, 65, 24, '#cf9c62');
-      // 插座、纸巾盒、七味粉
-      q3(2, 30, 5, 5, 24, 4, '#ffffff', '#dfe6f0', '#b8c4d6');
-      cyl(9, 33, 24, 4, 1.2, ['#e8503f', '#c8303f', '#982430'], '#ffd23f');
-      flat(2, 8, 5, 11, 24, '#f4f8fc');
-      flat(2, 52, 5, 55, 24, '#f4f8fc');
+      const { wood: W, steel: S, white: H, red: R, leaf: L } = TONE;
+      for (const y of [2, 32, 61]) {
+        crate(3, y, 0, 5, 3, 1, S);
+        crate(4, y, 1, 3, 3, 21, S);
+      }
+      crate(0, 0, 21, 13, 66, 3, W, { t: across(grain(W, 4, 66, 8, 5)) });
+      inkR(13, 66, 21, 66, 3, (u, v) => W[v === 2 ? 5 : v ? 3 : 1]);
+      // 充电口、纸巾盒、七味粉、小盆栽、别人留下的空杯
+      crate(2, 30, 24, 5, 6, 4, H, { t: (a, b) => (a > 1 && a < 4 && b > 1.5 && b < 4 ? '#8fa4c8' : '#ffffff') });
+      const [s, q] = at(4, 33, 28);
+      bar(s - 1, q - 2, 3, 2, '#ffffff');
+      keg(9, 37, 24, 5, 2, R, TONE.brass[4], (e, v) => (v === 2 ? '#fff4d8' : 0));
+      for (const y of [9, 52]) inkT(3, y, 7, y + 4, 24, (a, b) => (a < 1 || b < 1 ? S[2] : (a | 0) === 2 ? S[1] : H[5]));
+      keg(5, 60, 24, 3, 3, TONE.cream, W[0]);
+      stamp(5, 60, 26, ['..l..', '.lgl.', 'lgggd', '.gdg.', '..d..'], { l: L[4], g: L[3], d: L[1] });
+      keg(9, 20, 24, 5, 3, H, W[1], (e, v) => (v === 2 ? '#3f8fd8' : 0));
     },
     stand: [24, 24, 2],
     tap: () => sitWindow('stool2'),
@@ -411,20 +463,25 @@ const SHOP_ITEMS = {
     x: 100,
     y: 144,
     draw() {
-      q3(0, 0, 26, 10, 0, 6, '#5a6888', '#4a5674', '#3a445e');
-      q3(0, 0, 26, 7, 6, 9, '#6a789a', '#56637f', '#434e68');
-      q3(0, 0, 26, 4, 15, 9, '#7a88aa', '#626f8e', '#4c5874');
-      const covers = (y, z, s) => {
-        for (let i = 0; i < 5; i++) {
-          const [, a, b, c] = GOODS[RACKS.mags.row[(i + s) % 6]];
-          sideL(1 + i * 5, y, 0, z, 4, 8, a);
-          sideL(1 + i * 5, y, 0, z + 5, 4, 2, b);
-          sideL(2 + i * 5, y, 0, z + 1, 2, 3, c);
-        }
-      };
-      covers(4, 16, 0);
-      covers(7, 8, 2);
-      covers(10, 1, 4);
+      const { gun: G } = TONE;
+      const rack = (y, z, s) =>
+        inkL(0, y, z, 26, 10, (u, v) => {
+          const n = (u / 6.5) | 0,
+            p = Math.floor(u - n * 6.5);
+          if (v === 9 || p > 5) return G[1];
+          if (v === 0) return G[5]; // 挡条
+          const [, a, b, c] = GOODS[RACKS.mags.row[(n + s) % 6]];
+          if (v === 8) return p < 5 ? b : a;
+          if (v === 7) return p > 0 && p < 5 ? '#ffffff' : a;
+          if (v > 1 && v < 6 && p > 0 && p < 5) return v === 5 && (p === 1 || p === 4) ? a : v === 3 && (p === 2 || p === 3) ? '#3a2038' : v < 3 ? b : c;
+          return p === 0 ? blend(a, '#ffffff', 0.7) : a;
+        });
+      crate(0, 0, 0, 26, 4, 25, G);
+      crate(0, 0, 0, 26, 7, 16, G);
+      crate(0, 0, 0, 26, 10, 7, G);
+      rack(4, 15, 0);
+      rack(7, 7, 2);
+      rack(10, 0, 4);
     },
     stand: [-7, 6, 0],
     tap: (i, then) => then(() => openRack('mags')),
@@ -437,26 +494,38 @@ const SHOP_ITEMS = {
     x: 146,
     y: 142,
     draw() {
-      q3(0, 0, 22, 16, 0, 8, '#ffd23f', '#e8402f', '#b82c24');
-      sideL(3, 16, 0, 2, 16, 4, '#fff4d0');
+      const { red: R, brass: Y, leaf: L } = TONE;
+      crate(0, 0, 0, 22, 16, 8, R, { l: (u, v) => (v > 1 && v < 6 && u > 2 && u < 19 ? (v === 5 || v === 2 ? Y[5] : u % 3 ? R[1] : Y[5]) : R[3]), t: () => Y[4] });
       for (const [n, z, o] of [
         [4, 8, 0],
         [3, 14, 2.6],
         [2, 20, 5.2],
       ])
         for (let y = 0; y < Math.min(3, n); y++)
-          for (let x = 0; x < n; x++)
-            cupAt(3 + o + x * 5.2, 3 + o * 0.7 + y * 4.6, z, (x + y) & 1 ? '#e8503f' : '#4f8fd0', '#8a3028');
+          for (let x = 0; x < n; x++) cupAt(3 + o + x * 5.2, 3 + o * 0.7 + y * 4.6, z, [TONE.red, TONE.sky, TONE.brass][(x + y + z) % 3]);
       if (xmas()) {
         // 圣诞期间塔尖是一棵小树
         const [s, q] = at(11, 8, 26);
         for (let i = 0; i < 15; i++) {
-          const w = 1 + ((i % 5) + (i / 5) * 1.4);
-          P.g.fillStyle = i % 5 > 3 ? '#2f7a4a' : '#4fa86a';
-          P.g.fillRect(Math.round(s - w), q - 17 + i, Math.round(w * 2), 1);
+          const w = Math.round(1 + (i % 5) + (i / 5) * 1.4);
+          for (let x = -w; x < w; x++) dot1(s + x, q - 17 + i, L[i % 5 === 4 ? 1 : x < -w / 3 ? 3 : x > w / 2 ? 1 : 2]);
+          if (i % 3 === 1) dot1(s - w + 1 + ((i * 5) % (w * 2 - 1)), q - 17 + i, FAIRY[i % 5]);
         }
-        P.g.fillStyle = '#ffd84f';
-        P.g.fillRect(s - 1, q - 20, 3, 3);
+        bar(s - 1, q - 20, 3, 3, '#ffd84f');
+        bar(s, q - 21, 1, 5, '#fff4b0');
+      } else {
+        // 平时插着一块手写的牌子
+        const [s, q] = at(11, 8, 26);
+        bar(s, q - 8, 1, 8, TONE.wood[1]);
+        bar(s - 9, q - 18, 20, 11, '#fff8e0');
+        bar(s - 9, q - 18, 20, 1, R[3]);
+        bar(s - 9, q - 8, 20, 1, R[3]);
+        glyphs('100', 1, (a, b, w, h) => bar(s - 8 + a, q - 15 + b, w, h, R[2]));
+        // 円
+        bar(s + 5, q - 15, 4, 1, R[2]);
+        bar(s + 5, q - 15, 1, 5, R[2]);
+        bar(s + 8, q - 15, 1, 5, R[2]);
+        bar(s + 5, q - 13, 4, 1, R[2]);
       }
     },
     stand: [-7, 8, 0],
@@ -475,19 +544,21 @@ const SHOP_ITEMS = {
     x: 64,
     y: 148,
     draw() {
-      q3(0, 0, 12, 8, 0, 9, '#4a5674', '#8a9ab8', '#6a7898');
-      flat(1, 1, 11, 7, 9, '#2a3040');
-      for (const [x, y, c] of [
-        [3, 3, '#e8f4ff'],
-        [6, 5, '#ff8a9a'],
-        [9, 3, '#3a4a78'],
+      const { gun: G, wood: W } = TONE;
+      crate(0, 0, 0, 12, 8, 9, G, { l: (u, v) => (u % 3 === 1 && v > 1 && v < 7 ? G[1] : G[3]), t: (a, b) => (a < 1 || b < 1 ? G[4] : G[0]) });
+      for (const [x, y, r] of [
+        [3, 3, TONE.sky],
+        [6, 5, TONE.red],
+        [9, 3, TONE.blue],
+        [9, 6, TONE.white],
       ]) {
-        const [s, q] = at(x, y, 9);
-        P.g.fillStyle = c;
-        P.g.fillRect(s, q - 9, 2, 9);
-        P.g.fillStyle = '#c98a4a';
-        P.g.fillRect(s, q - 12, 1, 3);
-        P.g.fillRect(s + 1, q - 13, 2, 1);
+        const [s, q] = at(x, y, 8);
+        bar(s, q - 10, 3, 10, r[3]);
+        bar(s, q - 10, 1, 10, r[5]);
+        bar(s + 2, q - 9, 1, 9, r[1]);
+        bar(s + 1, q - 14, 1, 4, W[3]);
+        bar(s + 2, q - 15, 2, 1, W[4]);
+        dot1(s + 3, q - 14, W[2]);
       }
     },
     stand: [-8, 2, 0],
@@ -497,11 +568,16 @@ const SHOP_ITEMS = {
       ),
   },
 };
-function counter(w) {
-  q3(0, 0, w, 14, 0, 20, '#ffffff', '#5f9fe0', '#3f78b8');
-  sideL(0, 14, 0, 0, w, 3, '#3a5a88');
-  sideL(0, 14, 0, 4, w, 1, '#ff8ab0');
-  q3(-0, 0, w, 14, 20, 2, '#f4f8fc', '#dfe7f2', '#b4c2d8');
+// 柜台：白色台面，下面一整块色板，粉色细线
+function counter(w, tone = 'sky') {
+  const C = TONE[tone],
+    W = TONE.white;
+  crate(0, 0, 0, w, 14, 20, C, {
+    l: (u, v) => (v < 3 ? '#2c3a64' : v === 4 ? '#ff8ab0' : v === 3 ? '#ffffff' : v > 17 ? C[4] : u % 9 === 0 ? C[2] : C[3]),
+    r: (u, v) => (v < 3 ? '#222e52' : v === 4 ? '#d86a94' : C[2]),
+  });
+  crate(0, 0, 20, w, 14, 2, W, { t: (a, b) => (noise(a / 6, b / 3) > 0.7 ? W[3] : W[4]) });
+  inkL(0, 14, 20, w, 2, (u, v) => (v ? '#ffffff' : W[2]));
 }
 function stool() {
   return {
@@ -510,9 +586,11 @@ function stool() {
     d: 9,
     h: 14,
     draw() {
-      cyl(4.5, 4.5, 0, 1, 3.4, ['#c8d2e0', '#a8b4c8', '#8a96b0'], '#b8c4d6');
-      cyl(4.5, 4.5, 1, 11, 0.9, ['#dfe6f0', '#a8b4c8', '#7a88a4']);
-      cyl(4.5, 4.5, 11, 3, 4, ['#6fb0f0', '#3f8fd8', '#2c6cac'], '#7fbcf4');
+      const { steel: S, sky: B } = TONE;
+      keg(4.5, 4.5, 0, 1, 5, S, S[3]);
+      keg(4.5, 4.5, 1, 11, 1, S);
+      inkL(2, 7, 4, 5, 1, () => S[4]);
+      keg(4.5, 4.5, 11, 3, 6, B, (e, f) => (Math.hypot(e, f) < 0.25 ? B[5] : B[3]), (e, v) => (v === 0 ? S[4] : 0));
     },
     top: 15,
     stand: [15, 5, 2],

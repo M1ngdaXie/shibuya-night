@@ -272,7 +272,7 @@ function goodSprite(id) {
     const [k, a, b, c2] = GOODS[id];
     PACK[k](art(g), a, b, c2);
   }
-  edge(g, [40, 26, 54, 235]);
+  tintLine(g, 0.25);
   goodC.set(id, (c = g.canvas));
   return c;
 }

@@ -60,26 +60,11 @@ function itemSprite(i, part) {
     g = canvas(w + d + PAD * 2, h + ((w + d) >> 1) + PAD * 2);
   use(g, d + PAD, h + PAD);
   i.def[part](s);
-  if (ITEMS[i.id] === i.def || HIDE_ITEMS[i.id] === i.def) tintLine(g);
-  else outline(g);
+  tintLine(g);
   c = { c: g.canvas, g, ox: d + PAD, oy: h + PAD };
   itemCache.set(id, c);
   return c;
 }
-// 一圈柔和的深色描边，让挤在一起的东西分得清
-function outline(g) {
-  const { width: w, height: h } = g.canvas,
-    a = g.getImageData(0, 0, w, h),
-    b = g.createImageData(w, h);
-  b.data.set(a.data);
-  const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && a.data[(y * w + x) * 4 + 3] > 120;
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)))
-        b.data.set([74, 44, 40, 210], (y * w + x) * 4);
-  g.putImageData(b, 0, 0);
-}
-
 // ---------- 遮挡排序 ----------
 // 谁挡住谁由占地的前后关系决定，逐个挑出没有被别人压在后面的
 function sortBoxes(list) {
