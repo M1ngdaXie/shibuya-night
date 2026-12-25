@@ -52,8 +52,8 @@ function buildOff() {
       const v = d[i] * 0.3 + d[i + 1] * 0.5 + d[i + 2] * 0.2,
         m = Math.max(d[i], d[i + 1], d[i + 2]);
       // 亮的是灯，熄掉只剩轮廓；暗的是墙，压暗一点
-      if (m > 105) ((d[i] = 20 + v * 0.09), (d[i + 1] = 20 + v * 0.09), (d[i + 2] = 44 + v * 0.13));
-      else ((d[i] *= 0.62), (d[i + 1] *= 0.62), (d[i + 2] *= 0.7));
+      if (m > 105) ((d[i] = 30 + v * 0.14), (d[i + 1] = 31 + v * 0.14), (d[i + 2] = 62 + v * 0.18));
+      else ((d[i] *= 0.9), (d[i + 1] *= 0.9), (d[i + 2] *= 1));
     }
     g.putImageData(im, 0, 0);
     off[l] = g;
@@ -166,14 +166,6 @@ function drawTakeover(t) {
   for (let y = 0; y < H; y += 2) g.fillRect(0, y, W, 1);
   return true;
 }
-// 灯灭了，街面也跟着暗下来
-function drawBlackout(g) {
-  if (allLit()) return;
-  const n = Object.keys(power).filter((k) => !lit(k)).length;
-  g.fillStyle = `rgba(3,3,18,${n * 0.09})`;
-  g.fillRect(0, 0, view.w, view.h);
-}
-
 // ---------- 信号灯 ----------
 const SIGNALS = { auto: '自动', walk: '全放行人', x: '放东西向', y: '放南北向', stop: '全部红灯' };
 let forced = 'auto';

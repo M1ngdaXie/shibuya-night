@@ -144,10 +144,14 @@ function stepPeople(dt, rain) {
     else if (p.st === 'panic' && p.shock <= 0 && !p.keep) p.open = Math.max(0, p.open - dt * 5);
     else p.open = clamp(p.open + (want ? dt * 3.5 : -dt * 2.5), 0, 1);
     if (p.st === 'panic') {
+      const x = p.x,
+        y = p.y;
       stepPanic(p, dt);
+      if (Math.abs(p.x - x) + Math.abs(p.y - y) > 0.2) ((p.hx = p.x - x), (p.hy = p.y - y));
       continue;
     }
     if (p.st === 'wait') {
+      p.hx = p.hy = undefined; // 站着的人看着路口
       if (go) {
         p.wait -= dt;
         if (p.wait < 0) startCross(p);
@@ -173,6 +177,7 @@ function stepPeople(dt, rain) {
     const dx = q[0] - p.x,
       dy = q[1] - p.y,
       d = Math.hypot(dx, dy);
+    if (d > 0.5) ((p.hx = dx), (p.hy = dy));
     const v = p.v * (p.st === 'cross' && late ? 1.7 : 1) * (p.none && rain > 0.2 ? 1.6 : 1 + rain * 0.15);
     if (d <= v * dt) {
       p.x = q[0];
@@ -186,59 +191,4 @@ function stepPeople(dt, rain) {
     p.ph += v * dt * 0.32;
   }
   if (people.some((p) => p.gone)) people.splice(0, people.length, ...people.filter((p) => !p.gone));
-}
-
-function drawPerson(g, p, ox, oy) {
-  const s = Math.round(p.x - p.y) + ox,
-    q = Math.round((p.x + p.y) / 2) + oy,
-    watch = drift.on && drift.slip > 0.2 && p.st === 'wait',
-    move = p.st !== 'wait',
-    f = move && Math.floor(p.ph) & 1,
-    h = p.kid ? 5 : 7;
-  g.fillStyle = 'rgba(5,3,20,.45)';
-  g.fillRect(s - 2, q, 5, 1);
-  g.fillStyle = p.leg;
-  g.fillRect(s - 1, q - 2, 1, f ? 1 : 2);
-  g.fillRect(s + 1, q - 2, 1, move && !f ? 1 : 2);
-  g.fillStyle = p.coat;
-  g.fillRect(s - 1, q - h + 2, 3, h - 4);
-  if (p.st === 'panic') {
-    // 举着手跑，头上冒感叹号
-    g.fillStyle = p.coat;
-    g.fillRect(s - 2, q - h + (f ? 1 : 2), 1, 2);
-    g.fillRect(s + 2, q - h + (f ? 2 : 1), 1, 2);
-    if (p.bang > 0 && !p.open) {
-      g.fillStyle = '#ffd23f';
-      g.fillRect(s, q - h - 7, 1, 3);
-      g.fillRect(s, q - h - 3, 1, 1);
-    }
-  }
-  g.fillStyle = p.skin;
-  g.fillRect(s - 1, q - h, 3, 2);
-  g.fillStyle = p.hair;
-  g.fillRect(s - 1, q - h - 1, 3, 1);
-  g.fillRect(p.x + p.y > 0 ? s - 1 : s + 1, q - h, 1, 1);
-  if (p.open > 0) {
-    const o = p.open,
-      w = o < 0.4 ? 1 : o < 0.75 ? 2 : p.kid ? 3 : 4,
-      y = q - h - 3,
-      [c, d, clear] = p.um;
-    if (clear) g.globalAlpha = 0.62;
-    g.fillStyle = d;
-    g.fillRect(s - w, y + 1, w * 2 + 1, 1);
-    g.fillStyle = c;
-    g.fillRect(s - w, y, w * 2 + 1, 1);
-    if (w > 1) {
-      g.fillRect(s - w + 1, y - 1, w * 2 - 1, 1);
-      g.fillRect(s - w + 2, y - 2, w * 2 - 3, 1);
-    }
-    g.globalAlpha = 1;
-    g.fillStyle = '#fff';
-    g.fillRect(s - (w >> 1), y - 1, 1, 1);
-  }
-  if (watch && Math.random() < 0.006) {
-    g.fillStyle = '#fff';
-    g.fillRect(s - 2, q - h + 1, 5, 1);
-    g.fillRect(s, q - h - 1, 1, 5);
-  } // 围观拍照的闪光
 }

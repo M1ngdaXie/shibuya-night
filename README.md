@@ -35,6 +35,7 @@ node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
 | `js/input.js`、`js/audio.js` | 操作、声音 |
 | `js/core/` | 等距投影、像素字、配色、镜头 |
 | `js/vehicles/` | 汽车外形（`models.js`）和投影成像素图（`sprites.js`） |
+| `js/city/folk.js`、`js/city/headlights.js` | 街上小人的像素画，停电时的车灯和影子 |
 | `js/city/control.js`、`js/base/console.js` | 城市总控：分区停电、改招牌、信号灯，以及地下控制台的面板 |
 | `js/city/` | 涩谷：地面、建筑、店面、大屏幕、红绿灯、车流、行人 |
 | `js/effects/` | 漂移、粒子、雨 |

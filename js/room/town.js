@@ -189,6 +189,7 @@ function stepTown(dt) {
     // 人行道：靠自己家这边，或街对面
     const o = p.along ? (p.side ? ST2.b + p.off : ST2.a - p.off - 2) : p.side ? ST1.b + p.off : ST1.a - p.off - 2;
     [p.x, p.y] = p.along ? [o, p.u] : [p.u, o];
+    [p.hx, p.hy] = p.along ? [0, p.way] : [p.way, 0];
   }
   for (const c of town.cars) {
     c.u += c.way * c.v * dt;

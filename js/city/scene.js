@@ -295,7 +295,7 @@ function renderCity() {
   blitGlow(g);
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
-  drawBlackout(g);
+  drawGloom(g, ox, oy);
   drawWeather(g, st.rain);
   drawOver(g, ox, oy);
 }
