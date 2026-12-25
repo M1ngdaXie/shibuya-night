@@ -158,6 +158,34 @@ const control = () => {
   return { ...held, moving, darker: dark < before * 0.75, restored: Math.abs(after / before - 1) < 0.02, repaired, typed };
 };
 
+// 短片：从头放完；任何时刻都没有人站在车身里；放完后街景恢复原样
+const movie = () => {
+  exitRoom();
+  const before = [people.length, sig.phase, cam.k];
+  startFilm();
+  let hits = 0;
+  let closest = 99;
+  let frames = 0;
+  const shots = new Set();
+  while (film.on && frames++ < 2000) {
+    stepFilm(1 / 24);
+    shots.add(film.i);
+    if (!film.on) break;
+    for (const c of carsAt(film.t))
+      for (const p of film.crowd) {
+        const dx = p.x - c.x,
+          dy = p.y - c.y,
+          u = Math.abs(dx * Math.cos(c.a) + dy * Math.sin(c.a)),
+          v = Math.abs(-dx * Math.sin(c.a) + dy * Math.cos(c.a));
+        if (u < 15 && v < 7) hits++;
+        else closest = Math.min(closest, Math.hypot(Math.max(0, u - 15), Math.max(0, v - 7)));
+      }
+  }
+  render();
+  const after = [people.length, sig.phase, cam.k];
+  return { shots: shots.size, hits, closest: +closest.toFixed(2), restored: String(before) === String(after), over: !film.on };
+};
+
 const cipher = async () => {
   const text = '小花今晚吃罐头 🐱\n完毕',
     a = await sealText(text, '钥匙 one'),
@@ -242,9 +270,11 @@ const hideout = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o, u, c, k] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control].map(run));
+  const [s, h, d, r, o, u, c, k, m] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, movie].map(run));
   assert(Object.values(c).every(Boolean));
   assert(Object.values(k).every(Boolean));
+  assert(m.over && m.restored && m.shots === 7);
+  assert.strictEqual(m.hits, 0);
   assert(u.opened && u.closed && u.trains >= 2 && u.catSpots >= 3);
   assert.deepStrictEqual([u.arrived, u.backAt, u.unreachable, u.back, u.cat], ['base', 'base', [], 'home', 'home']);
   assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);

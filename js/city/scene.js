@@ -192,6 +192,15 @@ function collectActors(g, ox, oy) {
         drawCarAt(g, 'coupe', drift.c, drift.brake, drift.x, drift.y, drift.a, ox, oy);
       },
     });
+  for (const c of film.extra || [])
+    put({
+      x: c.x,
+      y: c.y,
+      d: c.x + c.y,
+      f() {
+        drawCarAt(g, 'coupe', c.c, true, c.x, c.y, c.a, ox, oy);
+      },
+    });
   for (const p of puffs)
     put({
       x: p.x,
@@ -248,6 +257,7 @@ function renderCity() {
   drawTarget(g, ox, oy);
   for (const l of lanes) for (const c of l.cars) carGlow(g, l, c, ox, oy);
   if (drift.on) drawDriftGlow(g, ox, oy);
+  for (const c of film.extra || []) neonAt(g, c.c.n, c.x, c.y, ox, oy, 1);
   g.globalCompositeOperation = 'source-over';
   drawSplash(g, view);
 

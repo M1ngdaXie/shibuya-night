@@ -57,6 +57,13 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0);
   last = now;
+  if (film.on) {
+    stepFilm(dt);
+    sound.update(st.rain, false);
+    showSound();
+    requestAnimationFrame(frame);
+    return;
+  }
   if (!game.on) driftCamera(dt);
   else if (game.map === 'city') followCam(dt);
   step(dt);
@@ -82,6 +89,8 @@ initRoom();
 initOS();
 
 initBase();
+
+initFilm();
 
 for (const c of COUPES)
   for (let i = 0; i < ANG; i += 12) for (const b of [true, false]) carSprite('coupe', c, b, (i / ANG) * Math.PI * 2);
