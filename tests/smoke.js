@@ -158,6 +158,36 @@ const control = () => {
   return { ...held, moving, darker: dark < before * 0.75, restored: Math.abs(after / before - 1) < 0.02, repaired, typed };
 };
 
+// 暴走：人群真的在路中央，车来了全部躲开，没有一个人被碰到，最后恢复平常
+const mob = () => {
+  exitRoom();
+  startRush();
+  let hits = 0;
+  let middle = 0;
+  let panicked = 0;
+  let closest = 99;
+  let n = 0;
+  while (rush.on && n++ < 60 * 60) {
+    step(1 / 60);
+    middle = Math.max(middle, people.filter((p) => Math.abs(p.x) < R && Math.abs(p.y) < R).length);
+    panicked = Math.max(panicked, people.filter((p) => p.st === 'panic').length);
+    if (n % 8 === 0) render();
+    for (const c of rush.cars)
+      for (const p of people) {
+        const dx = p.x - c.x,
+          dy = p.y - c.y;
+        if (Math.abs(dx) > 40 || Math.abs(dy) > 40) continue;
+        const u = Math.abs(dx * Math.cos(c.a) + dy * Math.sin(c.a)),
+          v = Math.abs(-dx * Math.sin(c.a) + dy * Math.cos(c.a));
+        if (u < 15 && v < 7) hits++;
+        else closest = Math.min(closest, Math.hypot(Math.max(0, u - 15), Math.max(0, v - 7)));
+      }
+  }
+  const seconds = +(n / 60).toFixed(1);
+  for (let i = 0; i < 60 * 150; i++) step(1 / 60);
+  return { middle, panicked, hits, closest: +closest.toFixed(1), seconds, over: !rush.on, crowd: people.length, stuck: people.filter((p) => p.st === 'panic').length };
+};
+
 const cipher = async () => {
   const text = '小花今晚吃罐头 🐱\n完毕',
     a = await sealText(text, '钥匙 one'),
@@ -242,9 +272,11 @@ const hideout = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o, u, c, k] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control].map(run));
+  const [s, h, d, r, o, u, c, k, m] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob].map(run));
   assert(Object.values(c).every(Boolean));
   assert(Object.values(k).every(Boolean));
+  assert(m.over && m.middle > 150 && m.panicked > 150 && m.stuck === 0 && m.crowd < 700);
+  assert.strictEqual(m.hits, 0);
   assert(u.opened && u.closed && u.trains >= 2 && u.catSpots >= 3);
   assert.deepStrictEqual([u.arrived, u.backAt, u.unreachable, u.back, u.cat], ['base', 'base', [], 'home', 'home']);
   assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);

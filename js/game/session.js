@@ -3,6 +3,7 @@
 let homeCam = null;
 
 function enterGame(map) {
+  if (rush.on) endRush();
   // 在黑场里重新布置街面
   if (!homeCam) homeCam = { x: cam.x, y: cam.y, k: cam.k };
   game.map = map;

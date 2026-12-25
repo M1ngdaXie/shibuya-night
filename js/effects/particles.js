@@ -3,7 +3,7 @@
 const puffs = [];
 
 function puff(x, y, z, o) {
-  if (puffs.length < 420)
+  if (puffs.length < (rush.on ? 900 : 420))
     puffs.push({ x, y, z, t: 0, life: 1, r: 1.5, g: 5, vx: 0, vy: 0, vz: 6, c: '#cfc6ee', a: 0.4, ...o });
 }
 

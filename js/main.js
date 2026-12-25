@@ -45,11 +45,12 @@ function driftCamera(dt) {
 function updateButtons(walking) {
   const soon = sig.phase === 'walk' || (sig.phase === 'clear' && sig.next === 'walk'),
     go = walking ? '通行中' : soon ? '马上…' : '放行',
-    dr = drift.on ? '漂移中' : drift.want ? '来了…' : '漂移';
+    dr = drift.on && !rush.on ? '漂移中' : drift.want ? '来了…' : '漂移';
   if ($('go').textContent !== go) $('go').textContent = go;
   if ($('dr').textContent !== dr) $('dr').textContent = dr;
   $('go').disabled = go !== '放行';
   $('dr').disabled = !!drift.want || drift.on || sig.phase === 'drift';
+  $('mob').disabled = rush.on || drift.on || sig.phase === 'drift';
 }
 
 let last = 0;
@@ -57,9 +58,10 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0);
   last = now;
-  if (!game.on) driftCamera(dt);
+  if (rushCam(dt));
+  else if (!game.on) driftCamera(dt);
   else if (game.map === 'city') followCam(dt);
-  step(dt);
+  step(dt * rush.rate);
   if (game.map === 'hw') camHw(dt);
   place();
   if (os.open) stepOS(dt);

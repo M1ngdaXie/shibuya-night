@@ -638,6 +638,7 @@ function setEdit(v) {
 // ---------- 进出 ----------
 let roomReady = false;
 function enterRoom() {
+  if (rush.on) endRush();
   const first = !roomReady;
   if (!roomReady) {
     buildShell();

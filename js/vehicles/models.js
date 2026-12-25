@@ -147,6 +147,7 @@ function carVoxel(p) {
     if (z > belt - 1.6) {
       // 引擎盖与后备箱
       if (sport && c.st && av < 2 && av > 0.6) return c.b;
+      if (sport && c.hood && u > 5 && av < 4.6) return c.b; // 深色引擎盖
     }
     return c.a;
   }

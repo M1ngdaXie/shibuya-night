@@ -116,6 +116,8 @@ $('go').onclick = requestWalk;
 
 $('dr').onclick = requestDrift;
 
+$('mob').onclick = startRush;
+
 // ---------- 声音开关 ----------
 const SOUND_KEY = 'tokyo-sound-2';
 const soundLive = () => sound.on && sound.ctx?.state === 'running';

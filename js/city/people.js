@@ -140,7 +140,13 @@ function stepPeople(dt, rain) {
     late = sig.phase === 'clear' || (sig.phase === 'walk' && sig.t > 9);
   for (const p of people) {
     const want = rain > p.at && !p.none ? 1 : 0;
-    p.open = clamp(p.open + (want ? dt * 3.5 : -dt * 2.5), 0, 1);
+    if (p.lost) p.open = 0;
+    else if (p.st === 'panic' && p.shock <= 0 && !p.keep) p.open = Math.max(0, p.open - dt * 5);
+    else p.open = clamp(p.open + (want ? dt * 3.5 : -dt * 2.5), 0, 1);
+    if (p.st === 'panic') {
+      stepPanic(p, dt);
+      continue;
+    }
     if (p.st === 'wait') {
       if (go) {
         p.wait -= dt;
@@ -150,8 +156,11 @@ function stepPeople(dt, rain) {
     }
     const q = p.path[0];
     if (!q) {
-      if (p.st === 'out') reset(p);
-      else if (Math.random() < 0.38) {
+      if (p.st === 'out') {
+        if (p.extra) p.gone = 1;
+        p.lost = 0;
+        reset(p);
+      } else if (Math.random() < 0.38) {
         p.st = 'out';
         const e = arm(p.c);
         p.path = [cornerOf(p.c, e), e];
@@ -176,6 +185,7 @@ function stepPeople(dt, rain) {
     }
     p.ph += v * dt * 0.32;
   }
+  if (people.some((p) => p.gone)) people.splice(0, people.length, ...people.filter((p) => !p.gone));
 }
 
 function drawPerson(g, p, ox, oy) {
@@ -192,6 +202,17 @@ function drawPerson(g, p, ox, oy) {
   g.fillRect(s + 1, q - 2, 1, move && !f ? 1 : 2);
   g.fillStyle = p.coat;
   g.fillRect(s - 1, q - h + 2, 3, h - 4);
+  if (p.st === 'panic') {
+    // 举着手跑，头上冒感叹号
+    g.fillStyle = p.coat;
+    g.fillRect(s - 2, q - h + (f ? 1 : 2), 1, 2);
+    g.fillRect(s + 2, q - h + (f ? 2 : 1), 1, 2);
+    if (p.bang > 0 && !p.open) {
+      g.fillStyle = '#ffd23f';
+      g.fillRect(s, q - h - 7, 1, 3);
+      g.fillRect(s, q - h - 3, 1, 1);
+    }
+  }
   g.fillStyle = p.skin;
   g.fillRect(s - 1, q - h, 3, 2);
   g.fillStyle = p.hair;

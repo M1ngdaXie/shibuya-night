@@ -52,7 +52,7 @@ function startDrift() {
 }
 
 function requestDrift() {
-  if (drift.on || sig.phase === 'drift') return;
+  if (drift.on || rush.on || sig.phase === 'drift') return;
   forceSignal('auto');
   drift.want = true;
   if (sig.phase === 'x' || sig.phase === 'y') setPhase('clear');
@@ -152,16 +152,20 @@ function fadeSkids(dt) {
 }
 
 function stepDrift(dt, wet) {
-  if (drift.on && !game.on) followPath(dt);
-  if (drift.on) driftEffects(dt, wet);
+  if (rush.on) stepRush(dt, wet);
+  else {
+    stepRush(dt, wet);
+    if (drift.on && !game.on) followPath(dt);
+    if (drift.on) driftEffects(dt, wet);
+  }
   stepPuffs(dt);
   if (game.map === 'city') emitSteam(dt);
   fadeSkids(dt);
 }
 
-function drawTrail(g, ox, oy) {
+function drawTrail(g, ox, oy, trail = drift.trail) {
   // 尾灯拖影
-  drift.trail.forEach((t, i, A) => {
+  trail.forEach((t, i, A) => {
     if (!i) return;
     g.globalAlpha = 0.75 * (1 - i / A.length);
     g.fillStyle = '#ff2f4a';

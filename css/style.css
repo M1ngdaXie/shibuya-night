@@ -410,6 +410,7 @@ button:active {
 .room #go,
 .room #dr,
 .room #me,
+.room #mob,
 .room #home,
 .room .z {
   display: none;
@@ -716,6 +717,16 @@ button:active {
 #ctrl #ctset {
   background: #d6377f;
   box-shadow: inset -3px -3px 0 #96245a;
+}
+
+#mob {
+  background: #c8242e;
+  box-shadow: inset -3px -3px 0 #84121c;
+}
+#mob:disabled {
+  background: #5a3a4a;
+  box-shadow: none;
+  cursor: default;
 }
 
 /* 还没出声时，提醒一下可以打开 */

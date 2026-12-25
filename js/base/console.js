@@ -156,15 +156,17 @@ function initConsole() {
     strike(rnd(0, 0.4));
     ctSay('轰隆');
   };
-  $('ctgo').onclick = () =>
+  const goOut = (then) =>
     fade(() => {
       closeConsole();
       base.out = true;
       base.withCat = cat.at === 'base';
       exitRoom();
       $('home').textContent = '回基地';
-      toast('这就是你在底下改的涩谷', 'note');
+      then();
     });
+  $('ctgo').onclick = () => goOut(() => toast('这就是你在底下改的涩谷', 'note'));
+  $('ctmob').onclick = () => goOut(startRush);
   $('ctclose').onclick = closeConsole;
   addEventListener('keydown', (e) => e.key === 'Escape' && closeConsole());
 }

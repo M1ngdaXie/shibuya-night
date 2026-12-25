@@ -163,6 +163,13 @@ function drawDriftGlow(g, ox, oy) {
   neonAt(g, d.c.n, d.x, d.y, ox, oy, 0.4 + st.wet * 0.5);
   g.drawImage(beam, (bx - by + ox - 26) | 0, ((bx + by) / 2 + oy - 14) | 0);
   drawTrail(g, ox, oy);
+  for (const c of rush.extra) {
+    neonAt(g, c.c.n, c.x, c.y, ox, oy, 1);
+    const u = c.x + Math.cos(c.a) * 28,
+      v = c.y + Math.sin(c.a) * 28;
+    g.drawImage(beam, (u - v + ox - 26) | 0, ((u + v) / 2 + oy - 14) | 0);
+    drawTrail(g, ox, oy, c.trail);
+  }
 }
 
 // 收集所有会动或会挡住人的东西，分成远侧街道和路口两组
@@ -190,6 +197,24 @@ function collectActors(g, ox, oy) {
       d: drift.x + drift.y,
       f() {
         drawCarAt(g, 'coupe', drift.c, drift.brake, drift.x, drift.y, drift.a, ox, oy);
+      },
+    });
+  for (const c of rush.extra)
+    put({
+      x: c.x,
+      y: c.y,
+      d: c.x + c.y,
+      f() {
+        drawCarAt(g, 'coupe', c.c, true, c.x, c.y, c.a, ox, oy);
+      },
+    });
+  for (const u of rush.umb)
+    put({
+      x: u.x,
+      y: u.y,
+      d: u.x + u.y,
+      f() {
+        drawUmbrella(g, u, ox, oy);
       },
     });
   for (const p of puffs)
