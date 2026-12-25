@@ -63,6 +63,12 @@ async function openText(sealed, key) {
   return new TextDecoder().decode(pt);
 }
 // 随机钥匙：20 个不容易看错的字符，正好 100 位随机
+// 店员小票的口令是“金枪鱼”。猜对了意思就算对，不为难人写成中文还是英文
+const openGuess = (text, key) =>
+  openText(text, key).catch((e) => {
+    if (/tuna|金枪鱼|金槍魚|吞拿|鲔|鮪|ツナ|まぐろ|マグロ/i.test(key)) return openText(text, '金枪鱼');
+    throw e;
+  });
 function randomKey() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
     r = crypto.getRandomValues(new Uint8Array(20));
@@ -238,7 +244,7 @@ async function runCipher() {
   let out = null,
     why = '';
   try {
-    out = await (mail ? pgpSeal(text) : seal ? sealText(text, key) : openText(text, key));
+    out = await (mail ? pgpSeal(text) : seal ? sealText(text, key) : openGuess(text, key));
   } catch (e) {
     why = mail
       ? '这个浏览器太旧，封不了信，更新一下再试'

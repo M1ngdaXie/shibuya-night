@@ -410,7 +410,9 @@ async function showReceipt(list) {
     eat = list.some(edible);
   openCard({
     title: '小票',
-    pre: head.join('\n') + (code ? `\n\n背面有一行手写的字：\n${code}\n口令是小花最爱的罐头口味` : ''),
+    pre:
+      head.join('\n') +
+      (code ? `\n\n背面有一行手写的字：\n${code}\n口令是小花最爱的罐头口味（三个汉字，货架上写着）` : ''),
     line: cup ? '“热水在窗边。泡面三分钟，慢慢坐。”' : '“慢走。外面路滑。”',
     buttons: [
       ...(code
