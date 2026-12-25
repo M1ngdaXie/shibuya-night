@@ -75,6 +75,8 @@ node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
 | 终端命令 | `js/os/terminal.js` 的 `CMD`，说明留空就是隐藏命令 |
 | 你自己的造型、店员和乘客 | `js/room/human.js` 的 `OUTFITS`（发型 `HAIR_ART`、上衣 `paintTop`） |
 | 楼房的样子、屋顶 | `js/city/buildings.js` 的 `windows`、`roof`，墙的颜色在 `js/core/palette.js` 的 `PAL` |
+| 地下的屏幕：大小、位置、播什么 | `js/base/screens.js` 的 `SCREENS`、`CHANNELS` |
+| 地下带鱼屏和笔记本上的画面 | `js/base/items.js` 的 `paintWide`、`paintBook` |
 | 店面和招牌 | `js/city/shops.js` 的 `SHOPS`、`shopFront` |
 | 街上行人的穿搭 | `js/city/folk.js` 的 `WEAR`、`HAIRS`、`CUTS` |
 | 跑车的车型和配色 | `js/vehicles/models.js` 的 `COUPES`、`SHAPES` |

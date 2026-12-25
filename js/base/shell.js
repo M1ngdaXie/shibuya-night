@@ -33,14 +33,47 @@ function paintRock() {
     g.fillStyle = n > 0.6 ? '#231c33' : n > 0.4 ? '#1c1729' : '#110e1a';
     g.fillRect(x | 0, y | 0, 3 + ((hash(i, 73) * 9) | 0), 1 + ((hash(i, 74) * 3) | 0));
   }
-  for (let i = 0; i < 90; i++) {
+  // 石头：左上亮、右下暗，有裂纹
+  for (let i = 0; i < 110; i++) {
     const x = (hash(i, 81) * w) | 0,
       y = (hash(i, 82) * h) | 0,
-      r = 3 + hash(i, 83) * 7;
-    for (let q = -r; q < r; q++) {
-      const k = Math.sqrt(r * r - q * q);
-      g.fillStyle = q < -r * 0.3 ? '#3a3050' : '#292139';
-      g.fillRect((x - k * 1.5) | 0, (y + q) | 0, (k * 3) | 0, 1);
+      r = 4 + hash(i, 83) * 9;
+    for (let q = -r - 1; q < r; q++)
+      for (let u = -r * 1.6; u < r * 1.6; u++) {
+        const d = Math.hypot(u / 1.5, q) / r + (noise(u / 9 + i * 9, q / 6) - 0.5) * 0.45;
+        if (d > 1) continue;
+        const k = -u * 0.5 / r - q / r + (noise(u / 7 + i, q / 4 + i) - 0.5) * 1.1;
+        g.fillStyle = d > 0.85 && k < 0.2 ? '#0e0b18' : Math.abs(noise(u / 5 + i * 3, q / 5) - 0.5) < 0.035 ? '#17121f' : k > 0.75 ? '#463c5c' : k > 0.15 ? '#342b47' : k > -0.6 ? '#2a223c' : '#1e182c';
+        g.fillRect((x + u) | 0, (y + q) | 0, 1, 1);
+      }
+  }
+  // 埋在土里的东西：菊石、骨头、绳文陶器、恐龙头骨、一罐很多年前的猫粮
+  const BURIED = [
+    ['...llll....', '..lmmmml...', '.lmdddmml..', 'lmdmmmdmml.', 'lmdmddmdml.', 'lmdmdmmdml.', 'lmmdddddml.', '.lmmmmmmlll', '..llllllll.'],
+    ['ll.......ll', 'lml.....lml', '.lmlllllml.', '.lmmmmmmml.', 'lml.....lml', 'll.......ll'],
+    ['.lmlmlml.', 'lmlmlmlml', '.mmmmmmm.', '..mdmdm..', '.lmmmmmm.', '.lmdmdmm.', '.lmmmmmd.', '..lmmmd..', '...mmd...'],
+    ['.....lllllll....', '...llmmmmmmml...', '..lmmmmddmmmml..', '.lmmmmmddmmmmml.', 'lmmdmmmmmmmmmml.', 'lmmmmmmmmmmmmm..', '.ldldldldmmmm...', '..........mmml..', '.lmlmlmlmmmml...', '..lllllllll.....'],
+    ['.lllll.', 'lmmmmml', 'rrrrrrr', 'rlrlrrr', 'rrrrrrr', 'lmmmmml', '.ddddd.'],
+  ];
+  for (const [k, x, y] of [
+    [0, 96, 470],
+    [1, 250, 610],
+    [2, 700, 560],
+    [3, 150, 250],
+    [4, 610, 640],
+    [0, 800, 330],
+    [1, 742, 180],
+    [3, 420, 676],
+    [2, 60, 360],
+  ])
+    g.drawImage(sprite(BURIED[k], { l: '#b8a890', m: '#8a7a74', d: '#4e4258', r: '#9a4a54' }, k & 1), x, y);
+  // 从上面扎下来的树根
+  for (let i = 0; i < 16; i++) {
+    let x = hash(i, 85) * w;
+    for (let y = 0; y < 30 + hash(i, 86) * 90; y++) {
+      x += (hash(i, y) - 0.5) * 1.6;
+      g.fillStyle = y % 3 ? '#4e3a44' : '#6e5458';
+      g.fillRect(x | 0, y, y < 26 ? 2 : 1, 1);
     }
   }
   // 斜着穿过岩层的水管和发光的光缆
@@ -62,13 +95,13 @@ function paintRock() {
 function paintHide() {
   const { w, d, h } = BASE;
   // 水泥板
-  onL(0, 0, d, h, '#7f88a4');
-  onR(0, 0, w, h, '#98a2bc');
+  onL(0, 0, d, h, '#6c7492');
+  onR(0, 0, w, h, '#858fac');
   for (let i = 0; i < 620; i++) {
     const v = (hash(i, 1) * h) | 0,
       k = hash(i, 4);
-    onL((hash(i, 2) * (d - 5)) | 0, v, 2 + ((k * 4) | 0), 1, k > 0.5 ? '#757e9a' : '#8a93ae');
-    onR((hash(i, 3) * (w - 5)) | 0, v, 2 + ((k * 4) | 0), 1, k > 0.5 ? '#8c96b1' : '#a4adc6');
+    onL((hash(i, 2) * (d - 5)) | 0, v, 2 + ((k * 4) | 0), 1, k > 0.5 ? '#626a88' : '#7a82a0');
+    onR((hash(i, 3) * (w - 5)) | 0, v, 2 + ((k * 4) | 0), 1, k > 0.5 ? '#7a84a2' : '#929cb8');
   }
   for (let v = 42; v < h; v += 33) {
     onL(0, v, d, 1, '#626b88');
@@ -92,7 +125,19 @@ function paintHide() {
           c = k > 0.94 ? '#4a5464' : light ? (k > 0.5 ? '#d3dcd6' : '#c6d0cb') : k > 0.5 ? '#b2bebc' : '#a5b2b1';
         const a = Math.max(0, u - off),
           b = Math.min(len, u - off + 6);
-        if (b > a) put(a, r * 5 + 1, b - a, 4, r === 6 ? (k > 0.94 ? '#4a5464' : light ? '#3fa08c' : '#33867a') : c);
+        if (b > a) {
+          const lost = k > 0.94,
+            t = r === 6 ? (lost ? '#4a5464' : light ? '#3fa08c' : '#33867a') : c;
+          put(a, r * 5 + 1, b - a, 4, t);
+          if (lost) {
+            // 掉了的地方露出砖
+            put(a, r * 5 + 1, b - a, 2, '#6a4048');
+            put(a + 1, r * 5 + 3, Math.max(1, b - a - 2), 2, '#54303e');
+          } else {
+            put(a, r * 5 + 4, b - a, 1, r === 6 ? '#7fd8c0' : light ? '#eef4ec' : '#c8d2ce');
+            put(b - 1, r * 5 + 1, 1, 3, r === 6 ? '#256a62' : light ? '#aab6b4' : '#8c9a9c');
+          }
+        }
         if (k > 0.8 && k < 0.86 && b > a + 3) put(a + 1, r * 5 + 2, 2, 1, light ? '#a8b4b0' : '#8c9a9a');
       }
     // 墙根返潮的水渍
@@ -125,8 +170,39 @@ function paintHide() {
       put(u, v + r - 1, 4, 1, e);
     }
   };
-  pipe(onL, d, 101, 6, '#5a7f8a', '#8fb8c0', '#3a5a66');
-  pipe(onR, w, 105, 5, '#6a93a0', '#a8d0d8', '#46707c');
+  // 左墙顶上一根方形的大通风管：接缝、铆钉、出风口
+  onL(0, 95, d, 2, 'rgba(20,14,40,.35)');
+  onL(0, 97, d, 12, '#4a5270');
+  onL(0, 107, d, 2, '#8a94b4');
+  onL(0, 97, d, 2, '#30364e');
+  for (let y = 6; y < d; y += 24) {
+    onL(y, 96, 3, 14, '#5e6888');
+    onL(y, 96, 1, 14, '#2a3048');
+    for (const v of [99, 103, 107]) onL(y + 1, v, 1, 1, '#a8b0cc');
+  }
+  for (const y of [38, 86]) {
+    onL(y, 99, 14, 7, '#1c1f30');
+    for (let v = 100; v < 106; v += 2) onL(y + 1, v, 12, 1, '#6a7494');
+  }
+  // 右墙：水管、红色阀门，和一捆捆彩色的线
+  pipe(onR, w, 106, 4, '#5a7f8e', '#a0ccd4', '#38586a');
+  for (const [v, c] of [
+    [104, '#c04a90'],
+    [103, '#2f9ab0'],
+    [102, '#c89038'],
+  ])
+    for (let x = 0; x < w; x++) onR(x, v + (noise(x / 9, v) > 0.6 ? 1 : 0), 1, 1, c);
+  for (const [x, v] of [[30, 103], [150, 103]])
+    ['.rrrr.', 'r.rr.r', 'rrddrr', 'rrddrr', 'r.rr.r', '.rrrr.'].forEach((r, j) =>
+      [...r].forEach((c, i) => c !== '.' && onR(x + i, v + 6 - j, 1, 1, c === 'd' ? '#ffd0c0' : '#d8404a')),
+    );
+  // 左墙的电闸箱
+  onL(110, 52, 12, 17, '#2a2e44');
+  onL(111, 53, 10, 15, '#5a6484');
+  onL(111, 66, 10, 2, '#8a94b4');
+  for (const [y, v, c] of [[112, 61, '#4dffb8'], [115, 61, '#4dffb8'], [118, 61, '#ff5a5a']]) (onL(y, v, 2, 2, c), onL(y, v - 5, 2, 4, '#23263a'), onL(y, v - 3, 2, 1, '#d8dcec'));
+  onL(115, 52, 1, 1, '#ffd23f');
+
   // 喷漆标语，带往下流的漆
   const spray = (s, y, v, k, c, dark) => {
     wallText(wallL, 'r', d - y + 1, v - 1, s, k, dark);
@@ -182,13 +258,16 @@ function paintHide() {
   onR(26, 43, 2, 11, '#184a36');
   onR(26, 38, 1, 5, '#184a36');
 
-  // 屏幕墙的铁架和背后的线
-  for (const x of [40, 60, 121, 141]) onR(x, 41, 2, 62, '#3a4056');
-  for (const v of [64, 85, 102]) onR(37, v, 106, 2, '#3a4056');
-  P.g.fillStyle = '#20202e';
-  for (let n = 0; n < 9; n++)
-    for (let i = 0; i < 46; i++)
-      onR(42 + n * 11 + Math.round(Math.sin(i * 0.12 + n * 2) * 3), 28 + i, 1, 1, n % 3 ? '#262636' : '#3f2a4a');
+  // 屏幕墙的背板：一整面黑色吸音板，拼缝和铝边
+  onR(35, 43, 110, 61, '#1a1828');
+  for (let x = 36; x < 144; x += 9) for (let v = 44; v < 103; v += 10) (onR(x, v, 8, 9, '#232134'), onR(x, v + 8, 8, 1, '#302d44'), onR(x + 7, v, 1, 8, '#1c1a2a'));
+  onR(35, 43, 110, 1, '#54526e');
+  onR(35, 103, 110, 1, '#6a688a');
+  onR(35, 43, 1, 61, '#54526e');
+  onR(144, 43, 1, 61, '#32304a');
+  // 从背板底下垂到桌上的线
+  for (let n = 0; n < 12; n++)
+    for (let i = 0; i < 20; i++) onR(42 + n * 9 + Math.round(Math.sin(i * 0.2 + n * 2) * 2), 24 + i, 1, 1, ['#1c1a2c', '#1c1a2c', '#4a2a50', '#1f4a5a'][n % 4]);
 
   // 墙顶厚度
   flat(-7, -7, w, 0, h, '#3a3f56');
@@ -201,7 +280,7 @@ function paintHide() {
 
 function paintHideFloor() {
   const { w, d } = BASE;
-  flat(0, 0, w, d, 0, '#868da6');
+  flat(0, 0, w, d, 0, '#6e7492');
   // 水泥地：斑驳和裂纹
   for (let i = 0; i < 1500; i++) {
     const x = hash(i, 101) * (w - 6),
@@ -213,39 +292,63 @@ function paintHideFloor() {
       (x | 0) + 2 + ((hash(i, 103) * 5) | 0),
       (y | 0) + 2,
       0,
-      n > 0.55 ? '#8f96ae' : n > 0.4 ? '#7e859e' : '#767d96',
+      n > 0.6 ? '#7c829e' : n > 0.4 ? '#686e8c' : '#5e6480',
     );
   }
-  for (let y = 0; y < d; y += 40) flat(0, y, w, y + 1, 0, '#666d88');
-  for (let x = 0; x < w; x += 46) flat(x, 0, x + 1, d, 0, '#666d88');
-  // 控制台前的防滑钢格板
-  flat(38, 26, 150, 48, 0, '#5a6078');
-  for (let x = 38; x < 150; x += 3) flat(x, 26, x + 1, 48, 0, '#3f4458');
-  for (let y = 26; y < 48; y += 5) flat(38, y, 150, y + 1, 0, '#737a94');
-  flat(38, 47, 150, 48, 0, '#8a92ac');
+  for (let y = 0; y < d; y += 26) (flat(0, y, w, y + 1, 0, '#4c5170'), flat(0, y + 1, w, y + 2, 0, '#8288a4'));
+  for (let x = 0; x < w; x += 30) (flat(x, 0, x + 1, d, 0, '#4c5170'), flat(x + 1, 0, x + 2, d, 0, '#8288a4'));
+  // 老站台留下的盲道
+  for (let y = 0; y < d; y += 5) {
+    if (hash(y, 131) > 0.86) continue;
+    const worn = hash(y, 132) > 0.6;
+    flat(32, y, 37, y + 5, 0, '#5a4a40');
+    flat(32, y, 36, y + 4, 0, worn ? '#a88a48' : '#d8a840');
+    for (const [a, b] of [[1, 1], [3, 1], [1, 3], [3, 3]]) flat(32 + a, y + b, 33 + a, y + b + 1, 0, worn ? '#c8a860' : '#ffdc80');
+  }
+  // 地上的光纤槽
+  for (let i = 1; i < FIBER.length; i++) {
+    const [a, b] = FIBER[i - 1],
+      [c, e] = FIBER[i],
+      n = Math.hypot(c - a, e - b);
+    for (let q = 0; q <= n; q++) {
+      const x = Math.round(a + ((c - a) * q) / n),
+        y = Math.round(b + ((e - b) * q) / n);
+      flat(x - 1, y - 1, x + 2, y + 2, 0, '#1c1a2c');
+    }
+  }
+  // 控制台前的钢格板：底下透出蓝光
+  flat(38, 25, 150, 48, 0, '#1f4a72');
+  flat(60, 30, 128, 44, 0, '#2f7aa0');
+  flat(78, 33, 112, 41, 0, '#5ab8d0');
+  for (let x = 38; x < 150; x += 3) flat(x, 25, x + 2, 48, 0, '#2c2e46');
+  for (let y = 25; y < 48; y += 5) flat(38, y, 150, y + 1, 0, '#6a7092');
+  flat(38, 47, 150, 48, 0, '#a0a8c8');
+  flat(149, 25, 150, 48, 0, '#a0a8c8');
   // 货梯口的黄黑警示线
   for (let y = GATE.y - 5; y < GATE.y + GATE.w + 5; y++)
     for (let x = 0; x < 26; x++) {
       const edge = x > 20 || y < GATE.y - 1 || y > GATE.y + GATE.w;
       if (edge) flat(x, y, x + 1, y + 1, 0, mod(x + y, 8) < 4 ? '#f0c030' : '#2a2a34');
     }
-  // 电路板花纹的地毯
-  const R0 = { x: 46, y: 70, w: 58, d: 50 };
-  flat(R0.x, R0.y, R0.x + R0.w, R0.y + R0.d, 0, '#8a3f78');
-  flat(R0.x + 2, R0.y + 2, R0.x + R0.w - 2, R0.y + R0.d - 2, 0, '#5a2f6e');
-  for (let i = 0; i < 15; i++) {
-    const y = R0.y + 5 + i * 3,
-      a = R0.x + 5 + ((hash(i, 111) * 16) | 0),
-      b = R0.x + R0.w - 6 - ((hash(i, 112) * 16) | 0),
-      m = (a + b) >> 1,
-      c = i % 3 ? '#c05aa0' : '#5fd8d0';
-    if (i % 2) continue;
-    flat(a, y, m, y + 1, 0, c);
-    flat(m, Math.min(y, y + 2), m + 1, y + 3, 0, c);
-    flat(m, y + 2, b, y + 3, 0, c);
-    flat(a - 1, y - 1, a + 2, y + 2, 0, c);
-    flat(b - 1, y + 1, b + 2, y + 4, 0, c);
-  }
+  // 地毯：深色底，角上一只霓虹猫头，四周走线
+  const R0 = { x: 46, y: 70, w: 58, d: 50 },
+    face0 = ['x..........x', 'xx........xx', 'xxx......xxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xx.xxxxxx.xx', 'xx.xxxxxx.xx', 'xxxxxxxxxxxx', 'xxxxx..xxxxx', '.xxxxxxxxxx.', '..xxxxxxxx..'];
+  flat(R0.x + 1, R0.y + 2, R0.x + R0.w + 2, R0.y + R0.d + 2, 0, 'rgba(12,8,30,.4)');
+  inkT(R0.x, R0.y, R0.x + R0.w, R0.y + R0.d, 0, (a, b) => {
+    a |= 0;
+    b |= 0;
+    const e = Math.min(a, b, R0.w - 1 - a, R0.d - 1 - b);
+    if (e < 1) return '#ffa2ca';
+    if (e < 3) return '#6a2a62';
+    if (e === 4) return (a + b) % 9 < 6 ? '#48b6ac' : '#2a1c48';
+    // 角上织着一只猫头
+    const c = face0[b - 36]?.[a - 9];
+    if (c === 'x') return b < 39 ? '#ffa2ca' : '#f070a8';
+    if (c === '.' && b > 40 && a > 10 && a < 19) return '#8ff4e8';
+    return e > 6 && (a % 12 === 3 || b % 11 === 5) && hash((a / 12) | 0, (b / 11) | 0) > 0.45 ? '#4a2a72' : noise(a / 2, b / 2) > 0.7 ? '#2e2050' : '#261a44';
+  });
+  // 毯子两头的流苏
+  for (let y = 1; y < R0.d; y += 2) flat(R0.x + R0.w, R0.y + y, R0.x + R0.w + 2, R0.y + y + 1, 0, '#c86a9c');
   // 排水口和周围的积水印
   const { x, y } = DRAIN;
   for (let r = 0; r < 30; r++) {
@@ -264,8 +367,9 @@ function paintHideFloor() {
   for (let i = -6; i < 7; i += 3) flat(x + i, y - 7, x + i + 1, y + 7, 0, '#6a7290');
   // 地板厚度，切面里露出线缆
   const slab = { x0: 0, x1: w, y0: 0, y1: d };
-  face(slab, 'l', 0, -13, w, 13, '#4a5068');
-  face(slab, 'r', 0, -13, d, 13, '#383d54');
+  face(slab, 'l', 0, -13, w, 13, '#3e4360');
+  face(slab, 'r', 0, -13, d, 13, '#2c304a');
+  for (let i = 0; i < 90; i++) face(slab, i & 1 ? 'l' : 'r', (hash(i, 141) * (d - 4)) | 0, -12 + ((hash(i, 142) * 9) | 0), 3, 1, i & 1 ? '#565c7c' : '#3c4160');
   face(slab, 'l', 0, -2, w, 2, '#9aa2ba');
   face(slab, 'r', 0, -2, d, 2, '#767e98');
   for (const [v, c, e] of [
@@ -337,12 +441,13 @@ function paintHideLitter() {
     ],
     '#1f2030',
   );
-  const can = (x, y, c, e, k) => cyl(x, y, 0, 6, 1.7, [c, e, k], '#dfe6ea');
-  can(106, 74, '#8dff9a', '#3fc060', '#2a8a48');
-  can(110, 78, '#8dff9a', '#3fc060', '#2a8a48');
-  can(38, 112, '#ff8a9a', '#d9405a', '#a02c44');
+  const can = (x, y, r) => keg(x, y, 0, 6, 2, r, TONE.steel[4], (e, v) => (v === 3 ? TONE.cream[5] : 0));
+  can(110, 72, TONE.leaf);
+  can(114, 76, TONE.leaf);
+  can(41, 112, TONE.red);
   // 泡面桶、纸团、散落的打印纸
-  cyl(100, 122, 0, 6, 3, ['#fff6e4', '#ff6a4a', '#c84a34'], '#ffe0a0');
+  keg(108, 126, 0, 6, 4, TONE.cream, TONE.orange[4], (e, v) => (v > 1 && v < 4 ? TONE.red[e > 0.2 ? 2 : 3] : 0));
+  for (const x of [105, 107]) flat(x, 120, x + 1, 129, 7, TONE.wood[3]);
   for (const [x, y] of [
     [120, 72],
     [127, 78],
@@ -475,6 +580,9 @@ function drawHideLift(g, ox, oy) {
   const { y, w, h, deep } = GATE,
     p = (a, b, z) => [a - b + ox, (a + b) / 2 - z + oy];
   use(g, ox, oy);
+  onL(y - 7, 0, w + 14, h + 9, '#2a2e44');
+  onL(y - 7, h + 7, w + 14, 2, '#7a84a6');
+  for (let v = 6; v < h + 4; v += 12) (onL(y - 6, v, 1, 2, '#a8b0cc'), onL(y + w + 5, v, 1, 2, '#a8b0cc'));
   onL(y - 4, 0, w + 8, h + 5, '#3a4056');
   for (let v = 0; v < h + 5; v++) {
     onL(y - 4, v, 3, 1, v % 8 < 4 ? '#f0c030' : '#2a2a34');
@@ -497,6 +605,7 @@ function drawHideLift(g, ox, oy) {
   face(back, 'r', 7, 56, 12, 3, '#fff2c4');
   g.restore();
   // 楼层灯
-  onL(y + 3, h + 7, 20, 14, '#1c1420');
-  wallText(wallL, 'r', BASE.d - y - 20, h + 9, 'B7', 2, '#ffae5a');
+  onL(y + 2, h + 10, 22, 16, '#54526e');
+  onL(y + 3, h + 11, 20, 14, '#0e0a14');
+  wallText(wallL, 'r', BASE.d - y - 20, h + 13, 'B7', 2, '#ffae5a');
 }

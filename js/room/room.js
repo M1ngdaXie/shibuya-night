@@ -60,7 +60,7 @@ function itemSprite(i, part) {
     g = canvas(w + d + PAD * 2, h + ((w + d) >> 1) + PAD * 2);
   use(g, d + PAD, h + PAD);
   i.def[part](s);
-  if (ITEMS[i.id] === i.def) tintLine(g);
+  if (ITEMS[i.id] === i.def || HIDE_ITEMS[i.id] === i.def) tintLine(g);
   else outline(g);
   c = { c: g.canvas, g, ox: d + PAD, oy: h + PAD };
   itemCache.set(id, c);

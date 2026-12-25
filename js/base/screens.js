@@ -1,16 +1,16 @@
 // 屏幕墙：画面是活的。涩谷路口和楼上小屋是真的在拍，其余的是数据
 const SCREENS = [
-  { id: 'main', x: 62, z: 47, w: 58, h: 37, ch: 0 },
-  { x: 37, z: 66, w: 22, h: 17, ch: 1 },
-  { x: 37, z: 46, w: 22, h: 17, ch: 4 },
-  { x: 123, z: 66, w: 20, h: 18, ch: 2 },
-  { x: 123, z: 46, w: 20, h: 17, ch: 5 },
-  { x: 49, z: 87, w: 22, h: 15, ch: 3 },
-  { x: 74, z: 87, w: 32, h: 15, ch: 6 },
-  { x: 109, z: 87, w: 22, h: 15, ch: 7 },
+  { id: 'main', x: 60, z: 47, w: 62, h: 38, ch: 0 },
+  { x: 38, z: 67, w: 19, h: 18, ch: 1 },
+  { x: 38, z: 47, w: 19, h: 17, ch: 4 },
+  { x: 125, z: 67, w: 17, h: 18, ch: 2 },
+  { x: 125, z: 47, w: 17, h: 17, ch: 8 },
+  { x: 38, z: 88, w: 30, h: 14, ch: 3 },
+  { x: 71, z: 88, w: 40, h: 14, ch: 9 },
+  { x: 114, z: 88, w: 28, h: 14, ch: 7 },
 ];
 for (const s of SCREENS) s.g = canvas(s.w, s.h);
-const camC = { city: canvas(58, 37), home: canvas(58, 37) };
+const camC = { city: canvas(62, 38), home: canvas(62, 38) };
 for (const g of Object.values(camC)) g.imageSmoothingEnabled = true;
 
 // 借主画布拍一张：把取景框挪过去画一帧，缩小存下来
@@ -37,7 +37,7 @@ function updateFeeds() {
   shotN++;
   if (ctl.open && shotN % 2 === 0) shootConsole();
   const showing = (k) => SCREENS.some((s) => s.ch === k);
-  if (shotN & 1 && showing(0)) shoot(camC.city, CX, CY, 174, 111, renderCity);
+  if (shotN & 1 && showing(0)) shoot(camC.city, CX, CY, 186, 114, renderCity);
   else if (shotN % 4 === 0 && showing(1)) upstairs(() => shoot(camC.home, 13, 40, 232, 148, renderRoom));
 }
 
@@ -218,6 +218,54 @@ const CHANNELS = [
       g.drawImage(im, Math.round(x), Math.round(y));
     },
   },
+  {
+    // 雷达：一圈圈扫，扫到的亮一下
+    n: '雷达。那个会动的点，好像是小花',
+    f(g, w, h, t) {
+      const f = put(g),
+        x = w / 2,
+        y = h / 2,
+        r = Math.min(w, h) / 2 - 1,
+        a = (t * 1.6) % 6.283;
+      f('#04140f', 0, 0, w, h);
+      for (let i = 0; i < 44; i++) for (const k of [r, r * 0.55]) f('#1a5a42', x + Math.cos(i / 7) * k, y + Math.sin(i / 7) * k, 1, 1);
+      f('#123c2e', x, 0, 1, h);
+      f('#123c2e', 0, y, w, 1);
+      for (let k = 0; k < 5; k++) for (let i = 0; i < r; i++) f(['#c8ffe0', '#5fe0a0', '#2f9a6a', '#1c6a4a', '#144a36'][k], x + Math.cos(a - k * 0.13) * i, y + Math.sin(a - k * 0.13) * i, 1, 1);
+      for (let i = 0; i < 4; i++) {
+        const b = hash(i, 51) * 6.28 + (i ? 0 : t * 0.2),
+          d = mod(a - b, 6.283);
+        if (d < 3) f(i ? '#8dffb8' : '#ffb060', x + Math.cos(b) * r * (0.35 + hash(i, 52) * 0.5), y + Math.sin(b) * r * (0.35 + hash(i, 52) * 0.5), 2, 2);
+      }
+    },
+  },
+  {
+    // 机器状态：转动的地球、柱状图、曲线
+    n: '全站状态：一切正常，小花体重偏高',
+    f(g, w, h, t) {
+      const f = put(g),
+        r = Math.min(h / 2 - 1, w / 4),
+        x = r + 2,
+        y = h / 2;
+      f('#0a0c1e', 0, 0, w, h);
+      for (let a = 0; a < 6; a++)
+        for (let i = -8; i <= 8; i++) {
+          const la = (i / 8) * 1.5,
+            lo = (a / 6) * 3.14 + t * 0.5,
+            z = Math.cos(la) * Math.sin(lo);
+          f(z > 0 ? '#5fc8ff' : '#234a7a', x + Math.cos(la) * Math.cos(lo) * r, y + Math.sin(la) * r, 1, 1);
+        }
+      const m = x + r + 3,
+        n = w - m - 1;
+      if (n < 5) return;
+      for (let i = 0; i < n; i += 2) {
+        const v = noise(i * 0.5 + 3, t * 1.4) * (h * 0.45);
+        f(v > h * 0.3 ? '#ff7ab8' : '#7a6ae8', m + i, h - 1 - v, 1, v);
+      }
+      for (let i = 0; i < n; i++) f('#ffd27a', m + i, h * 0.28 + (noise(i * 0.35 + t * 2.4, 9) - 0.5) * h * 0.36, 1, 1);
+      if (t % 1 < 0.5) f('#5fe08a', w - 3, 1, 2, 1);
+    },
+  },
 ];
 const put = (g) => (c, x, y, w, h) => {
   g.fillStyle = c;
@@ -230,6 +278,41 @@ function cctv(g, src, w, h, t) {
   f('rgba(180,230,255,.10)', 0, 0, w, h);
   f('rgba(255,255,255,.10)', 0, mod(t * 11, h), w, 2);
   if (t % 1 < 0.6) f('#ff3b4e', w - 3, 1, 2, 2);
+  if (w < 40) return;
+  // 大屏上多一层取景框：四角、编号、追着人和车跑的方框、底下的时间条
+  const L = '#8ff0ff';
+  for (const [x, y, a, b] of [
+    [1, 1, 1, 1],
+    [w - 2, 1, -1, 1],
+    [1, h - 5, 1, -1],
+    [w - 2, h - 5, -1, -1],
+  ]) {
+    for (let i = 0; i < 5; i++) f(L, x + i * a, y, 1, 1);
+    for (let i = 0; i < 4; i++) f(L, x, y + i * b, 1, 1);
+  }
+  glyphs('CAM 07', 1, (x, y, a, b) => f('#ffffff', 4 + x, 3 + y, a, b));
+  for (let i = 0; i < 3; i++) {
+    const k = Math.floor(t * 0.4 + i * 0.33),
+      p = mod(t * 0.4 + i * 0.33, 1),
+      x = Math.round(12 + hash(k, i + 61) * (w - 30) + p * 6),
+      y = Math.round(11 + hash(i + 62, k) * (h - 26)),
+      c = i ? '#ffe27a' : '#ff7ab8',
+      s = p < 0.12 ? 11 : 7;
+    for (const [a, b, m, n] of [
+      [0, 0, 2, 1],
+      [0, 0, 1, 2],
+      [s - 2, 0, 2, 1],
+      [s - 1, 0, 1, 2],
+      [0, s - 1, 2, 1],
+      [0, s - 2, 1, 2],
+      [s - 2, s - 1, 2, 1],
+      [s - 1, s - 2, 1, 2],
+    ])
+      f(c, x + a, y + b, m, n);
+  }
+  f('rgba(10,8,30,.6)', 0, h - 3, w, 3);
+  f('#3a4a7a', 2, h - 2, w - 4, 1);
+  f(L, 2, h - 2, ((t * 2) % 60 / 60) * (w - 4), 1);
 }
 let scrT = 0;
 function stepScreens(dt) {

@@ -215,7 +215,7 @@ function basePath(g, ox, oy) {
   for (const q of [p(-7, d, h), p(-7, -7, h), p(w, -7, h), p(w, -7, -1), p(w, d, -14), p(-7, d, -8)]) g.lineTo(...q);
   g.closePath();
 }
-const SCREEN_HUE = ['#6a8aff', '#ffb070', '#a07aff', '#4dff9a', '#5a9aff', '#ff5fb0', '#5fc8ff', '#a08aff'];
+const SCREEN_HUE = ['#6a8aff', '#ffb070', '#a07aff', '#4dff9a', '#5a9aff', '#ff5fb0', '#5fc8ff', '#a08aff', '#4dffa8', '#7a9aff'];
 function lightBase(g, ox, oy) {
   const L = lightC,
     t = base.t,
@@ -229,7 +229,7 @@ function lightBase(g, ox, oy) {
   L.save();
   basePath(L, ox, oy);
   L.clip();
-  L.fillStyle = '#6c6a9c';
+  L.fillStyle = '#5e5c92';
   L.fillRect(0, 0, w, h);
   L.globalCompositeOperation = 'lighter';
   // 屏幕墙
@@ -238,6 +238,11 @@ function lightBase(g, ox, oy) {
   light(L, ...P3(48, 12, 60), 46, SCREEN_HUE[SCREENS[1].ch], 0.4 * dip);
   light(L, ...P3(134, 12, 60), 46, SCREEN_HUE[SCREENS[3].ch], 0.4 * dip);
   light(L, ...P3(90, 40, 4), 70, '#7fb0ff', 0.34 * flick * dip);
+  // 桌下的灯带、带鱼屏、笔记本、应急灯
+  for (const x of [56, 92, 128]) light(L, ...P3(x, 30, 6), 44, ['#5fd0ff', '#8a8aff', '#e08aff'][Math.floor(x / 40) - 1], 0.42 * dip);
+  light(L, ...P3(94, 22, 32), 40, '#a8a0ff', 0.4 * dip);
+  light(L, ...P3(72, 94, 16), 30, '#b8d0ff', 0.5);
+  light(L, ...P3(8, GATE.y - 8, 82), 70, '#ff3a48', 0.15 + alarmK() * 0.6);
   // 霓虹猫
   if (base.neon) {
     light(L, ...P3(16, 6, 70), 66, '#ff5fb0', 0.7 * dip);
@@ -381,11 +386,47 @@ function drawShaft(g, ox, oy, t) {
 function drawScreenWall(g, ox, oy) {
   use(g, ox, oy);
   for (const s of SCREENS) {
-    onR(s.x - 2, s.z - 2, s.w + 4, s.h + 4, '#1c1e2c');
-    onR(s.x - 2, s.z + s.h + 1, s.w + 4, 1, '#565c7a');
-    onR(s.x - 1, s.z - 2, 2, 1, '#4dffb8');
+    // 黑色窄边框，屏幕背后有一圈灯带
+    onR(s.x - 2, s.z - 2, s.w + 4, s.h + 4, '#0b0a14');
+    onR(s.x - 2, s.z + s.h + 1, s.w + 4, 1, '#54526e');
+    onR(s.x - 2, s.z - 2, 1, s.h + 4, '#323046');
+    onR(s.x + s.w, s.z - 1, 1, 1, '#4dffb8');
     blitFace(g, s.g.canvas, 'l', s.x, 0, s.z, ox, oy);
   }
+}
+// 地上的光纤：从货梯口走到控制台，数据一粒一粒跑过去
+const FIBER = [
+  [27, 124],
+  [40, 124],
+  [40, 56],
+  [52, 44],
+  [52, 27],
+];
+const FIBER_LEN = FIBER.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - FIBER[i][0], p[1] - FIBER[i][1]), 0);
+function drawFiber(g, ox, oy, t) {
+  let n = 0;
+  for (let i = 1; i < FIBER.length; i++) {
+    const [a, b] = FIBER[i - 1],
+      [c, d] = FIBER[i],
+      len = Math.hypot(c - a, d - b);
+    for (let q = 0; q < len; q += 0.7) {
+      const x = a + ((c - a) * q) / len,
+        y = b + ((d - b) * q) / len,
+        k = mod((n + q) / 46 - t * (base.hack ? 1.6 : 0.5), 1);
+      g.fillStyle = k > 0.93 ? '#ffffff' : k > 0.8 ? '#8ff4ff' : '#1f6a8a';
+      g.fillRect(Math.round(x - y) + ox, Math.floor((x + y) / 2) + oy, 1, 1);
+    }
+    n += len;
+  }
+}
+// 应急灯：红光一圈圈扫
+const alarmK = () => (calm ? 0.5 : Math.max(0, Math.sin(base.t * 2.2)) ** 2);
+function drawAlarm(g, ox, oy) {
+  use(g, ox, oy);
+  const y = GATE.y - 11;
+  onL(y, 80, 6, 2, '#323046');
+  onL(y + 1, 82, 4, 5, alarmK() > 0.3 ? '#ff5a5a' : '#8a2434');
+  onL(y + 2, 83, 1, 3, alarmK() > 0.3 ? '#ffd8c8' : '#c04a50');
 }
 function renderBase() {
   paintScreens();
@@ -406,9 +447,12 @@ function renderBase() {
   drawNeonCat(g, ox, oy, t);
   drawPosters(g, ox, oy);
   drawScreenWall(g, ox, oy);
+  drawAlarm(g, ox, oy);
+  drawFiber(g, ox, oy, t);
   drawBaseShadows(ox, oy);
   drawPuddle(g, ox, oy, t);
-  for (const b of roomBoxes()) {
+  const order = roomBoxes();
+  for (const b of order) {
     if (b.me) drawMe(g, ox, oy);
     else if (b.cat) drawCat(g, ox, oy);
     else {
@@ -422,13 +466,13 @@ function renderBase() {
     }
   }
   lightBase(g, ox, oy);
-  glowBase(g, ox, oy, t);
+  glowBase(g, ox, oy, t, order);
   drawShaft(g, ox, oy, t);
   drawEmotes(g, ox, oy);
 }
 const glowC = canvas(1, 1);
 // 自己会发光的东西不受明暗影响，光照之后再提亮一遍
-function glowBase(g, ox, oy, t) {
+function glowBase(g, ox, oy, t, order) {
   // 先单独画出屏幕，再把挡在前面的东西抠掉，光就不会穿过机柜和人
   const m = glowC;
   if (m.canvas.width !== view.w || m.canvas.height !== view.h) {
@@ -440,16 +484,23 @@ function glowBase(g, ox, oy, t) {
   for (const s of SCREENS) blitFace(m, s.g.canvas, 'l', s.x, 0, s.z, ox, oy);
   drawNeonCat(m, ox, oy, t);
   if (base.shake > 0.02) blitOnLeft(m, tunC.canvas, TUN.y, TUN.z, TUN.w, TUN.h, ox, oy);
-  m.globalCompositeOperation = 'destination-out';
-  for (const i of room.items) {
+  drawFiber(m, ox, oy, t);
+  drawAlarm(m, ox, oy);
+  // 按前后顺序来：先抠掉这件东西挡住的光，再画它自己发的光
+  for (const { i } of order) {
+    if (!i) continue;
     const im = itemSprite(i, 'draw');
+    m.globalCompositeOperation = 'destination-out';
     m.drawImage(im.c, i.x - i.y + ox - im.ox, ((i.x + i.y) >> 1) + oy - im.oy);
+    m.globalCompositeOperation = 'source-over';
+    i.def.glow?.(m, i, ox, oy);
   }
+  m.globalCompositeOperation = 'destination-out';
   drawMe(m, ox, oy);
   if (here(cat)) drawCat(m, ox, oy);
   m.globalCompositeOperation = 'source-over';
   g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = 0.5;
+  g.globalAlpha = 0.6;
   g.drawImage(m.canvas, 0, 0);
   g.globalAlpha = 1;
   if (base.neon) light(g, NEONCAT.x + 10 + ox, (NEONCAT.x + 10) / 2 - 72 + oy, 26, '#ff5fb0', 0.35);
