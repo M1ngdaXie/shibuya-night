@@ -1,5 +1,47 @@
 // 涩谷画面
 
+const HACHI = [
+  '...o.......',
+  '..ooo..oo..',
+  '..olloooo..',
+  '.ollloood..',
+  '.oeoloeod..',
+  '.wwwwoood..',
+  '.wewwoodd..',
+  '..wwwoodd..',
+  '..rrrrrrd..',
+  '..wwlooddd.',
+  '..wwlooood.',
+  '..wwloooodo',
+  '..wloooodoo',
+  '..wloodoodo',
+  '..ww.wwoodd',
+];
+// 树：几团叶子，亮的在左上
+function paintTree(t) {
+  const L = TONE.leaf,
+    [s, q] = [P.ox + t.x - t.y, P.oy + Math.floor((t.x + t.y) / 2)];
+  crate(t.x - 5, t.y - 5, 0, 10, 10, 3, TONE.walnut, { t: () => TONE.wood[0] });
+  bar(s - 2, q - 15, 4, 13, '#6b4048');
+  bar(s - 2, q - 15, 1, 13, '#96604e');
+  bar(s + 1, q - 15, 1, 13, '#43243a');
+  for (const [cx, cy, r] of [
+    [4, -16, 8],
+    [-6, -17, 8],
+    [5, -24, 8],
+    [-4, -26, 9],
+    [0, -20, 9],
+    [0, -31, 6],
+  ])
+    for (let y = -r; y <= r; y++)
+      for (let x = -r; x <= r; x++) {
+        const d = Math.hypot(x, y * 1.15) / r + (hash(x + cx * 7 + t.x, y + cy * 5) - 0.5) * 0.22;
+        if (d > 1) continue;
+        const k = (-x * 0.6 - y) / r + (hash(x + cx, y * 3 + cy) - 0.5) * 0.7;
+        dot1(s + cx + x, q + cy + y, L[d > 0.86 && k < 0.2 ? 0 : k > 0.95 ? 3 : k > 0.3 ? 2 : k > -0.4 ? 1 : 0]);
+      }
+}
+
 function drawProps(g, ox, oy) {
   // 路灯、信号灯、树、忠犬像
   const list = [];
@@ -10,11 +52,18 @@ function drawProps(g, ox, oy) {
       x: l.x,
       y: l.y,
       f() {
-        const [s, q] = at(l.x, l.y);
-        g.fillStyle = '#77709f';
-        g.fillRect(s, q - 30, 1, 30);
-        g.fillStyle = lit('lamps') ? '#fff3cf' : '#5a5478';
-        g.fillRect(s - 1, q - 32, 3, 2);
+        const on = lit('lamps');
+        prop(g, 'lamp' + on, l.x, l.y, ox, oy, () => {
+          const [s, q] = [P.ox + l.x - l.y, P.oy + Math.floor((l.x + l.y) / 2)];
+          bar(s, q - 30, 1, 30, '#8a84b4');
+          bar(s + 1, q - 30, 1, 30, '#4e4878');
+          bar(s - 1, q - 5, 4, 5, '#5e588c');
+          bar(s - 1, q - 5, 1, 5, '#8a84b4');
+          bar(s - 3, q - 33, 8, 2, '#5e588c');
+          bar(s - 2, q - 34, 6, 1, '#8a84b4');
+          bar(s - 2, q - 31, 6, 2, on ? '#fff3cf' : '#5a5478');
+          bar(s - 1, q - 29, 4, 1, on ? '#ffd890' : '#3a3458');
+        });
       },
     });
   const walk = sig.phase === 'walk' && sig.t > 0,
@@ -28,10 +77,15 @@ function drawProps(g, ox, oy) {
       y,
       f() {
         const [s, q] = at(x, y);
-        g.fillStyle = '#8f88b8';
-        g.fillRect(s, q - 24, 1, 24);
-        g.fillStyle = '#15112b';
-        g.fillRect(s - 2, q - 30, 5, 9);
+        prop(g, 'signal', x, y, ox, oy, () => {
+          const [s, q] = [P.ox + x - y, P.oy + Math.floor((x + y) / 2)];
+          bar(s, q - 24, 1, 24, '#a49cc8');
+          bar(s + 1, q - 22, 1, 22, '#5e588c');
+          bar(s - 1, q - 3, 4, 3, '#5e588c');
+          bar(s - 3, q - 32, 7, 12, '#2c2650');
+          bar(s - 3, q - 32, 1, 12, '#5a5488');
+          bar(s - 3, q - 32, 7, 1, '#7a74a8');
+        });
         g.fillStyle = walk ? '#4a1c30' : '#ff3b4e';
         g.fillRect(s - 1, q - 29, 3, 3);
         g.fillStyle = walk && !blink ? '#3dffb0' : '#154a40';
@@ -46,29 +100,17 @@ function drawProps(g, ox, oy) {
       y: t.y,
       f() {
         const [s, q] = at(t.x, t.y);
-        g.fillStyle = '#4a3350';
-        g.fillRect(s - 1, q - 10, 3, 10);
-        for (const [c, r, dx, dy] of [
-          ['#1d4a4a', 11, 0, 0],
-          ['#2c6b58', 9, -1, -2],
-          ['#469268', 5, -3, -5],
-        ]) {
-          g.fillStyle = c;
-          for (let y = -r; y <= r; y++) {
-            const w = Math.sqrt(r * r - y * y) | 0;
-            g.fillRect(s + dx - w, q - 20 + dy + ((y * 0.8) | 0), w * 2 + 1, 1);
-          }
-        }
+        prop(g, 'tree' + t.x, t.x, t.y, ox, oy, () => paintTree(t));
         for (let i = 0; i < 9; i++) {
           g.fillStyle = Math.sin(st.t * 2 + i * 2 + t.o * 9) > -0.3 ? (xmas() ? FAIRY[i % 5] : '#ffe3a0') : '#a8763f';
-          g.fillRect(s - 8 + ((i * 37) % 17), q - 27 + ((i * 23) % 15), 1, 1);
+          g.fillRect(s - 9 + ((i * 37) % 19), q - 31 + ((i * 23) % 19), 1, 1);
         }
         if (xmas()) {
           // 树顶的星星
           g.fillStyle = '#ffe45f';
-          g.fillRect(s - 2, q - 32, 5, 1);
-          g.fillRect(s, q - 34, 1, 5);
-          g.fillRect(s - 1, q - 33, 3, 3);
+          g.fillRect(s - 2, q - 38, 5, 1);
+          g.fillRect(s, q - 40, 1, 5);
+          g.fillRect(s - 1, q - 39, 3, 3);
         }
       },
     });
@@ -95,22 +137,13 @@ function drawProps(g, ox, oy) {
     x: 159,
     y: 159,
     f() {
-      const b = { x0: 153, y0: 154, x1: 165, y1: 164 };
-      box(b, 0, 7, '#8f88b0', '#6a638e', '#4e486f');
-      const [s, q] = at(159, 159),
-        y = q - 8;
-      g.fillStyle = '#a8794f';
-      g.fillRect(s - 3, y - 6, 5, 6);
-      g.fillRect(s - 5, y - 11, 6, 5);
-      g.fillRect(s - 5, y - 13, 1, 2);
-      g.fillRect(s, y - 13, 1, 2);
-      g.fillRect(s + 2, y - 3, 2, 2);
-      g.fillStyle = '#d9a978';
-      g.fillRect(s - 5, y - 9, 3, 2);
-      g.fillRect(s - 3, y - 5, 2, 4);
-      g.fillStyle = '#2a1c33';
-      g.fillRect(s - 6, y - 9, 1, 1);
-      g.fillRect(s - 3, y - 10, 1, 1);
+      prop(g, 'dog', 159, 159, ox, oy, () => {
+        const S = TONE.steel;
+        crate(151, 152, 0, 16, 14, 3, S);
+        crate(153, 154, 3, 12, 10, 7, S, { l: (u, v) => (u > 2 && u < 9 && v > 1 && v < 5 ? (v === 3 ? '#fff0c0' : '#c98a34') : S[3]) });
+        // 忠犬八公：蹲着，一只耳朵垂下来
+        stamp(159, 159, 8, HACHI, { k: '#7a4a38', o: '#e0a060', l: '#ffd498', d: '#b87844', w: '#fff4e0', e: '#2a1830', r: '#d8405a' });
+      });
     },
   });
   return list;
