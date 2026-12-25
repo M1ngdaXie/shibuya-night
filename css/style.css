@@ -773,3 +773,172 @@ button:active {
 #lv[data-v="5"] i:nth-child(-n + 5) {
   background: #8fe0a0;
 }
+
+/* 便利店 */
+#where {
+  top: 50%;
+}
+#where button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+#w1,
+#w2 {
+  height: auto;
+  padding: 12px 14px;
+  text-align: left;
+}
+#w1 b,
+#w2 b {
+  display: block;
+  font-size: 18px;
+}
+#w1 span,
+#w2 span {
+  color: #e4f0ff;
+}
+#w2 {
+  background: #2f7fd0;
+  box-shadow: inset -3px -3px 0 #1f5a9a;
+}
+#w2:hover {
+  background: #3f92e4;
+}
+.shop #edit,
+.shop #dress,
+.shop #down {
+  display: none !important;
+}
+.shop #bar {
+  background: #16345ef2;
+  border-color: #8fc4f8;
+  box-shadow: 0 4px 0 #0a1a34;
+}
+.shop #bar button,
+.room.shop #bar #snd[aria-pressed="true"] {
+  background: #2f6fb8;
+  box-shadow: inset -3px -3px 0 #1f4f88;
+}
+.shop #bar button:hover {
+  background: #3f86d4;
+}
+.shop #toast.note {
+  background: #f6fbfff5;
+  border-color: #3f8fd8;
+  color: #1c2c4a;
+}
+#mart {
+  top: 50%;
+  width: min(500px, calc(100vw - 16px));
+  max-height: calc(100vh - 12px);
+  max-height: calc(100dvh - 12px);
+  overflow: auto;
+  padding: 10px 12px 12px;
+  background: #16345ef7;
+  border-color: #8fc4f8;
+  box-shadow: 0 5px 0 #0a1a34;
+  z-index: 5;
+}
+#mart h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 40px;
+}
+#mart canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: calc((100dvh - 210px) * 1.52);
+  margin: 4px auto 0;
+  border: 4px solid #0a1a34;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+#mart p {
+  margin: 10px 0;
+  min-height: 1.5em;
+  line-height: 1.5;
+}
+#mart .row button {
+  flex: 1;
+  background: #2f6fb8;
+  box-shadow: inset -3px -3px 0 #1f4f88;
+}
+#mart .row .hot {
+  background: #ff8a4a;
+  color: #2c1408;
+  box-shadow: inset -3px -3px 0 #c85f28;
+}
+#mx2 {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  background: none;
+  box-shadow: none;
+  font-size: 24px;
+}
+#mpre {
+  margin: 6px auto 0;
+  width: min(330px, 100%);
+  max-height: 46vh;
+  overflow: auto;
+  padding: 14px 16px 18px;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #2c2a30;
+  background: #fffdf4;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 95% calc(100% - 6px), 90% 100%, 85% calc(100% - 6px), 80% 100%, 75% calc(100% - 6px), 70% 100%, 65% calc(100% - 6px), 60% 100%, 55% calc(100% - 6px), 50% 100%, 45% calc(100% - 6px), 40% 100%, 35% calc(100% - 6px), 30% 100%, 25% calc(100% - 6px), 20% 100%, 15% calc(100% - 6px), 10% 100%, 5% calc(100% - 6px), 0 100%);
+  font:
+    14px/1.55 ui-monospace,
+    Menlo,
+    "PingFang SC",
+    "Microsoft YaHei",
+    monospace;
+}
+#glass {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 6;
+}
+#glass canvas {
+  cursor: crosshair;
+}
+#gbar {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+#gbar button {
+  background: #6a4028;
+  box-shadow: inset -3px -3px 0 #47281a;
+}
+#gbar #geat {
+  min-width: 104px;
+  background: #ff8a4a;
+  color: #2c1408;
+  box-shadow: inset -3px -3px 0 #c85f28;
+}
+#gmsg {
+  position: absolute;
+  left: 50%;
+  top: max(20px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 6px 16px;
+  background: #1a1632d9;
+  color: #f4eeff;
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+#gmsg.on {
+  opacity: 1;
+}

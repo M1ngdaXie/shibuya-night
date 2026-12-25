@@ -212,6 +212,76 @@ const cipher = async () => {
   };
 };
 
+// 便利店：每样东西都走得到，拿货、结账、扭蛋、窗边吃面，停电也能画，最后带着东西回家
+const konbini = async () => {
+  setXmas('off');
+  fade = (fn) => fn();
+  const go = (s) => {
+    for (let i = 0; i < s * 60; i++) {
+      step(1 / 60);
+      if (i % 20 === 0) render();
+    }
+  };
+  enterShop();
+  go(7);
+  const inside = me.y < 150 && shop.face === 0;
+  const unreachable = [];
+  for (const i of shop.items) {
+    useItem(i);
+    for (let k = 0; k < 60 * 9 && me.path.length; k++) step(1 / 60);
+    step(1 / 60);
+    if (Math.hypot(me.x - i.x - i.def.w / 2, me.y - i.y - i.def.d / 2) > Math.max(i.def.w, i.def.d) / 2 + 17) unreachable.push(i.id);
+    closeCard();
+  }
+  shop.basket = [];
+  for (const id of Object.keys(RACKS)) {
+    openRack(id);
+    card.on.tap(14, 24);
+    go(0.5);
+  }
+  closeCard();
+  const took = shop.basket.length;
+  openOden();
+  card.on.tap(20, 20);
+  $('mbtns').lastChild.click();
+  secret.found = true;
+  openTill();
+  await showReceipt([...shop.basket]);
+  const receipt = $('mpre').textContent,
+    note1 = await openText(receipt.match(/HANA1\.\S+/)[0], '金枪鱼');
+  openGacha();
+  for (let i = 0; i < 40; i++) (card.on.tap(), go(2.5));
+  const figs = bag.figs.length;
+  closeCard();
+  for (const k in power) Object.assign(power[k], { on: false, flick: 0 });
+  go(1);
+  for (const k in power) Object.assign(power[k], { on: true, flick: 0 });
+  // 坐到窗边，泡一碗面
+  bag.list = ['shoyu', 'tuna'];
+  sitWindow('stool3');
+  go(4);
+  openGlass();
+  nextFood();
+  const early = (eatFood(), glass.left);
+  go(26);
+  for (let i = 0; i < 5; i++) eatFood();
+  wipe(20, 20, 90, 60);
+  setXmas('on');
+  go(1);
+  setXmas('off');
+  closeGlass();
+  shop.catIn = 0;
+  let guests = 0;
+  for (let i = 0; i < 90; i++) (go(1), (guests = Math.max(guests, shop.npc.length)));
+  const catCame = cat.at === 'shop';
+  leaveShop();
+  go(12);
+  const home = room.at;
+  useItem(item('bowl'));
+  go(9);
+  return { inside, unreachable, took, figs, secretNote: note1.includes('书架'), early, ate: glass.food === null, guests, catCame, home, catHome: cat.at, left: bag.list.length };
+};
+
 const hideout = () => {
   enterRoom();
   const go = (s) => {
@@ -272,9 +342,11 @@ const hideout = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o, u, c, k, m] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob].map(run));
+  const [s, h, d, r, o, u, c, k, m, n] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob, konbini].map(run));
   assert(Object.values(c).every(Boolean));
   assert(Object.values(k).every(Boolean));
+  assert(n.inside && n.took === 6 && n.figs >= 5 && n.secretNote && n.early === 5 && n.ate && n.guests >= 1 && n.catCame);
+  assert.deepStrictEqual([n.unreachable, n.home, n.catHome, n.left], [[], 'home', 'home', 0]);
   assert(m.over && m.middle > 150 && m.panicked > 150 && m.stuck === 0 && m.crowd < 700);
   assert.strictEqual(m.hits, 0);
   assert(u.opened && u.closed && u.trains >= 2 && u.catSpots >= 3);

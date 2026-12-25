@@ -346,6 +346,13 @@ function openTerm(body, win) {
         }, 1500);
       },
     ],
+    xmas: [
+      '',
+      ([a]) => {
+        setXmas(/^(on|off|auto)$/.test(a) ? a : xmas() ? 'off' : 'on');
+        say(xmas() ? '下雪了。给小花也戴了帽子' : '收起彩灯，雨又下起来了', 'hi');
+      },
+    ],
     rm: ['', () => say('舍不得。试试 sudo', 'err')],
     pwd: ['', () => say(host === 'pi' ? '/home/pi' : '/tokyo/shibuya/2F/room')],
     whoami: ['', () => say(host === 'pi' ? 'pi' : '小花的铲屎官')],

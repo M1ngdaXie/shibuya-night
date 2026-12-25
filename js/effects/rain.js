@@ -24,8 +24,10 @@ function stepRain(dt, rain, view) {
     }
     if (d.x < 0) d.x += WW;
   }
-  for (let c = rain * rain * 1100 * dt + rain * 60 * dt + Math.random(); c >= 1; c--)
-    splash.push({ x: view.x + rnd(view.w), y: view.y + rnd(view.h), t: 0 });
+  if (xmas()) splash.length = 0;
+  else
+    for (let c = rain * rain * 1100 * dt + rain * 60 * dt + Math.random(); c >= 1; c--)
+      splash.push({ x: view.x + rnd(view.w), y: view.y + rnd(view.h), t: 0 });
   for (const s of splash) s.t += dt * 4;
   while (splash.length && splash[0].t > 1) splash.shift();
 }
@@ -50,6 +52,7 @@ function drawSplash(g, view) {
 }
 
 function drawRain(g, rain, view) {
+  if (xmas()) return drawSnow(g, rain, view);
   const n = (rain * drops.length) | 0;
   g.fillStyle = '#b4d4ff';
   for (let i = 0; i < n; i++) {

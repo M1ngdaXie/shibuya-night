@@ -204,6 +204,7 @@ function stepTown(dt) {
 
 // 街面上溅起的雨花
 function drawStreetSplash(g, ox, gy, t) {
+  if (xmas()) return;
   g.fillStyle = '#bfe0ff';
   for (let i = 0; i < st.rain * 240; i++) {
     const k = t * (1.8 + hash(i, 5)) + hash(i, 6) * 9,

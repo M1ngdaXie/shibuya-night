@@ -60,8 +60,15 @@ function drawProps(g, ox, oy) {
           }
         }
         for (let i = 0; i < 9; i++) {
-          g.fillStyle = Math.sin(st.t * 2 + i * 2 + t.o * 9) > -0.3 ? '#ffe3a0' : '#a8763f';
+          g.fillStyle = Math.sin(st.t * 2 + i * 2 + t.o * 9) > -0.3 ? (xmas() ? FAIRY[i % 5] : '#ffe3a0') : '#a8763f';
           g.fillRect(s - 8 + ((i * 37) % 17), q - 27 + ((i * 23) % 15), 1, 1);
+        }
+        if (xmas()) {
+          // 树顶的星星
+          g.fillStyle = '#ffe45f';
+          g.fillRect(s - 2, q - 32, 5, 1);
+          g.fillRect(s, q - 34, 1, 5);
+          g.fillRect(s - 1, q - 33, 3, 3);
         }
       },
     });

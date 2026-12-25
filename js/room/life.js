@@ -197,7 +197,8 @@ function useItem(i) {
     goTo(z.x + z.def.w / 2, z.y + z.def.d + 4, () => {
       sit(z, 'tea', 3);
       s.tea = true;
-      note('窝进被炉，泡了杯热茶，剥个橘子');
+      const snack = takeFromBag(edible);
+      note(snack ? `窝进被炉，拆开从便利店带回来的${goodName(snack)}` : '窝进被炉，泡了杯热茶，剥个橘子');
       if (Math.random() < 0.6) catGo('zabu2');
     });
   } else if (i.id === 'zabu2')
@@ -238,7 +239,9 @@ function useItem(i) {
   else if (i.id === 'bowl')
     then(() => {
       s.food = 1;
-      note('倒了猫粮。小花听见了');
+      const can = takeFromBag((k) => ['tuna', 'chicken', 'churu'].includes(k));
+      note(can ? `打开${goodName(can)}！小花从房间那头冲了过来` : '倒了猫粮。小花听见了');
+      if (can) emote('heart', cat, 3);
       sound.mew();
       emote('bang', cat);
       catGo('bowl');
@@ -304,7 +307,7 @@ function stepMe(dt) {
 // ---------- 猫 ----------
 const HOME_LIKES = ['zabu', 'zabu2', 'futon', 'box', 'desk', 'tv', 'table', 'tower'];
 // 小花在哪，就惦记哪里的地方
-const catLikes = () => (cat.at === 'base' ? HIDE_LIKES : HOME_LIKES);
+const catLikes = () => (cat.at === 'base' ? HIDE_LIKES : cat.at === 'shop' ? SHOP_LIKES : HOME_LIKES);
 function catGo(id) {
   const i = item(id);
   if (!i || cat.jump) return;

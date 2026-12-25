@@ -121,14 +121,17 @@ const sound = {
     stepPunk();
     // 雨声是两层柔和的噪声。街上用原来的比例；屋里少一点尖的，多一点厚的，开窗后变亮
     const open = room.state.window && room.at === 'home',
-      deep = room.at !== 'home',
+      deep = room.at === 'lift' || room.at === 'base',
+      hush = xmas() ? 0.25 : 1, // 下雪很安静
       [hiss, body] = deep
         ? [0.004 + rain * 0.012 * mix.rain, rain * 0.16 * mix.rain] // 地下：只有格栅漏下来的一点雨
-        : room.on
-          ? [rain * (open ? 0.09 : 0.03) * mix.rain, (rain * 0.55 + rain * rain * 0.25) * (open ? 1.2 : 1) * mix.rain]
-          : [rain * 0.07, rain * rain * 0.3];
-    this.hiss.gain.setTargetAtTime(hiss, t, 0.25);
-    this.body.gain.setTargetAtTime(body, t, 0.25);
+        : room.at === 'shop'
+          ? [rain * (0.012 + shop.door * 0.05) * mix.rain, rain * (0.22 + shop.door * 0.4) * mix.rain]
+          : room.on
+            ? [rain * (open ? 0.09 : 0.03) * mix.rain, (rain * 0.55 + rain * rain * 0.25) * (open ? 1.2 : 1) * mix.rain]
+            : [rain * 0.07, rain * rain * 0.3];
+    this.hiss.gain.setTargetAtTime(hiss * hush, t, 0.25);
+    this.body.gain.setTargetAtTime(body * hush, t, 0.25);
     // 漂移车的引擎与胎噪，越靠近路口越响
     const D = drift,
       near = D.on && !room.on ? (game.map === 'hw' ? 1 : clamp(1 - Math.hypot(D.x, D.y) / 520, 0, 1)) : 0,
@@ -141,7 +144,11 @@ const sound = {
       cd = cops.length ? Math.min(...cops.map((c) => Math.abs(c.t - hw.t))) : 999;
     this.sir.gain.setTargetAtTime(clamp(1 - cd / 420, 0, 1) ** 1.5 * 0.07, t, 0.12);
     this.sirO.frequency.setTargetAtTime(640 + 230 * Math.sin(t * 2.1), t, 0.05);
-    this.city.gain.setTargetAtTime(deep ? 0.5 : room.on ? 0.12 : 0.3, t, 0.5);
+    this.city.gain.setTargetAtTime(
+      deep ? 0.5 : room.at === 'shop' ? (shopDark() ? 0.08 : 0.3) : room.on ? 0.12 : 0.3,
+      t,
+      0.5,
+    );
     if (walking && t > this.next) {
       this.tone(1047, t, 0.16, 0.05);
       this.tone(830, t + 0.2, 0.3, 0.05);

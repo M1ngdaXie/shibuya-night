@@ -138,12 +138,14 @@ const SHOPS = {
     wood: 1,
     glow: '#ffb03f',
   },
-  konbini: { s: '24H', abc: 1, c: '#fff', t: '#1f9f6a', i: 'onigiri', glow: '#d0f4ff' },
+  konbini: { s: '24H', abc: 1, c: '#2f86dc', t: '#fff', i: 'onigiri', glow: '#d0f4ff' },
   game: { s: 'ゲ―ム', c: '#3a1f8f', t: '#4dffb8', i: 'invader', glow: '#a46bff' },
   cafe: { s: 'CAFE', abc: 1, c: '#174f46', t: '#fff0c4', i: 'cup', glow: '#ffd08a' },
 };
 
 const STEAM = [];
+
+const MARTS = [];
 
 const outBox = (b, side, u, w, d) =>
   side === 'l'
@@ -156,6 +158,8 @@ function shopFront(b, side, u, w, name) {
     F = (x, v, ww, h, c) => face(b, side, u + x, v, ww, h, c);
   const FOLK = ['#5c3b57', '#3d4f7a', '#8a4256', '#3f6a5a'];
   F(0, 0, w, 27, '#171330');
+  // 街景里的便利店能点进去
+  if (name === 'konbini' && !P.m && P.ox === CX) MARTS.push({ side, u, w, x: side === 'l' ? b.x0 : b.x1, y: b.y1 });
   if (o.wood) {
     // 木格门面、吧台和食客
     F(0, 0, w, H, '#6b3d2a');
@@ -214,8 +218,9 @@ function shopFront(b, side, u, w, name) {
   F(0, 28, w, 1, '#ffffff');
   F(0, 17, w, 1, 'rgba(10,5,40,.35)');
   if (name === 'konbini') {
-    F(0, 18, w, 2, '#ff8a2f');
-    F(0, 25, w, 2, '#1f9f6a');
+    F(0, 17, w, 2, '#ffffff');
+    F(0, 26, w, 2, '#ffffff');
+    F(0, 26, w, 1, '#ff6f9f');
   }
   const tw = o.abc ? o.s.length * 4 - 1 : o.s.length * 8 - 1,
     tx = (w - tw) >> 1;

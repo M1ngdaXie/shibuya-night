@@ -17,7 +17,7 @@ function strike(near = Math.random()) {
 }
 function stepStorm(dt) {
   const s = storm;
-  if (st.rain > 0.42 && mix.thunder > 0.02 && (s.wait -= dt * (0.4 + st.rain)) < 0) strike();
+  if (st.rain > 0.42 && !xmas() && mix.thunder > 0.02 && (s.wait -= dt * (0.4 + st.rain)) < 0) strike();
   s.age += dt;
   // 闪两下，然后慢慢暗下去
   const a = s.age,
@@ -76,7 +76,9 @@ sound.thunder = function (near) {
   f.frequency.setValueAtTime(near < 0.5 ? 3200 : 420, t);
   f.frequency.exponentialRampToValueAtTime(near < 0.5 ? 240 : 150, t + 1.4);
   g.gain.value =
-    mix.thunder * (0.95 - near * 0.4) * (room.at !== 'home' ? 0.4 : room.on && !room.state.window ? 0.85 : 1);
+    mix.thunder *
+    (0.95 - near * 0.4) *
+    (room.at === 'shop' ? 0.75 : room.at !== 'home' ? 0.4 : room.on && !room.state.window ? 0.85 : 1);
   s.connect(f).connect(g).connect(this.out);
   s.start(t);
 };

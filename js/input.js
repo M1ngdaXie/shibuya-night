@@ -61,9 +61,10 @@ const up = (e) => {
     return;
   }
   if (e.type === 'pointerup' && moved < 6 && !ptr.size && !game.on) {
-    // 点路口也能放行
+    // 点便利店进店，点路口放行
     const s = (e.clientX * dpr) / cam.k + view.x - CX,
       q = ((e.clientY * dpr) / cam.k + view.y - CY) * 2;
+    if (tapMart(s, q / 2)) return fade(enterShop);
     if (Math.abs(q + s) / 2 < R + 24 && Math.abs(q - s) / 2 < R + 24) requestWalk();
   }
 };
@@ -107,7 +108,12 @@ addEventListener('resize', () => resize());
 const setRain = () => {
   const v = $('rain').value / 100;
   st.target = v;
-  $('name').textContent = v < 0.03 ? '晴' : v < 0.35 ? '小雨' : v < 0.72 ? '中雨' : '暴雨';
+  $('name').textContent =
+    v < 0.03
+      ? '晴'
+      : (v < 0.35 ? '小雨' : v < 0.72 ? '中雨' : '暴雨').replace(xmas() ? /暴?雨/ : /^$/, (k) =>
+          k === '暴雨' ? '大雪' : '雪',
+        );
 };
 
 $('rain').addEventListener('input', setRain);

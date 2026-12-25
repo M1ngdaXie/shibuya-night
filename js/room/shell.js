@@ -278,8 +278,15 @@ function drawOutside(t, rain, dt) {
   if (rain > 0.02) {
     g.fillStyle = 'rgba(190,215,255,.45)';
     for (let i = 0; i < rain * 46; i++)
-      g.fillRect(((hash(i, 9) * w + t * 7) % w) | 0, ((hash(i, 8) * h + t * (90 + (i % 5) * 14)) % h) | 0, 1, 3);
-    for (const d of glassDrops) {
+      if (xmas())
+        g.fillRect(
+          mod(hash(i, 9) * w + Math.sin(t + i) * 3, w) | 0,
+          mod(hash(i, 8) * h + t * (8 + (i % 5) * 2), h) | 0,
+          1,
+          1,
+        );
+      else g.fillRect(((hash(i, 9) * w + t * 7) % w) | 0, ((hash(i, 8) * h + t * (90 + (i % 5) * 14)) % h) | 0, 1, 3);
+    for (const d of xmas() ? [] : glassDrops) {
       if ((d.w -= dt * (0.4 + rain * 2)) < 0) {
         d.v = rnd(6, 22);
         if (d.w < -0.7) {
@@ -300,7 +307,7 @@ function drawOutside(t, rain, dt) {
       }
     }
     // 雨点撞在玻璃上炸开
-    for (let i = 0; i < rain * 26; i++) {
+    for (let i = 0; i < (xmas() ? 0 : rain * 26); i++) {
       const k = t * (3 + hash(i, 15)) + hash(i, 16) * 7,
         n = Math.floor(k),
         f = k - n,
@@ -326,7 +333,7 @@ function drawOutside(t, rain, dt) {
   for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 2, 4);
   g.fillStyle = '#8a7a98';
   g.fillRect(0, 4, w, 1);
-  if (rain > 0.02)
+  if (rain > 0.02 && !xmas())
     for (let i = 0; i < 11; i++) {
       const p = 1.5 - rain + hash(i, 25) * 0.9,
         f = ((t + hash(i, 26) * 5) % p) / p,

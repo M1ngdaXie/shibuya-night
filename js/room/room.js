@@ -121,7 +121,7 @@ function drawMe(g, ox, oy) {
   const moving = me.path.length > 0,
     f = Math.floor(me.step) % 4,
     pose =
-      me.act === 'pc' || me.act === 'tea' || me.act === 'hack'
+      me.act === 'pc' || me.act === 'tea' || me.act === 'hack' || me.act === 'glass'
         ? 'chair'
         : me.act && me.seat
           ? 'sit'
@@ -157,6 +157,14 @@ function drawCat(g, ox, oy) {
     return;
   }
   g.drawImage(im, s - (im.width >> 1), y - im.height + 2 + dy);
+  drawCatHat(
+    g,
+    im,
+    cat.pose.startsWith('walk') ? 'walk1' : cat.pose,
+    flip,
+    s - (im.width >> 1),
+    y - im.height + 2 + dy,
+  );
 }
 
 // ---------- 屏幕 ----------
@@ -314,7 +322,12 @@ function drawBulbs(g, ox, oy) {
       y = b.l ? b.p : 0,
       s = Math.round(x - y) + ox,
       q = Math.round((x + y) / 2 - b.v) + oy;
-    g.fillStyle = Math.sin(t * 1.5 + i * 1.9) > -0.6 ? ['#ffe6a0', '#ffc0a0', '#fff4d8'][i % 3] : '#b98a5a';
+    g.fillStyle =
+      Math.sin(t * 1.5 + i * 1.9) > -0.6
+        ? xmas()
+          ? FAIRY[i % 5]
+          : ['#ffe6a0', '#ffc0a0', '#fff4d8'][i % 3]
+        : '#b98a5a';
     g.fillRect(s, q, 2, 2);
   });
   g.globalCompositeOperation = 'lighter';
@@ -341,6 +354,7 @@ function roomBoxes() {
     if (!cat.on) dot(cat, 3, 'cat');
     else if (onCushion(cat.on)) dot(cat, 5, 'cat');
   }
+  for (const p of folkHere()) list.push({ x0: p.x - 3, x1: p.x + 3, y0: p.y - 3, y1: p.y + 3, who: p });
   // 软垫、被褥贴着地，永远垫在最下面
   const flatOnes = list.filter((b) => b.i?.def.soft),
     rest = list.filter((b) => !b.i?.def.soft);
@@ -431,6 +445,7 @@ function renderRoom() {
   drawWindow(g, ox, oy, t, st.rain, room.state.window);
   drawArt(g, ox, oy);
   drawClock(g, ox, oy);
+  drawFigs(g, ox, oy);
   drawNook(g, ox, oy);
   drawGate(g, ox, oy);
   drawRoofRain(g, ox, oy, t, st.rain);
@@ -455,6 +470,7 @@ function renderRoom() {
       if (i.id === 'shelf') drawShelf(g, i, ox, oy);
       else g.drawImage(im.c, s - im.ox, y - im.oy - lift);
       animateItem(g, i, ox, oy - lift);
+      drawStash(g, i, ox, oy - lift);
       if (me.seat === i && !onCushion(i)) drawMe(g, ox, oy);
       if (i.id === 'futon' && room.state.sleep) {
         const o = itemSprite(i, 'over');
@@ -502,6 +518,7 @@ function stepRoom(dt) {
   stepMe(dt);
   if (here(cat)) stepCat(dt);
   if (room.at === 'base') stepBase(dt);
+  else if (room.at === 'shop') stepShop(dt);
   else stepSecret(dt);
   for (const e of room.emotes) e.t += dt;
   room.emotes = room.emotes.filter((e) => e.t < 1.3);
@@ -531,9 +548,9 @@ function pickAt(s, y) {
     }
   }
   // 墙上的窗、门、壁橱
-  const hide = room.at === 'base' && pickBaseWall(s, y);
+  const hide = room.at === 'base' ? pickBaseWall(s, y) : room.at === 'shop' && pickShopWall(s, y);
   if (hide) return hide;
-  if (room.at === 'base');
+  if (room.at !== 'home');
   else if (s < 0) {
     const wy = -s,
       z = wy / 2 - y;
@@ -559,12 +576,14 @@ function roomTap(e) {
     h = pickAt(...at),
     s = room.state;
   if (room.edit || secret.t >= 0) return;
+  if (room.at === 'shop' && me.y > 158) return; // 还没进门，或者正要走
   if (h.cat) petCat();
   else if (room.at === 'base' && h.i && pickGadget(...at)) pickGadget(...at).tap();
   else if (h.wall === 'nook') boardLift();
   else if (h.i?.id === 'shelf' && onBook(...at)) pullBook();
   else if (h.i) useItem(h.i);
   else if (room.at === 'base' && !h.floor) tapBaseWall(h);
+  else if (room.at === 'shop' && h.wall) tapShopWall(h);
   else if (h.wall === 'window')
     goTo(28, WIN.y + 60, () => {
       me.dir = 2;
@@ -572,7 +591,7 @@ function roomTap(e) {
       note(s.window ? '推开窗，雨声一下子近了' : '关上窗，屋里安静下来');
       saveRoom();
     });
-  else if (h.wall === 'door') goTo(12, DOOR.y + 12, leaveRoom);
+  else if (h.wall === 'door') goTo(12, DOOR.y + 12, askWhere);
   else if (h.wall === 'closet')
     goTo(
       CLOSET.x + 12,
@@ -580,6 +599,7 @@ function roomTap(e) {
       () => ((me.dir = 3), note(pick(['壁橱门关不上了，里面塞太满', '翻出一件去年的毛衣', '被子有太阳的味道']))),
     );
   else if (h.floor) goTo(...h.floor);
+  else if (room.at === 'home' && onDownstairsMart(...at)) fade(enterShop);
 }
 function fits(i, x, y) {
   if (x < 0 || y < 0 || x + i.def.w > ROOM.w || y + i.def.d > ROOM.d) return false;
@@ -661,7 +681,13 @@ function enterRoom() {
   room.follow = true;
   Object.assign(cam, roomCamTarget(), { vx: 0, vy: 0 });
   drawOutside(room.t, st.rain, 0);
-  note(pick(['我回来了。小花抬头看了你一眼', '下雨天，就待在家里吧', '小花伸了个懒腰']));
+  note(
+    pick([
+      '我回来了。小花抬头看了你一眼',
+      xmas() ? '下雪了，待在家里最舒服' : '下雨天，就待在家里吧',
+      '小花伸了个懒腰',
+    ]),
+  );
 }
 function exitRoom() {
   setEdit(false);
@@ -690,7 +716,6 @@ function initRoom() {
     Object.assign(cam, roomCamTarget(), { vx: 0, vy: 0 });
   };
   $('home').onclick = () => fade(base.out ? backToBase : enterRoom);
-  $('out').onclick = leaveRoom;
   $('edit').onclick = () => setEdit(!room.edit);
   $('tidy').onclick = () => {
     for (const i of room.items) [i.x, i.y] = [i.def.x, i.def.y];
@@ -722,7 +747,7 @@ function drawArt(g, ox, oy) {
 }
 // 雨打在墙头瓦檐上溅起的水花
 function drawRoofRain(g, ox, oy, t, rain) {
-  if (rain < 0.03) return;
+  if (rain < 0.03 || xmas()) return;
   for (let i = 0; i < rain * 70; i++) {
     const k = t * (2.2 + hash(i, 5)) + hash(i, 6) * 9,
       n = Math.floor(k),
@@ -744,6 +769,7 @@ function drawRoofRain(g, ox, oy, t, rain) {
 // 镜头：贴近时跟着小人走，全屋时停在正中
 function roomCamTarget() {
   if (room.at === 'base') return baseCamTarget();
+  if (room.at === 'shop') return martCamTarget();
   const c = { x: 13, y: 44 };
   if (room.wide) return c;
   const k = 0.52,

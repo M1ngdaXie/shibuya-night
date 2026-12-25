@@ -113,6 +113,25 @@
       <div id="ctsig" class="seg"></div>
       <div class="seg last"><button id="ctdrift">来辆漂移车</button><button id="ctmob">暴走</button><button id="ctbolt">来道雷</button><button id="ctgo">上街看看</button><button id="ctclose">关闭</button></div>
     </div>
+    <div id="where" class="card" hidden>
+      <h2>去哪儿？</h2>
+      <button id="w1"><b>涩谷街头</b><span>看雨，看人，看车</span></button>
+      <button id="w2"><b>便利店</b><span id="wx"></span></button>
+      <button id="w0">先不出门</button>
+    </div>
+    <div id="mart" class="card" hidden>
+      <button id="mx2" aria-label="关闭">×</button>
+      <h2 id="mtitle"></h2>
+      <canvas id="mcan" width="228" height="150"></canvas>
+      <pre id="mpre" hidden></pre>
+      <p id="mline" role="status"></p>
+      <div class="row" id="mbtns"></div>
+    </div>
+    <div id="glass" hidden>
+      <canvas id="gcan" aria-label="起雾的玻璃窗，用手指擦开就能看见外面的涩谷"></canvas>
+      <p id="gmsg" role="status"></p>
+      <div id="gbar"><button id="geat">拿出吃的</button><button id="gfog">哈口气</button><button id="gup">起身</button></div>
+    </div>
     <div id="toast"></div>
     <div id="heat" hidden></div>
     <div id="pad">
@@ -154,6 +173,7 @@
     <script src="js/audio.js"></script>
     <script src="js/city/scene.js"></script>
     <script src="js/room/art.js"></script>
+    <script src="js/effects/xmas.js"></script>
     <script src="js/room/shell.js"></script>
     <script src="js/room/items.js"></script>
     <script src="js/room/town.js"></script>
@@ -175,6 +195,13 @@
     <script src="js/base/cipher.js"></script>
     <script src="js/base/console.js"></script>
     <script src="js/base/base.js"></script>
+    <script src="js/shop/goods.js"></script>
+    <script src="js/shop/shell.js"></script>
+    <script src="js/shop/items.js"></script>
+    <script src="js/shop/shop.js"></script>
+    <script src="js/shop/cards.js"></script>
+    <script src="js/shop/glass.js"></script>
+    <script src="js/shop/stash.js"></script>
     <script src="js/os/desktop.js"></script>
     <script src="js/os/mines.js"></script>
     <script src="js/os/snake.js"></script>
