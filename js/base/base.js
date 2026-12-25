@@ -242,7 +242,7 @@ function lightBase(g, ox, oy) {
   light(L, ...P3(72, 86, 14), 44, '#ffc890', 0.5);
   light(L, ...P3(166, 8, 92), 46, '#fff0dc', 0.6 * dip);
   light(L, ...P3(12, 6, 54), 26, '#e8f0ff', 0.5 * dip);
-  light(L, ...P3(4, FAN.y, FAN.z), 34, '#ff9a5a', 0.4 + Math.sin(t * 10) * 0.06);
+  light(L, ...P3(6, 18, 88), 30, '#ffe8c8', 0.55 * dip);
   light(L, ...P3(4, GATE.y + 13, 34), 60, '#ffe0a0', 0.85);
   light(L, ...P3(22, GATE.y + 13, 0), 40, '#ffd890', 0.45);
   // 街面漏下来的光：一束冷色，跟着霓虹变
@@ -390,7 +390,6 @@ function renderBase() {
   g.drawImage(hideC.canvas, ox - SHELL_OX, oy - SHELL_OY);
   drawTunnel(t);
   drawHideWindow(g, ox, oy);
-  drawFan(g, ox, oy, t);
   drawHideLift(g, ox, oy);
   drawNeonCat(g, ox, oy, t);
   drawPosters(g, ox, oy);
@@ -453,7 +452,8 @@ function pickBaseWall(s, y) {
       z = wy / 2 - y;
     if (wy > GATE.y - 4 && wy < GATE.y + GATE.w + 4 && z > 0 && z < GATE.h + 14) return { wall: 'gate' };
     if (wy > TUN.y && wy < TUN.y + TUN.w && z > TUN.z && z < TUN.z + TUN.h) return { wall: 'tunnel' };
-    if (Math.hypot(wy - FAN.y, z - FAN.z) < FAN.r + 2) return { wall: 'fan' };
+    const left = POSTERS.find((p) => p.left && wy >= p.x - 1 && wy < p.x + 19 && z >= p.z - 1 && z < p.z + 26);
+    if (left) return { poster: left };
     if (wy > 4 && wy < 36 && z > 43 && z < 71) return { wall: 'board' };
     if (wy > 30 && wy < 124 && z > 72 && z < 94) return { wall: 'spray' };
   } else {
@@ -462,7 +462,7 @@ function pickBaseWall(s, y) {
     if (hit) return { screen: hit };
     if (s > 24 && s < 36 && z > 37 && z < 58) return { wall: 'phone' };
     if (s > 3 && s < 28 && z > 56 && z < 88) return { wall: 'neon' };
-    const poster = POSTERS.find((p) => s >= p.x - 1 && s < p.x + 19 && z >= p.z - 1 && z < p.z + 26);
+    const poster = POSTERS.find((p) => !p.left && s >= p.x - 1 && s < p.x + 19 && z >= p.z - 1 && z < p.z + 26);
     if (poster) return { poster };
   }
   return null;
@@ -496,7 +496,7 @@ function tapBaseWall(h) {
     base.neon = !base.neon;
     clack(0, 0.5);
     note(base.neon ? '霓虹猫嗡的一声亮了' : '霓虹灭了，只剩屏幕的光');
-  } else if (h.wall === 'fan') note('排风扇慢慢转，外面是更深的隧道');
+  }
 }
 // 坐到控制台前：键盘噼里啪啦，密文刷得飞快
 function sitConsole() {
