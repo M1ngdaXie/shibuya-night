@@ -60,7 +60,8 @@ function itemSprite(i, part) {
     g = canvas(w + d + PAD * 2, h + ((w + d) >> 1) + PAD * 2);
   use(g, d + PAD, h + PAD);
   i.def[part](s);
-  outline(g);
+  if (ITEMS[i.id] === i.def) tintLine(g);
+  else outline(g);
   c = { c: g.canvas, g, ox: d + PAD, oy: h + PAD };
   itemCache.set(id, c);
   return c;
@@ -219,6 +220,8 @@ function drawTv(t) {
   g.fillRect(6, 9 - j, 2, 2);
   g.fillStyle = 'rgba(255,255,255,.12)';
   g.fillRect(0, Math.floor(t * 9) % 13, 16, 1);
+  // 显像管的圆角
+  for (const [x, y] of [[0, 0], [15, 0], [0, 12], [15, 12]]) g.clearRect(x, y, 1, 1);
 }
 // 贴到物体朝左下 / 右下的面上
 function blitFace(g, img, side, x, y, z, ox, oy) {

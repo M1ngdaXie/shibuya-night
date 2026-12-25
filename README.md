@@ -70,6 +70,7 @@ node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
 | 车流密度 | `js/highway/drive.js` 的 `recycleTraffic` |
 | 警车强度 | `js/highway/police.js` 的 `copSpeed`、`copTarget`、`placeBlock` |
 | 家具的样子和位置 | `js/room/items.js` 的 `ITEMS` |
+| 家具的配色、木纹、轮廓 | `js/room/craft.js` 的 `TONE`、`grain`、`tintLine` |
 | 终端命令 | `js/os/terminal.js` 的 `CMD`，说明留空就是隐藏命令 |
 | 小人的衣服 | `js/room/art.js` 的 `OUTFITS` |
 | 跑车配色 | `js/vehicles/models.js` 的 `COUPES` |
