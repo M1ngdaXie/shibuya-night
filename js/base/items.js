@@ -98,9 +98,7 @@ const HIDE_ITEMS = {
       // 旧 CRT 终端
       q3(3, 3, 19, 14, 23, 15, '#d8d0bc', '#c0b6a0', '#9a917e');
       sideL(5, 17, 0, 25, 15, 12, '#2a2c34');
-      q3(25, 5, 5, 6, 23, 10, '#4a4e64', '#30334a', '#232639');
-      sideL(26, 11, 0, 27, 3, 4, '#8a93ae');
-      sideL(26, 11, 0, 24, 3, 2, '#8a93ae');
+      for (const q of gadgetsOn('console')) q.paint?.();
       // 咖啡、能量饮料、耳机、小花的摆件
       cyl(34, 16, 23, 5, 2.6, ['#ff8ac0', '#e0509a', '#a83a74'], '#3a2018');
       cyl(64, 6, 23, 7, 1.8, ['#8dff9a', '#3fc060', '#2a8a48'], '#dfe6ea');
@@ -322,9 +320,9 @@ const HIDE_ITEMS = {
         for (let k = 0; k < 8; k++)
           flat(10 + k * 3 - (r & 1), 9 + r * 2.5, 12 + k * 3 - (r & 1), 10.5 + r * 2.5, 24, '#e8e0cc');
       // 纸带和密码本
-      q3(34, 6, 4, 8, 18, 1, '#f4ead8', '#d0c4ac', '#b0a48c');
-      flat(2, 6, 7, 14, 18, '#3f7a6a');
-      flat(3, 8, 6, 9, 18, '#ffe07a');
+      for (const q of gadgetsOn('cipher')) q.paint?.();
+      flat(34, 6, 39, 14, 18, '#3f7a6a');
+      flat(35, 8, 38, 9, 18, '#ffe07a');
       sideL(3, 20, 0, 9, 4, 7, '#f4ead8');
       sideL(3, 20, 0, 5, 3, 4, '#f4ead8');
     },
@@ -335,7 +333,7 @@ const HIDE_ITEMS = {
       for (let k = 0; k < 7; k++)
         led(g, i, ox, oy, 11 + k * 3, 8, 25, k === ((hash(n, 9) * 7) | 0) ? '#ffe27a' : '#5a5030', 2, 2);
     },
-    spots: { cat: [36, 10, 18] },
+    spots: { cat: [20, 12, 24] },
     stand: [20, 27, 3],
     tap: (i, then) =>
       then(() =>
@@ -425,11 +423,17 @@ const HIDE_ITEMS = {
       q3(3, 9, 11, 11, 11, 1, '#e8dcc4', '#c4b498', '#a89a80');
       for (let j = 0; j < 4; j++) flat(5 + j, 11 + j, 12, 12 + j, 12, j ? '#ffc24a' : '#c9803f');
       flat(9, 13, 10, 14, 12, '#d9402f');
-      q3(12, 2, 9, 7, 11, 1, '#3a3f58', '#2a2e42', '#1e2132');
-      q3(12, 1, 9, 1, 12, 7, '#4a4e64', '#30334a', '#232639');
-      sideL(13, 2, 0, 13, 7, 5, '#7fe0ff');
-      sideL(14, 2, 0, 16, 4, 1, '#fff');
-      sideL(14, 2, 0, 14, 3, 1, '#ff6ab0');
+      // MacBook：银色，薄薄一片
+      q3(10, 3, 13, 9, 11, 1, '#e4e7ee', '#b8bcc8', '#9a9eac');
+      for (let y = 5; y < 8; y++)
+        for (let x = 11; x < 22; x += 2) flat(x + (y & 1), y, x + 1 + (y & 1), y + 1, 12, '#3a3f4e');
+      flat(14, 9, 19, 11, 12, '#c8ccd6');
+      q3(10, 2, 13, 1, 12, 10, '#f4f6fa', '#c8ccd6', '#a8acba');
+      sideL(11, 3, 0, 13, 11, 8, '#1a2040');
+      sideL(12, 3, 0, 14, 9, 6, '#4a6ae0');
+      sideL(12, 3, 0, 17, 5, 3, '#c070e0');
+      sideL(15, 3, 0, 14, 6, 2, '#ff9a7a');
+      sideL(13, 3, 0, 18, 4, 1, '#fff');
       cyl(18, 15, 11, 6, 1.7, ['#ff8a9a', '#d9405a', '#a02c44'], '#dfe6ea');
     },
     spots: { cat: [9, 14, 12] },
@@ -532,4 +536,34 @@ const HIDE_ITEMS = {
     tap: (i, then) => then(() => note(pick(['烙铁还热着，小心', '少了一把十字螺丝刀，多半是小花推下去的']))),
   },
 };
+Object.assign(HIDE_ITEMS, {
+  amp: {
+    n: '吉他音箱',
+    w: 14,
+    d: 11,
+    h: 34,
+    x: 60,
+    y: 136,
+    draw() {
+      q3(0, 0, 14, 11, 0, 20, '#3a3a48', '#24242e', '#1a1a22');
+      sideL(1, 11, 0, 2, 12, 11, '#4a4a58');
+      for (let z = 2; z < 13; z += 2)
+        for (let x = 1; x < 13; x += 2) sideL(x + ((z >> 1) & 1), 11, 0, z, 1, 1, '#33333f');
+      sideL(1, 11, 0, 14, 12, 4, '#d8b860');
+      for (let i = 0; i < 4; i++) sideL(2 + i * 2, 11, 0, 15, 1, 2, '#24242e');
+      sideL(1, 11, 0, 13, 12, 1, '#e8e8f0');
+    },
+    live(g, i, ox, oy) {
+      led(g, i, ox, oy, 11, 11, 15, base.music ? '#ff3b4e' : '#5a2a30', 2, 2);
+      if (base.music && base.t % 1.4 < 1 / 50) emote('note', me);
+    },
+    spots: { cat: [7, 5, 20] },
+    stand: [6, 18, 3],
+    tap: (i, then) =>
+      then(() => {
+        togglePunk();
+        note(base.music ? '音箱嗡的一声，吉他冲了出来' : '音箱关了，耳朵还在响');
+      }),
+  },
+});
 const HIDE_LIKES = ['rack2', 'rack2', 'cot', 'bean', 'crates', 'console', 'vend', 'arcade'];

@@ -140,7 +140,8 @@ function initGame() {
   $('quit').onclick = $('back').onclick = () =>
     fade(() => {
       leaveGame();
-      if (room.toGame) backToDesk();
+      if (room.toGame === 'base') backToBase();
+      else if (room.toGame) backToDesk();
       room.toGame = false;
     });
   $('again').onclick = () => {

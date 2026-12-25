@@ -2,6 +2,7 @@
 function buildBase() {
   if (base.ready) return;
   buildHide();
+  buildPosters();
   base.items = Object.entries(HIDE_ITEMS).map(([id, def]) => ({ id, def, x: def.x, y: def.y }));
   base.ready = true;
 }
@@ -62,6 +63,17 @@ function catArrive() {
     cat.pose = 'sit';
     cat.wait = 0.4;
   };
+}
+// 从地下的街机进的游戏，退出后还站在街机前
+function backToBase() {
+  enterRoom();
+  if (base.withCat) cat.at = 'lift';
+  arriveBase();
+  const [x, y, dir] = besides(item('arcade'));
+  Object.assign(me, { x, y, dir, path: [], then: null });
+  if (base.withCat) Object.assign(cat, { x: 110, y: 76, path: [], then: null, pose: 'sit', wait: 3 });
+  Object.assign(cam, roomCamTarget());
+  note('街机屏幕上还闪着你的分数');
 }
 function leaveBase() {
   goTo(12, GATE.y + 12, () => {
@@ -228,7 +240,9 @@ function lightBase(g, ox, oy) {
   light(L, ...P3(140, 62, 28), 48, '#ffc070', 0.6 * dip);
   light(L, ...P3(24, 50, 40), 60, '#ffa860', 0.62 * dip);
   light(L, ...P3(72, 86, 14), 44, '#ffc890', 0.5);
-  light(L, ...P3(FAN.x, 4, FAN.z), 34, '#ff9a5a', 0.4 + Math.sin(t * 10) * 0.06);
+  light(L, ...P3(166, 8, 92), 46, '#fff0dc', 0.6 * dip);
+  light(L, ...P3(12, 6, 54), 26, '#e8f0ff', 0.5 * dip);
+  light(L, ...P3(4, FAN.y, FAN.z), 34, '#ff9a5a', 0.4 + Math.sin(t * 10) * 0.06);
   light(L, ...P3(4, GATE.y + 13, 34), 60, '#ffe0a0', 0.85);
   light(L, ...P3(22, GATE.y + 13, 0), 40, '#ffd890', 0.45);
   // 街面漏下来的光：一束冷色，跟着霓虹变
@@ -379,6 +393,7 @@ function renderBase() {
   drawFan(g, ox, oy, t);
   drawHideLift(g, ox, oy);
   drawNeonCat(g, ox, oy, t);
+  drawPosters(g, ox, oy);
   drawScreenWall(g, ox, oy);
   drawBaseShadows(ox, oy);
   drawPuddle(g, ox, oy, t);
@@ -390,6 +405,7 @@ function renderBase() {
         im = itemSprite(i, 'draw');
       g.drawImage(im.c, i.x - i.y + ox - im.ox, ((i.x + i.y) >> 1) + oy - im.oy);
       i.def.live?.(g, i, ox, oy);
+      for (const q of gadgetsOn(i.id)) q.live?.(g, i, ox, oy);
       if (me.seat === i) drawMe(g, ox, oy);
       if (here(cat) && (cat.on === i || cat.jump?.on === i)) drawCat(g, ox, oy);
     }
@@ -437,6 +453,7 @@ function pickBaseWall(s, y) {
       z = wy / 2 - y;
     if (wy > GATE.y - 4 && wy < GATE.y + GATE.w + 4 && z > 0 && z < GATE.h + 14) return { wall: 'gate' };
     if (wy > TUN.y && wy < TUN.y + TUN.w && z > TUN.z && z < TUN.z + TUN.h) return { wall: 'tunnel' };
+    if (Math.hypot(wy - FAN.y, z - FAN.z) < FAN.r + 2) return { wall: 'fan' };
     if (wy > 4 && wy < 36 && z > 43 && z < 71) return { wall: 'board' };
     if (wy > 30 && wy < 124 && z > 72 && z < 94) return { wall: 'spray' };
   } else {
@@ -445,12 +462,14 @@ function pickBaseWall(s, y) {
     if (hit) return { screen: hit };
     if (s > 24 && s < 36 && z > 37 && z < 58) return { wall: 'phone' };
     if (s > 3 && s < 28 && z > 56 && z < 88) return { wall: 'neon' };
-    if (Math.hypot(s - FAN.x, z - FAN.z) < FAN.r + 2) return { wall: 'fan' };
+    const poster = POSTERS.find((p) => s >= p.x - 1 && s < p.x + 19 && z >= p.z - 1 && z < p.z + 26);
+    if (poster) return { poster };
   }
   return null;
 }
 function tapBaseWall(h) {
   const go = (x, y, dir, fn) => goTo(x, y, () => ((me.dir = dir), fn()));
+  if (h.poster) return showPoster(h.poster);
   if (h.screen) return flipChannel(h.screen);
   if (h.wall === 'gate') leaveBase();
   else if (h.wall === 'tunnel')
@@ -501,5 +520,6 @@ function initBase() {
     if (secret.open) return boardLift();
     openSecret('again');
   };
+  initPosters();
   if (secret.found) document.body.classList.add('found');
 }

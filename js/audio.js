@@ -118,6 +118,7 @@ const sound = {
     if (!this.on) return;
     const t = this.ctx.currentTime;
     stepLofi();
+    stepPunk();
     // 雨声是两层柔和的噪声。街上用原来的比例；屋里少一点尖的，多一点厚的，开窗后变亮
     const open = room.state.window && room.at === 'home',
       deep = room.at !== 'home',

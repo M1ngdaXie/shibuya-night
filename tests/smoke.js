@@ -154,9 +154,15 @@ const hideout = () => {
     if (base.train.on && !was) trains++;
     was = base.train.on;
   }
+  // 从地下街机进游戏，退出后还在地下
+  launchGame('hw');
+  $('quit').click();
+  const backAt = room.at;
+  for (const p of POSTERS) showPoster(p);
+  for (const q of GADGETS) if (q.id !== 'book') (q.tap(), go(8));
   leaveBase();
   go(25);
-  return { opened, arrived, unreachable, catSpots: catSpots.size, trains, back: room.at, closed: secret.k === 0, cat: cat.at };
+  return { opened, arrived, backAt, unreachable, catSpots: catSpots.size, trains, back: room.at, closed: secret.k === 0, cat: cat.at };
 };
 
 (async () => {
@@ -175,7 +181,7 @@ const hideout = () => {
   };
   const [s, h, d, r, o, u] = await Promise.all([street, highway, delivery, home, desktop, hideout].map(run));
   assert(u.opened && u.closed && u.trains >= 2 && u.catSpots >= 3);
-  assert.deepStrictEqual([u.arrived, u.unreachable, u.back, u.cat], ['base', [], 'home', 'home']);
+  assert.deepStrictEqual([u.arrived, u.backAt, u.unreachable, u.back, u.cat], ['base', 'base', [], 'home', 'home']);
   assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);
   assert.strictEqual(s.carHitsPerson, 0);
   assert(h.ended && h.chased && h.checkpoints >= 1 && Number.isFinite(h.score));

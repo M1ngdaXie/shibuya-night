@@ -1,7 +1,7 @@
 // 基地外壳：废弃的地铁设备室。水泥墙、旧瓷砖、管道、涂鸦，和一扇朝着隧道的窗
 const TUN = { y: 40, w: 68, z: 34, h: 36 }; // 左墙上朝隧道的窗
 const GATE = { y: 128, w: 26, h: 66, deep: 24 }; // 左墙上的货梯门
-const FAN = { x: 165, z: 92, r: 12 };
+const FAN = { y: 18, z: 87, r: 11 }; // 左墙上的排风扇
 const NEONCAT = { x: 7, z: 66 };
 const DRAIN = { x: 128, y: 112 }; // 雨从街面的格栅漏下来，落在这里
 // 墙上的大字：每个字母正着写，只让字与字之间沿墙面错落，才认得出来
@@ -444,19 +444,19 @@ function drawHideWindow(g, ox, oy) {
 }
 function drawFan(g, ox, oy, t) {
   use(g, ox, oy);
-  const { x, z, r } = FAN;
-  onR(x - r - 2, z - r - 2, r * 2 + 4, r * 2 + 4, '#4a5168');
-  onR(x - r - 1, z + r + 1, r * 2 + 2, 1, '#7a84a0');
+  const { y, z, r } = FAN;
+  onL(y - r - 2, z - r - 2, r * 2 + 4, r * 2 + 4, '#4a5168');
+  onL(y - r - 1, z + r + 1, r * 2 + 2, 1, '#7a84a0');
   for (let i = -r; i <= r; i++) {
     const k = Math.round(Math.sqrt(r * r - i * i));
     for (let q = -k; q < k; q++) {
       const a = Math.atan2(q, i) + t * 2.6,
         d = Math.hypot(i, q);
       const blade = mod(a + d * 0.07, Math.PI / 2) < 0.75;
-      onR(x + i, z + q, 1, 1, d < 3 ? '#8a92aa' : blade ? '#2a2e40' : '#c87a4a');
+      onL(y + i, z + q, 1, 1, d < 3 ? '#8a92aa' : blade ? '#2a2e40' : '#c87a4a');
     }
   }
-  for (const i of [-6, 0, 6]) onR(x + i, z - r, 1, r * 2, 'rgba(30,34,50,.8)');
+  for (const i of [-6, 0, 6]) onL(y + i, z - r, 1, r * 2, 'rgba(30,34,50,.8)');
 }
 // 霓虹：猫头里一个钥匙孔，基地的标志
 const NEON_ART = [

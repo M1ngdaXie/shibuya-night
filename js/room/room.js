@@ -560,6 +560,7 @@ function roomTap(e) {
     s = room.state;
   if (room.edit || secret.t >= 0) return;
   if (h.cat) petCat();
+  else if (room.at === 'base' && h.i && pickGadget(...at)) pickGadget(...at).tap();
   else if (h.wall === 'nook') boardLift();
   else if (h.i?.id === 'shelf' && onBook(...at)) pullBook();
   else if (h.i) useItem(h.i);

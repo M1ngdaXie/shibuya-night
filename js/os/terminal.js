@@ -336,6 +336,7 @@ function openTerm(body, win) {
       '',
       (a) => {
         if (!/^(sesame|芝麻)$/i.test(a.join(''))) return say('open: 要念对那句话才行', 'err');
+        if (room.at !== 'home') return say('你已经在下面了');
         say('身份确认：小花的铲屎官\n正在松开门闩……\n去看看书架', 'hi');
         setTimeout(() => {
           if (!os.open) return;

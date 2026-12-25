@@ -505,6 +505,22 @@ button:active {
   color: #d8fffa;
 }
 
+#poster {
+  top: 50%;
+  width: min(300px, calc(100vw - 32px));
+  border-color: #4fe8e0;
+  z-index: 5;
+}
+#poster canvas {
+  position: static;
+  display: block;
+  width: auto;
+  margin: 0 auto 12px;
+  height: min(336px, 52vh);
+  image-rendering: pixelated;
+  border: 6px solid #f4f6fa;
+}
+
 /* 还没出声时，提醒一下可以打开 */
 #snd[aria-pressed="false"],
 .room #bar #snd[aria-pressed="false"] {

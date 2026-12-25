@@ -351,10 +351,12 @@ function backToDesk() {
 }
 function launchGame(map) {
   fade(() => {
+    const from = room.at === 'base' ? 'base' : true;
+    base.withCat = cat.at === 'base';
     closeOS();
     exitRoom();
     enterGame(map);
-    room.toGame = true;
+    room.toGame = from;
   });
 }
 
