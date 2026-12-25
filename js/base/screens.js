@@ -35,6 +35,7 @@ function shoot(into, x, y, w, h, draw) {
 let shotN = 0;
 function updateFeeds() {
   shotN++;
+  if (ctl.open && shotN % 2 === 0) shootConsole();
   const showing = (k) => SCREENS.some((s) => s.ch === k);
   if (shotN & 1 && showing(0)) shoot(camC.city, CX, CY, 174, 111, renderCity);
   else if (shotN % 4 === 0 && showing(1)) upstairs(() => shoot(camC.home, 13, 40, 232, 148, renderRoom));

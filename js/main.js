@@ -9,6 +9,7 @@ function step(dt) {
   if (st.rain < 0.004) st.rain = 0;
   const w = Math.min(1, st.rain * 2.2);
   st.wet += clamp(w - st.wet, -dt / 14, dt / 4); // 湿得快，干得慢
+  stepCity(dt);
   if (game.map === 'room') {
     stepRoom(dt);
     stepRain(dt, st.rain, view);

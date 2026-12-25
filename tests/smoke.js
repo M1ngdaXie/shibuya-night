@@ -120,6 +120,44 @@ const desktop = () => {
 
 // 加密机：能原样解开，钥匙不对或密文被改就打不开
 // 地下基地：开暗门、坐货梯、每件东西都走得到、猫会活动、列车会来、能回到小屋
+// 控制台：信号灯听指挥，停电和恢复都能画出来，恢复后画面和原来一样
+const control = () => {
+  exitRoom();
+  const shot = () => {
+    render();
+    const d = G.getImageData(0, 0, view.w, view.h).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) n += d[i] + d[i + 1] + d[i + 2];
+    return n;
+  };
+  const go = (s) => {
+    for (let i = 0; i < s * 30; i++) step(1 / 30);
+  };
+  const held = {};
+  for (const k of ['x', 'y', 'walk', 'stop']) {
+    forceSignal(k);
+    go(40);
+    held[k] = sig.phase === (k === 'stop' ? 'clear' : k);
+  }
+  forceSignal('auto');
+  go(15);
+  const moving = sig.phase !== 'clear' || sig.t < 14;
+  // 停住时间，只比较灯光
+  const before = shot();
+  for (const k in power) Object.assign(power[k], { on: false, flick: 0 });
+  const dark = shot();
+  for (const k in power) Object.assign(power[k], { on: true, flick: 0 });
+  const after = shot();
+  setPower('n', false);
+  go(250);
+  const repaired = power.n.on;
+  cityText.sign = signText('ｈａｎａ 7！');
+  cityText.msg = '小花 🐱';
+  const typed = cityText.sign === 'HANA 7';
+  render();
+  return { ...held, moving, darker: dark < before * 0.75, restored: Math.abs(after / before - 1) < 0.02, repaired, typed };
+};
+
 const cipher = async () => {
   const text = '小花今晚吃罐头 🐱\n完毕',
     a = await sealText(text, '钥匙 one'),
@@ -204,8 +242,9 @@ const hideout = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o, u, c] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher].map(run));
+  const [s, h, d, r, o, u, c, k] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control].map(run));
   assert(Object.values(c).every(Boolean));
+  assert(Object.values(k).every(Boolean));
   assert(u.opened && u.closed && u.trains >= 2 && u.catSpots >= 3);
   assert.deepStrictEqual([u.arrived, u.backAt, u.unreachable, u.back, u.cat], ['base', 'base', [], 'home', 'home']);
   assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);

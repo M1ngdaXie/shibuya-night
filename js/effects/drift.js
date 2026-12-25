@@ -53,6 +53,7 @@ function startDrift() {
 
 function requestDrift() {
   if (drift.on || sig.phase === 'drift') return;
+  forceSignal('auto');
   drift.want = true;
   if (sig.phase === 'x' || sig.phase === 'y') setPhase('clear');
   if (sig.phase === 'clear') sig.next = 'drift';

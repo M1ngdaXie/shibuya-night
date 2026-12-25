@@ -29,16 +29,8 @@ const TREES = [
   [200, 200],
 ].map(([x, y]) => ({ x, y, o: hash(x, y) }));
 
-function buildCity() {
-  paintGround();
-  layout();
-  const order = blds.sort((a, b) => a.x0 + a.y0 - b.x0 - b.y0);
-  for (const l of ['n', 'ew', 's']) {
-    use(layer[l]);
-    for (const b of order) if (b.l === l) drawBuilding(b);
-    if (l === 'n') drawHero();
-  }
-  // 倒影：把同样的建筑沿地面线翻转，再上下拉出水痕
+// 倒影：把同样的建筑沿地面线翻转，再上下拉出水痕。zone 只画某个街区的
+function paintReflection(into, zone) {
   const raw = canvas(WW, WH);
   use(raw, CX, CY, true);
   const fade = (b) => {
@@ -50,27 +42,39 @@ function buildCity() {
     raw.globalCompositeOperation = 'source-over';
   };
   for (const l of ['n', 'ew', 's']) {
-    for (const b of order)
-      if (b.l === l) {
+    for (const b of blds)
+      if (b.l === l && (!zone || zoneOf(b.x0, b.y0) === zone)) {
         drawBuilding(b);
         fade(b);
       }
-    if (l === 'n') {
+    if (l === 'n' && (!zone || zone === 'n')) {
       drawHero();
       fade(HERO);
     }
   }
-  layer.refl.globalAlpha = 0.26;
-  layer.refl.globalCompositeOperation = 'lighter';
-  for (const d of [-5, -2, 0, 3, 7]) layer.refl.drawImage(raw.canvas, 0, d);
+  into.globalAlpha = 0.26;
+  into.globalCompositeOperation = 'lighter';
+  for (const d of [-5, -2, 0, 3, 7]) into.drawImage(raw.canvas, 0, d);
+}
+
+function buildCity() {
+  paintGround();
+  layout();
+  blds.sort((a, b) => a.x0 + a.y0 - b.x0 - b.y0);
+  for (const l of ['n', 'ew', 's']) {
+    use(layer[l]);
+    for (const b of blds) if (b.l === l) drawBuilding(b);
+    if (l === 'n') drawHero();
+  }
+  paintReflection(layer.refl);
   for (const l of LAMPS)
     glows.push(
-      { x: l.x, y: l.y, z: 30, r: 16, c: '#ffe0a0', a: 0.8 },
-      { x: l.x, y: l.y, z: 0, r: 34, c: '#ffb765', a: 0.28 },
+      { zone: 'lamps', x: l.x, y: l.y, z: 30, r: 16, c: '#ffe0a0', a: 0.8 },
+      { zone: 'lamps', x: l.x, y: l.y, z: 0, r: 34, c: '#ffb765', a: 0.28 },
     );
-  for (const t of TREES) glows.push({ x: t.x, y: t.y, z: 16, r: 24, c: '#ffc56b', a: 0.3 });
-  for (const t of STALLS) glows.push({ x: t.x1, y: t.y1, z: 8, r: 40, c: '#ffb05f', a: 0.5 });
-  for (const [x, y] of VENDING) glows.push({ x, y, z: 8, r: 18, c: '#c4e8ff', a: 0.45 });
+  for (const t of TREES) glows.push({ zone: 'rest', x: t.x, y: t.y, z: 16, r: 24, c: '#ffc56b', a: 0.3 });
+  for (const t of STALLS) glows.push({ zone: 'rest', x: t.x1, y: t.y1, z: 8, r: 40, c: '#ffb05f', a: 0.5 });
+  for (const [x, y] of VENDING) glows.push({ zone: 'rest', x, y, z: 8, r: 18, c: '#c4e8ff', a: 0.45 });
   layer.glow.globalCompositeOperation = 'lighter';
   for (const o of glows) glowAt(layer.glow, o.x - o.y + CX, (o.x + o.y) / 2 - o.z + CY, o.r, o.c, o.a * 0.6);
 }

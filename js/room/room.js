@@ -688,7 +688,7 @@ function initRoom() {
     room.follow = true;
     Object.assign(cam, roomCamTarget(), { vx: 0, vy: 0 });
   };
-  $('home').onclick = () => fade(enterRoom);
+  $('home').onclick = () => fade(base.out ? backToBase : enterRoom);
   $('out').onclick = leaveRoom;
   $('edit').onclick = () => setEdit(!room.edit);
   $('tidy').onclick = () => {

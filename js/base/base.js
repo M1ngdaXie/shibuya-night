@@ -73,7 +73,9 @@ function backToBase() {
   Object.assign(me, { x, y, dir, path: [], then: null });
   if (base.withCat) Object.assign(cat, { x: 110, y: 76, path: [], then: null, pose: 'sit', wait: 3 });
   Object.assign(cam, roomCamTarget());
-  note('街机屏幕上还闪着你的分数');
+  note(base.out ? '涩谷还亮着，或者还黑着。都由你说了算' : '街机屏幕上还闪着你的分数');
+  base.out = false;
+  $('home').textContent = '回家';
 }
 function leaveBase() {
   goTo(12, GATE.y + 12, () => {
@@ -126,6 +128,7 @@ function arriveHome() {
 }
 // 不管人在哪，立刻回到小屋的状态。回家、进游戏时用
 function resetPlace() {
+  if (ctl.open) closeConsole();
   ride.on = false;
   document.body.classList.remove('lift', 'base');
   if (!room.home) return;
@@ -501,10 +504,10 @@ function tapBaseWall(h) {
 // 坐到控制台前：键盘噼里啪啦，密文刷得飞快
 function sitConsole() {
   const c = item('seat');
-  if (me.act === 'hack') return flipChannel(SCREENS[0]);
+  if (me.act === 'hack') return openConsole();
   goTo(c.x + 7, c.y + 18, () => {
     sit(c, 'hack', 3);
-    note('坐下了。点屏幕换频道');
+    setTimeout(() => me.act === 'hack' && openConsole(), 450);
   });
 }
 // 地下的镜头：墙更高，坐到控制台前就抬头看屏幕
@@ -522,5 +525,6 @@ function initBase() {
   };
   initPosters();
   initCipher();
+  initConsole();
   if (secret.found) document.body.classList.add('found');
 }

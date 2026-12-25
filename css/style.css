@@ -626,6 +626,98 @@ button:active {
   opacity: 0.6;
 }
 
+#ctrl {
+  top: 50%;
+  width: min(480px, calc(100vw - 16px));
+  max-height: calc(100vh - 12px);
+  max-height: calc(100dvh - 12px);
+  overflow: auto;
+  padding: 10px 12px 12px;
+  background: #1b1e2ef5;
+  border-color: #6a7290;
+  box-shadow: 0 5px 0 #0c0d18;
+  z-index: 5;
+}
+#ctrl canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  border: 4px solid #0c0d18;
+  image-rendering: pixelated;
+}
+#ctrl h3 {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #9aa4c8;
+  text-align: left;
+}
+#ctrl p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #7fffd8;
+}
+#ctrl .seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+#ctrl .seg button {
+  flex: 1 1 18%;
+  min-width: 62px;
+  height: 40px;
+  padding: 0 4px;
+  font-size: 14px;
+  background: #343a56;
+  box-shadow: inset -3px -3px 0 #22263c;
+}
+#ctrl .seg button:hover {
+  background: #434b6e;
+}
+#ctrl #ctlook button[aria-pressed="true"],
+#ctrl #ctsig button[aria-pressed="true"] {
+  background: #3fc6b8;
+  color: #0c1a20;
+  box-shadow: inset -3px -3px 0 #23877e;
+}
+/* 供电开关：亮着是黄灯，断了是灭的 */
+#ctpow button::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  background: #55304a;
+}
+#ctpow button[aria-pressed="true"]::before {
+  background: #ffd86a;
+}
+#ctrl #ctpow button[data-k=""] {
+  flex-basis: 100%;
+  background: #b8323f;
+  box-shadow: inset -3px -3px 0 #7c1f2a;
+}
+#ctpow button[data-k=""]::before {
+  display: none;
+}
+#ctrl input {
+  flex: 1 1 45%;
+  min-width: 0;
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 16px;
+  color: #ffe0ee;
+  background: #0f1020;
+  border: 2px solid #6a7290;
+  border-radius: 0;
+}
+#ctrl #ctset {
+  background: #d6377f;
+  box-shadow: inset -3px -3px 0 #96245a;
+}
+
 /* 还没出声时，提醒一下可以打开 */
 #snd[aria-pressed="false"],
 .room #bar #snd[aria-pressed="false"] {

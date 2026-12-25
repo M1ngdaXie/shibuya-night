@@ -244,13 +244,13 @@ function drawOutside(t, rain, dt) {
     g.fillRect(b.x, h - b.h, b.w, b.h);
     for (let y = h - b.h + 2; y < h - 1; y += 3)
       for (let x = b.x + 1; x < b.x + b.w - 1; x += 2)
-        if (hash(x, y) > 0.55 + 0.12 * Math.sin(t * 0.05 + b.s)) {
+        if (hash(x, y) > (allDark() ? 0.4 : 0) + 0.55 + 0.12 * Math.sin(t * 0.05 + b.s)) {
           g.fillStyle = hash(y, x) > 0.7 ? '#9fdcff' : '#ffcf7a';
           g.fillRect(x, y, 1, 1);
         }
   }
-  // 近处的霓虹招牌
-  const on = Math.sin(t * 1.7) > -0.9 || Math.sin(t * 23) > 0;
+  // 近处的霓虹招牌。涩谷停电时，从窗口也看得到
+  const on = !allDark() && (Math.sin(t * 1.7) > -0.9 || Math.sin(t * 23) > 0);
   g.fillStyle = on ? '#ff4f9a' : '#5a2450';
   g.fillRect(6, 20, 5, 17);
   g.fillStyle = on ? '#ffd0e4' : '#7a3a60';

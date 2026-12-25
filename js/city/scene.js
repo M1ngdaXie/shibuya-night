@@ -13,7 +13,7 @@ function drawProps(g, ox, oy) {
         const [s, q] = at(l.x, l.y);
         g.fillStyle = '#77709f';
         g.fillRect(s, q - 30, 1, 30);
-        g.fillStyle = '#fff3cf';
+        g.fillStyle = lit('lamps') ? '#fff3cf' : '#5a5478';
         g.fillRect(s - 1, q - 32, 3, 2);
       },
     });
@@ -125,7 +125,7 @@ function drawWetGround(g, ox, oy) {
   r.globalCompositeOperation = 'source-over';
   r.globalAlpha = 1;
   r.clearRect(0, 0, w, h);
-  cityBlit(r, layer.refl);
+  blitRefl(r);
   r.globalAlpha = 0.75;
   blitScreen(r, ox, oy, true);
   const amp = 0.6 + rain * 1.6;
@@ -215,7 +215,7 @@ function paintActors(g, list, ox, oy) {
 function drawBlinkers(g, l, ox, oy) {
   const { t } = st;
   flickers.forEach((f, i) => {
-    if (f.l === l && Math.sin(t * 1.3 + i * 4) > 0.82 && Math.sin(t * 31 + i) > 0) f.p(false);
+    if (f.l === l && lit(f.z) && Math.sin(t * 1.3 + i * 4) > 0.82 && Math.sin(t * 31 + i) > 0) f.p(false);
   });
   for (const b of beacons)
     if (b.l === l && (t + b.o) % 2 < 1) {
@@ -254,11 +254,12 @@ function renderCity() {
   // 分三层遮挡：后方建筑 → 远侧街道 → 东西建筑 → 路口 → 南侧屋顶
   use(g, ox, oy);
   const { far, near } = collectActors(g, ox, oy);
-  cityBlit(g, layer.n);
+  blitLayer(g, 'n');
+  drawSign(g, ox, oy);
   blitScreen(g, ox, oy, false);
   drawBlinkers(g, 'n', ox, oy);
   paintActors(g, far, ox, oy);
-  cityBlit(g, layer.ew);
+  blitLayer(g, 'ew');
   drawBlinkers(g, 'ew', ox, oy);
   paintActors(g, near, ox, oy);
   cityBlit(g, layer.s);
@@ -266,9 +267,10 @@ function renderCity() {
 
   g.globalCompositeOperation = 'lighter';
   g.globalAlpha = 0.75 + st.rain * 0.25;
-  cityBlit(g, layer.glow);
+  blitGlow(g);
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
+  drawBlackout(g);
   drawWeather(g, st.rain);
   drawOver(g, ox, oy);
 }

@@ -172,7 +172,7 @@ function drawBuilding(b) {
   for (const a of b.signs || []) {
     if (a[0] === 'blade') {
       const p = blade(b, ...a.slice(1, 6));
-      if (a[6] && !P.m) flickers.push({ p, l: b.l });
+      if (a[6] && !P.m) flickers.push({ p, l: b.l, z: zoneOf(b.x0, b.y0) });
     } else board(b, ...a.slice(1));
   }
 }

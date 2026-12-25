@@ -96,6 +96,22 @@
       <div class="row"><button id="crun">加密</button><button id="cclose">关闭</button></div>
       <p class="fine">AES-256。全部在你的浏览器里完成，不上传，不保存，关掉就忘。</p>
     </div>
+    <div id="ctrl" class="card" hidden>
+      <canvas id="ctcam" width="224" height="126" aria-label="涩谷实时画面"></canvas>
+      <div id="ctlook" class="seg" role="group" aria-label="镜头"></div>
+      <p id="ctnote" role="status">选一处动手，画面是实时的</p>
+      <h3>供电</h3>
+      <div id="ctpow" class="seg"></div>
+      <h3>招牌</h3>
+      <div class="seg two">
+        <input id="ctsign" maxlength="12" placeholder="楼顶，7 个字母" aria-label="楼顶招牌" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <input id="ctmsg" maxlength="40" placeholder="大屏幕，写什么都行" aria-label="大屏幕字幕" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="seg"><button id="ctset">换上去</button><button id="ctreset">恢复原样</button></div>
+      <h3>信号灯</h3>
+      <div id="ctsig" class="seg"></div>
+      <div class="seg last"><button id="ctdrift">来辆漂移车</button><button id="ctbolt">来道雷</button><button id="ctgo">上街看看</button><button id="ctclose">关闭</button></div>
+    </div>
     <div id="toast"></div>
     <div id="heat" hidden></div>
     <div id="pad">
@@ -112,6 +128,7 @@
     <script src="js/city/shops.js"></script>
     <script src="js/city/buildings.js"></script>
     <script src="js/city/ground.js"></script>
+    <script src="js/city/control.js"></script>
     <script src="js/city/screen.js"></script>
     <script src="js/city/build.js"></script>
     <script src="js/city/signals.js"></script>
@@ -152,6 +169,7 @@
     <script src="js/base/items.js"></script>
     <script src="js/base/pgp.js"></script>
     <script src="js/base/cipher.js"></script>
+    <script src="js/base/console.js"></script>
     <script src="js/base/base.js"></script>
     <script src="js/os/desktop.js"></script>
     <script src="js/os/mines.js"></script>

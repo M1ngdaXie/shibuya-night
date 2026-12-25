@@ -3,6 +3,7 @@
 const CAT = ['#.......#', '##.....##', '#########', '#########', '##.###.##', '#########', '####.####', '.#######.'];
 
 function drawScreen(t) {
+  if (drawTakeover(t)) return;
   const g = screen,
     W = SCR.w * 2,
     H = SCR.h,

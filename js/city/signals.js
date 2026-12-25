@@ -11,6 +11,7 @@ function setPhase(p) {
 }
 
 function requestWalk() {
+  forceSignal('auto');
   if (sig.phase === 'x' || sig.phase === 'y') {
     sig.next = 'walk';
     setPhase('clear');
@@ -21,7 +22,7 @@ const boxBusy = () => lanes.some((l) => l.cars.some((c) => c.s > -R - 30 && c.s 
 
 function stepSignal(dt) {
   sig.t += dt;
-  if (game.on) return;
+  if (game.on || stepForced()) return;
   const { phase, t } = sig;
   if (phase === 'x' && t > 9) {
     sig.next = 'y';
