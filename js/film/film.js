@@ -73,16 +73,16 @@ function onRoute(t) {
   return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, s, h, a: h + s * 0.82, i: a, v: q.v };
 }
 const CAST = [
-  { c: COUPES[0], lag: 0 },
-  { c: COUPES[5], lag: 0.52 },
-  { c: COUPES[2], lag: 1.06 },
+  { c: { a: '#ff7a1f', b: '#15131a', n: '#ff9a4a', hood: 1 }, lag: 0 },
+  { c: { a: '#c8242e', b: '#e8ecf0', n: '#ff5a4a', st: 1 }, lag: 0.52 },
+  { c: { a: '#39465c', b: '#aebccc', n: '#6ab0d0', st: 1 }, lag: 1.06 },
 ];
 const carsAt = (t) => CAST.map((k) => ({ ...onRoute(t - k.lag), c: k.c, t: 'coupe' }));
 
 // ---------- 人群 ----------
 function castCrowd() {
   film.crowd = [];
-  for (let i = 0; i < 430; i++) {
+  for (let i = 0; i < 1150; i++) {
     const p = newPerson(),
       a = pick([0.25, 0.25, 0, 0.5, 0.75]) * Math.PI * 2 + rnd(-0.12, 0.12) + (Math.random() < 0.5 ? Math.PI : 0),
       v = rnd(9, 17);
@@ -92,7 +92,6 @@ function castCrowd() {
       vx: Math.cos(a) * v,
       vy: Math.sin(a) * v,
       st: 'cross',
-      open: st.rain > 0.1 && !p.none ? 1 : 0,
       id: i,
     });
     film.crowd.push(p);
@@ -104,6 +103,8 @@ function moveCrowd(t, cars, clear) {
     let x = mod(p.fx + p.vx * t + 122, 244) - 122,
       y = mod(p.fy + p.vy * t + 122, 244) - 122;
     p.leap = 0;
+    const x0 = x,
+      y0 = y;
     for (const c of cars) {
       if (Math.abs(c.x - x) > 74 || Math.abs(c.y - y) > 74) continue;
       let best = null,
@@ -127,7 +128,7 @@ function moveCrowd(t, cars, clear) {
         to = Math.cbrt(d ** 3 + wide ** 3);
       x += nx * sg * (to - d);
       y += ny * sg * (to - d);
-      if (j > -3 && to - d > 5 && w > 0.35) p.leap = 1;
+      if (j > -3 && to - d > 2.5 && w > 0.16) p.leap = 1;
       p.watch = to < 40;
     }
     // 镜头和车之间留一条缝，像有人刚好侧身让开
@@ -145,8 +146,50 @@ function moveCrowd(t, cars, clear) {
         y += (dx / n) * sg * to;
       }
     }
+    // 慌乱：车头前面一大片人都在往两边跑，越近跑得越开
+    if (shot.panic) {
+      const c = cars[0],
+        dx = x - c.x,
+        dy = y - c.y,
+        C = Math.cos(c.h),
+        S = Math.sin(c.h),
+        u = dx * C + dy * S,
+        v = -dx * S + dy * C;
+      if (u > -8 && u < 120 && Math.abs(v) < 70) {
+        const near = 1 - clamp(u / 120, 0, 1),
+          sg = Math.abs(v) < 0.5 ? (p.id & 1 ? 1 : -1) : Math.sign(v),
+          go = shot.panic * near ** 1.5 * (0.55 + hash(p.id, 5) * 0.9) * clamp(1.2 - Math.abs(v) / 70, 0, 1);
+        x += -S * sg * go;
+        y += C * sg * go;
+        p.leap = 1;
+        p.watch = false;
+      }
+    }
+    // 最后的保险：不管怎么躲，都不会被挤进任何一台车
+    for (let n = 0; n < 3; n++) {
+      let ok = true;
+      for (const c of cars) {
+        const dx = x - c.x,
+          dy = y - c.y,
+          C = Math.cos(c.a),
+          S = Math.sin(c.a),
+          u = dx * C + dy * S,
+          v = -dx * S + dy * C,
+          a = 17 - Math.abs(u),
+          b = 8.6 - Math.abs(v);
+        if (a <= 0 || b <= 0) continue;
+        ok = false;
+        const m = (n ? a < b : false) ? [Math.sign(u || 1) * a, 0] : [0, Math.sign(v || 1) * b];
+        x += m[0] * C - m[1] * S;
+        y += m[0] * S + m[1] * C;
+      }
+      if (ok) break;
+    }
     p.x = x;
     p.y = y;
+    // 被让开的方向，决定往哪边扑
+    p.px = x - x0;
+    p.py = y - y0;
     p.ph = (p.leap ? 3 : 1) * t * p.v * 0.32 + p.id;
   }
 }
@@ -199,87 +242,105 @@ const aim = (x, y, z, tx, ty, tz, f) => {
 };
 const ease = (k) => k * k * (3 - 2 * k),
   mix2 = (a, b, k) => a + (b - a) * k;
+const by = (c, u, v) => [c.x + Math.cos(c.a) * u - Math.sin(c.a) * v, c.y + Math.sin(c.a) * u + Math.cos(c.a) * v];
 const SHOTS = [
-  // 1 高处：人正多，远远听见引擎
-  { dur: 3.2, t: [-3.6, -1.9], iso: (k) => ({ x: 0, y: mix2(-34, -8, ease(k)), z: 1 }), say: '涩谷，午夜' },
-  // 2 贴地，人腿之间，两点车灯越来越近
-  {
-    dur: 2.7,
-    t: [-1.5, 0.04],
-    lens: (k) => aim(-34, 5, mix2(4.4, 5.2, k), -160, 0, 8, mix2(215, 260, k)),
-    clear: () => ({ x: -200, y: 0 }),
-    gap: 5,
-  },
-  // 3 橙色的车横着滑进人群，车头扫过镜头
-  {
-    dur: 3.4,
-    t: [-0.12, 1.12],
-    lens(k, c) {
-      const e = ease(k);
-      aim(mix2(-14, 18, e), mix2(10, -4, e), 5, c[0].x, c[0].y, 7.5, 200);
-    },
-    clear: (k, c) => c[0],
-    gap: 13,
-  },
-  // 4 跟在最后一台车后面，人从两边擦过去
-  {
-    dur: 2.5,
-    t: [1.75, 3.55],
-    lens(k, c) {
-      const b = c[2],
-        a = b.h - 0.1;
-      aim(
-        b.x - Math.cos(a) * 40,
-        b.y - Math.sin(a) * 40,
-        10.5,
-        b.x + Math.cos(b.h + 0.55) * 26,
-        b.y + Math.sin(b.h + 0.55) * 26,
-        8,
-        190,
-      );
-    },
-  },
-  // 5 正上方，人群像花一样打开又合上
+  // 1 楼顶往下看，整个路口都是人
   {
     dur: 3.6,
-    t: [2.5, 4.35],
-    iso: (k, c) => ({ x: (c[1].x - c[1].y) * 0.55, y: ((c[1].x + c[1].y) / 2) * 0.55, z: 2 }),
+    t: [-5, -3.2],
+    lens: (k) => aim(mix2(168, 150, ease(k)), mix2(150, 140, ease(k)), 92, -20, -20, 22, mix2(212, 236, ease(k))),
+    say: '涩谷，午夜',
   },
-  // 6 镜头放在地上，车擦着过去
+  // 2 正对着街，人海后面亮起两点车灯
+  { dur: 2.7, t: [-3, -1.25], lens: (k) => aim(mix2(150, 138, k), 22, mix2(52, 46, k), -120, -4, 14, 250) },
+  // 3 从挡风玻璃往外看，人墙越来越近
   {
-    dur: 3.2,
+    dur: 1.9,
+    t: [-1.05, -0.1],
+    lens(k, c) {
+      const shake = Math.sin(film.k * 60) * 0.12;
+      aim(...by(c[0], -1, 0), 9.4 + shake, ...by(c[0], 100, -2), 11, 215);
+    },
+    inside: 1,
+  },
+  // 4 人群炸开了：车头的视角，前面的人拼命往两边跑
+  {
+    dur: 3,
+    t: [-0.2, 0.36],
+    lens(k, c) {
+      const q = onRoute(film.t + 0.34),
+        j = Math.sin(film.k * 31) * 0.25;
+      aim(c[0].x + Math.cos(c[0].h) * 12, c[0].y + Math.sin(c[0].h) * 12, 6.6 + j, q.x, q.y, 9.5, 180);
+    },
+    panic: 19,
+    blur: 4,
+    inside: 1,
+    bare: 1,
+  },
+  // 5 逆光：车灯在身后炸开，黑影朝镜头两边逃
+  {
+    dur: 2.8,
+    t: [-0.3, 0.1],
+    lens: (k) => aim(-22, mix2(5, 2, k), 4.4, -140, -1, 8.5, mix2(215, 235, k)),
+    clear: (k, c) => c[0],
+    gap: 5,
+    panic: 26,
+    back: 1,
+  },
+  // 6 长焦：黑影从镜头前走过，橙色的车在人缝里横着滑
+  {
+    dur: 3.4,
+    t: [0.3, 1.32],
+    lens: (k, c) => aim(104, 58, 8.4, mix2(c[0].x, c[0].x + 6, k), c[0].y, 12, 520),
+    clear: (k, c) => c[0],
+    gap: 7,
+  },
+  // 7 贴着红车的车身，人群在窗外糊成一片
+  {
+    dur: 2.6,
+    t: [1.5, 2.75],
+    lens(k, c) {
+      aim(...by(c[1], -14, -11.5), 9.6, ...by(c[1], 60, -16), 9, 210);
+    },
+    follow: 1,
+    blur: 16,
+  },
+  // 8 镜头放在地上，车擦着过去
+  {
+    dur: 3.1,
     t: [0.62, 1.2],
     lens: (k) => aim(2, -25.5, 2.8, mix2(-44, 34, ease(k)), -52, 7, 165),
     clear: (k, c) => c[0],
     gap: 16,
   },
-  // 7 车走了，人群合上，只剩一缕烟
-  { dur: 4, t: [4.9, 8.4], iso: (k) => ({ x: mix2(-18, 0, ease(k)), y: mix2(24, -20, ease(k)), z: 1 }), end: 1 },
+  // 9 高处：三台车绕着圈，人群打开又合上
+  { dur: 3.8, t: [2.3, 4.5], lens: (k) => aim(mix2(104, 84, k), mix2(96, 112, k), 88, 0, 0, 2, 250) },
+  // 10 车走了，人群合上
+  {
+    dur: 4.4,
+    t: [5, 8.6],
+    lens: (k) =>
+      aim(
+        mix2(140, 170, ease(k)),
+        mix2(134, 152, ease(k)),
+        mix2(80, 96, ease(k)),
+        -16,
+        -16,
+        20,
+        mix2(240, 210, ease(k)),
+      ),
+    end: 1,
+  },
 ];
-
-function drawIso(s, k, cars, t) {
-  const v = s.iso(k, cars),
-    { w, h } = lens;
-  // 借用街景的画法：主角当成漂移车，另外两台额外加进去
-  const d = cars[0];
-  Object.assign(drift, { on: true, x: d.x, y: d.y, a: d.a, slip: d.s, c: d.c, v: d.v, brake: true });
-  drift.trail = Array.from({ length: 22 }, (_, i) => {
-    const c = onRoute(t - i * 0.02),
-      C = Math.cos(c.a),
-      S = Math.sin(c.a);
-    return [-1, 1].map((m) => [c.x - C * 15 - S * 5 * m, c.y - S * 15 + C * 5 * m]);
-  });
-  film.extra = cars.slice(1);
-  puffs.length = 0;
-  for (const p of smokeAt(t)) puffs.push({ ...p, t: 0, life: 1, a: p.a * 1.25 });
-  shoot(film.g, CX + v.x, CY + v.y, Math.round(w / v.z), Math.round(h / v.z), renderCity);
-}
+let shot = SHOTS[0];
+const softC = new Map(); // 软边的烟团
 function drawLens(cars, t) {
+  const main = cars[shot.follow || 0];
   const g = film.g,
     { w, h } = lens;
   // 夜空
   const hz = Math.max(2, Math.round(lens.hz));
-  ['#0e0b26', '#171036', '#261a52', '#3a2468'].forEach((c, i) => {
+  ['#04080e', '#07101a', '#0b1a26', '#122836'].forEach((c, i) => {
     g.fillStyle = c;
     g.fillRect(0, Math.floor((hz * i) / 4), w, Math.ceil(hz / 4) + 2);
   });
@@ -291,17 +352,17 @@ function drawLens(cars, t) {
     for (const c of l.cars) {
       const [x, y] = midOf(l, c),
         p = seeAt(x, y, 4);
-      if (p.d > 10 && p.d < 330 && Math.abs(p.s - w / 2) < w * 0.7)
+      if (p.d > 10 && p.d < 460 && Math.abs(p.s - w / 2) < w * 0.7)
         parked.push({ x, y, a: angleOf(l), c: c.c, t: c.t, d: p.d });
     }
-  parked.sort((a, b) => a.d - b.d).length = Math.min(parked.length, 9);
+  parked.sort((a, b) => a.d - b.d).length = Math.min(parked.length, 12);
   drawGround3(g, cars, t);
   const list = [];
   for (const c of [...parked, ...cars]) list.push({ d: seeAt(c.x, c.y, 0).d, c, hero: !c.d });
   const F = lens.f;
   for (const p of film.crowd) {
     const q = seeAt(p.x, p.y, 0);
-    if (q.d < 3.4 || q.d > 260 || q.s < -90 || q.s > w + 90) continue;
+    if (q.d < 3.4 || q.d > 420 || q.s < -90 || q.s > w + 90) continue;
     let d = q.d;
     // 和主角车的前后关系按车身算，不按中心算
     for (const c of cars) {
@@ -320,17 +381,56 @@ function drawLens(cars, t) {
   }
   for (const m of smokeAt(t)) list.push({ d: seeAt(m.x, m.y, m.z).d, m });
   for (const m of smokeAt(t, true)) list.push({ d: seeAt(m.x, m.y, m.z).d, m });
+  XTREES.forEach(([x, y], n) => list.push({ d: seeAt(x, y, 0).d, tree: [x, y, n % 4] }));
+  for (const [x, y] of POSTS) list.push({ d: seeAt(x, y, 0).d, post: [x, y] });
   // 路灯、信号灯的杆子
   for (const l of LAMPS) {
     const d = seeAt(l.x, l.y, 0).d;
     if (d > 6) list.push({ d, l });
   }
   list.sort((a, b) => b.d - a.d);
+  let wiped = !shot.blur;
+  const whip = shot.blur > 10;
   for (const o of list) {
     if (o.d < 1.5) continue;
+    if (o.tree || o.post) {
+      const [x, y, n] = o.tree || o.post,
+        q = seeAt(x, y, 0),
+        W = ((o.tree ? 44 : 1.8) * F) / q.d,
+        H = ((o.tree ? 52 : 5.4) * F) / q.d;
+      if (q.d < 5 || q.s < -W || q.s > w + W) continue;
+      if (o.tree) {
+        g.drawImage(xmasTree(n), Math.round(q.s - W / 2), Math.round(q.q - H), Math.round(W), Math.round(H));
+        g.globalCompositeOperation = 'lighter';
+        light(g, q.s, q.q - H * 0.6, clamp(Math.round(W / 10) * 4, 4, 80), '#ff9a4a', 0.2);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'source-over';
+      } else {
+        g.fillStyle = '#4e5a60';
+        g.fillRect(
+          Math.round(q.s - W / 2),
+          Math.round(q.q - H),
+          Math.max(1, Math.round(W)),
+          Math.max(1, Math.round(H)),
+        );
+        g.fillStyle = '#8fa0a6';
+        g.fillRect(
+          Math.round(q.s - W / 2),
+          Math.round(q.q - H),
+          Math.max(1, Math.round(W * 0.35)),
+          Math.max(1, Math.round(H)),
+        );
+      }
+      continue;
+    }
     if (o.c) {
+      if (o.hero && !wiped && (o.c === main || o.d < 90)) {
+        smear(g, shot.blur);
+        wiped = true;
+      }
+      if (shot.inside && o.c === main) continue;
       drawCar3(g, o.c);
-      drawFlares(g, o.c);
+      drawFlares(g, o.c, o.hero ? (shot.back ? 2.4 : 1) : 0.4);
     } else if (o.p) {
       const { p, q } = o,
         lit3 = cars.some((c) => {
@@ -338,18 +438,30 @@ function drawLens(cars, t) {
             dy = p.y - c.y,
             u = dx * Math.cos(c.a) + dy * Math.sin(c.a),
             v = -dx * Math.sin(c.a) + dy * Math.cos(c.a);
-          return u > 8 && u < 70 && Math.abs(v) < 8 + u * 0.4;
+          return u > 8 && u < 50 && Math.abs(v) < 6 + u * 0.24;
         }),
-        tone = q.d < 17 ? 'near' : lit3 ? 'lit' : 'far',
-        pose = p.leap ? 'leap' : p.watch && p.id % 5 === 0 ? 'phone' : Math.floor(p.ph) & 1 ? 'a' : 'b',
+        tone = q.d < 24 * (F / 230) || (shot.back && q.d < seeAt(main.x, main.y, 0).d) ? 'near' : lit3 ? 'lit' : 'far',
+        pose = p.leap
+          ? p.id % 7 === 0
+            ? 'leap'
+            : Math.floor(film.k * (3 + (p.id % 4)) + p.id) & 1
+              ? 'run'
+              : 'run2'
+          : p.watch && p.id % 5 === 0
+            ? 'phone'
+            : Math.floor(p.ph) & 1
+              ? 'a'
+              : 'b',
         im = folk(p.id % LOOKS.length, pose, tone),
         z = (F / q.d / 6) * (p.kid ? 0.72 : 1) * 0.86,
         W = Math.max(2, Math.round(60 * z)),
         H = Math.max(3, Math.round(96 * z)),
-        flip = p.id & 1,
+        side = -p.px * Math.sin(lens.yaw) + p.py * Math.cos(lens.yaw),
+        flip = pose.startsWith('run') ? side < 0 : p.id & 1,
         up = p.leap ? Math.round(1.2 * (F / q.d)) : 0;
-      if (q.d > 14) {
-        g.globalAlpha = 0.18;
+      g.imageSmoothingEnabled = q.d < 30 * (F / 230); // 离镜头太近的人是虚的
+      if (q.d > 14 && q.d < 130) {
+        g.globalAlpha = 0.14;
         g.save();
         g.translate(0, q.q * 2);
         g.scale(1, -1);
@@ -357,13 +469,21 @@ function drawLens(cars, t) {
         g.restore();
         g.globalAlpha = 1;
       }
-      if (flip) {
+      if (flip && !(whip && wiped)) {
         g.save();
         g.translate(Math.round(q.s), 0);
         g.scale(-1, 1);
         g.drawImage(im, -W >> 1, Math.round(q.q - H - up), W, H);
         g.restore();
+      } else if (whip && wiped) {
+        // 摇镜头时，近处的人也是糊的
+        for (let i = 0; i < 14; i++) {
+          g.globalAlpha = 0.17;
+          g.drawImage(im, Math.round(q.s - W / 2 + (i - 6.5) * shot.blur * 0.13), Math.round(q.q - H), W, H);
+        }
+        g.globalAlpha = 1;
       } else g.drawImage(im, Math.round(q.s - W / 2), Math.round(q.q - H - up), W, H);
+      g.imageSmoothingEnabled = false;
     } else if (o.m) {
       const q = seeAt(o.m.x, o.m.y, o.m.z),
         r = Math.min(70, (o.m.r * F) / q.d);
@@ -371,11 +491,12 @@ function drawLens(cars, t) {
       g.globalAlpha = o.m.a * clamp((q.d - 8) / 50, 0.05, 1);
       g.fillStyle = o.m.c;
       if (r < 1.2) g.fillRect(q.s | 0, q.q | 0, Math.max(1, Math.round(r * 1.4)), Math.max(1, Math.round(r * 1.4)));
-      else
-        for (let y = -Math.floor(r); y <= r; y++) {
-          const n = Math.sqrt(r * r - y * y) | 0;
-          g.fillRect(Math.round(q.s) - n, Math.round(q.q) + y, n * 2 + 1, 1);
-        }
+      else {
+        if (!softC.has(o.m.c)) softC.set(o.m.c, mkGlow(48, 48, o.m.c));
+        g.imageSmoothingEnabled = true;
+        g.drawImage(softC.get(o.m.c), q.s - r * 1.5, q.q - r * 1.5, r * 3, r * 3);
+        g.imageSmoothingEnabled = false;
+      }
       g.globalAlpha = 1;
     } else {
       const a = seeAt(o.l.x, o.l.y, 30),
@@ -383,14 +504,37 @@ function drawLens(cars, t) {
         n = Math.max(1, Math.round((F / o.d) * 0.7));
       g.fillStyle = '#2c2748';
       g.fillRect(Math.round(a.s), a.q, n, b.q - a.q);
-      if (lit('lamps')) flare(g, o.l.x, o.l.y, 31, 0.8, '#ffd9a0', 0.7);
+      if (lit('lamps')) flare(g, o.l.x, o.l.y, 31, 0.5, '#ffd9a0', 0.5);
     }
   }
-  finishFrame(g, t, 1);
+  if (!wiped) smear(g, shot.blur);
+  if (shot.inside && !shot.bare) drawCabin(g);
+  finishFrame(g);
 }
 
+// 驾驶座：两侧的柱子、仪表台、方向盘的上沿和后视镜
+function drawCabin(g) {
+  const { w, h } = lens,
+    { poly, oval, line } = posterTools(g),
+    X = (v) => v * w,
+    Y = (v) => v * h,
+    j = Math.sin(film.k * 47) * 0.6;
+  poly('#07090c', 0, 0, X(0.13), 0, X(0.03), Y(0.8) + j, 0, h);
+  poly('#07090c', w, 0, X(0.9), 0, X(0.985), Y(0.8) + j, w, h);
+  poly('#07090c', 0, 0, w, 0, w, Y(0.06), 0, Y(0.06));
+  poly('#0a0d11', 0, h, 0, Y(0.86) + j, X(0.2), Y(0.8) + j, X(0.8), Y(0.8) + j, w, Y(0.86) + j, w, h);
+  line('#24343a', 1, 0, Y(0.86) + j, X(0.2), Y(0.8) + j, X(0.8), Y(0.8) + j, w, Y(0.86) + j);
+  g.strokeStyle = '#050608';
+  g.lineWidth = Math.max(4, w * 0.022);
+  g.beginPath();
+  g.ellipse(X(0.68), h + Y(0.12) + j, X(0.17), Y(0.36), 0, Math.PI, 0);
+  g.stroke();
+  poly('#0c1014', X(0.42), Y(0.05), X(0.58), Y(0.05), X(0.575), Y(0.17), X(0.425), Y(0.17));
+  poly('#1c3038', X(0.43), Y(0.07), X(0.57), Y(0.07), X(0.566), Y(0.155), X(0.434), Y(0.155));
+  for (const v of [0.3, 0.36]) oval(v < 0.33 ? '#ff7a3a' : '#4fd0c0', X(v), Y(0.9) + j, 1.6, 1.6);
+}
 function drawFilm() {
-  const s = SHOTS[film.i],
+  const s = (shot = SHOTS[film.i]),
     k = clamp(film.k / s.dur, 0, 1),
     t = mix2(s.t[0], s.t[1], k),
     cars = carsAt(t),
@@ -398,16 +542,15 @@ function drawFilm() {
     { w, h } = lens;
   film.t = t;
   film.rate = (s.t[1] - s.t[0]) / s.dur;
-  if (s.lens) s.lens(k, cars, t);
+  s.lens(k, cars, t);
   moveCrowd(t, cars, s.clear && { ...s.clear(k, cars), w: s.gap || 9 });
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (s.iso) drawIso(s, k, cars, t);
-  else drawLens(cars, t);
+  drawLens(cars, t);
   // 切镜头的一瞬闪一下；最后慢慢黑掉
   if (film.k < 0.07 && film.i) {
-    g.fillStyle = 'rgba(255,255,255,.35)';
+    g.fillStyle = 'rgba(200,230,240,.22)';
     g.fillRect(0, 0, w, h);
   }
   const dark = s.end ? clamp((k - 0.72) / 0.28, 0, 1) : film.i === 0 ? clamp(1 - k * 5, 0, 1) : 0;
@@ -442,16 +585,17 @@ function startFilm() {
     const g = $('fcan').getContext('2d', { willReadFrequently: true });
     return g;
   })();
-  film.keep = { people: people.slice(), sig: { ...sig }, cam: { ...cam }, drift: { ...drift } };
+  film.keep = { rain: st.rain, target: st.target, sig: { ...sig }, cam: { ...cam }, drift: { ...drift } };
   castCrowd();
   // 趁黑场把要用的人和车都画好，开拍后不卡
   for (let n = 0; n < LOOKS.length; n++)
-    for (const p of ['a', 'b', 'leap', 'phone']) for (const o of ['far', 'lit', 'near']) folk(n, p, o);
+    for (const p of ['a', 'b', 'leap', 'run', 'run2', 'phone']) for (const o of ['far', 'lit', 'near']) folk(n, p, o);
   for (const l of lanes) for (const c of l.cars.slice(0, 2)) carGrid(c.t, c.c);
   for (const c of CAST) carGrid('coupe', c.c);
-  people.splice(0, people.length, ...film.crowd);
+  st.rain = st.target = 0; // 片子里那晚没下雨
+  for (let n = 0; n < 4; n++) xmasTree(n);
   Object.assign(sig, { phase: 'walk', t: 1 });
-  Object.assign(film, { on: true, i: 0, k: 0, tick: 0, extra: [] });
+  Object.assign(film, { on: true, i: 0, k: 0, tick: 0 });
   document.body.classList.add('filming');
   $('film').hidden = false;
   sizeFilm();
@@ -466,9 +610,9 @@ function sayFilm() {
 function endFilm() {
   if (!film.on) return;
   film.on = false;
-  film.extra = [];
   const k = film.keep;
-  people.splice(0, people.length, ...k.people);
+  st.rain = k.rain;
+  st.target = k.target;
   Object.assign(sig, k.sig);
   Object.assign(drift, { on: false, want: false, slip: 0, trail: [], w: null, c: k.drift.c });
   if (sig.phase === 'drift') setPhase('clear');
@@ -500,7 +644,7 @@ function stepFilm(dt) {
   drawFilm();
   film.cost += (performance.now() - a - film.cost) * 0.15;
   // 跟不上就把画面画小一点，像素更粗，但不卡
-  if (film.cost > 34 && film.scale > 0.6) {
+  if (film.cost > 38 && film.scale > 0.6) {
     film.scale -= 0.2;
     film.cost = 20;
     sizeFilm();

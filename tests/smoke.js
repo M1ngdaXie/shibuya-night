@@ -161,7 +161,7 @@ const control = () => {
 // 短片：从头放完；任何时刻都没有人站在车身里；放完后街景恢复原样
 const movie = () => {
   exitRoom();
-  const before = [people.length, sig.phase, cam.k];
+  const before = [people.length, sig.phase, cam.k, st.rain, st.target];
   startFilm();
   let hits = 0;
   let closest = 99;
@@ -182,7 +182,7 @@ const movie = () => {
       }
   }
   render();
-  const after = [people.length, sig.phase, cam.k];
+  const after = [people.length, sig.phase, cam.k, st.rain, st.target];
   return { shots: shots.size, hits, closest: +closest.toFixed(2), restored: String(before) === String(after), over: !film.on };
 };
 
@@ -273,7 +273,7 @@ const hideout = () => {
   const [s, h, d, r, o, u, c, k, m] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, movie].map(run));
   assert(Object.values(c).every(Boolean));
   assert(Object.values(k).every(Boolean));
-  assert(m.over && m.restored && m.shots === 7);
+  assert(m.over && m.restored && m.shots === 10);
   assert.strictEqual(m.hits, 0);
   assert(u.opened && u.closed && u.trains >= 2 && u.catSpots >= 3);
   assert.deepStrictEqual([u.arrived, u.backAt, u.unreachable, u.back, u.cat], ['base', 'base', [], 'home', 'home']);

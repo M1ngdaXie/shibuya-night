@@ -204,18 +204,18 @@ function castCar(car) {
               north = Math.max(0, -(nX + nY) * 0.7),
               south = Math.max(0, (nX + nY) * 0.7),
               kk = ax === 2 ? (sk < 0 ? 1.05 : 0.25) : 0.46 + north * 0.34 + south * 0.16;
-            r = r * kk + north * 26 + (ax === 2 ? 6 : 0);
-            g = g * kk + 3;
-            b = b * kk + north * 24 + south * 14 + 12;
+            r = r * kk + north * 14 + (ax === 2 ? 4 : 0);
+            g = g * kk + north * 14 + 5;
+            b = b * kk + north * 22 + south * 12 + 9;
             if (p.glass || p.paint) {
               // 倒影条纹随着车移动滑过车身
               const s = noise(i * 0.07 + slide, (ax === 2 ? j * 0.16 : k * 0.3) + ax * 7 + slide * 0.4),
                 a = p.glass ? 0.8 : 0.42;
               if (s > 0.6) {
                 const v = s > 0.72 ? 1 : 0.5;
-                r += (ax === 2 ? 120 : 170) * a * v;
-                g += (ax === 2 ? 150 : 90) * a * v;
-                b += (ax === 2 ? 210 : 170) * a * v;
+                r += 110 * a * v;
+                g += 150 * a * v;
+                b += 175 * a * v;
               }
             }
           }
@@ -238,16 +238,19 @@ function castCar(car) {
 
 // ---------- 人：背影和剪影，不画五官，靠轮廓和霓虹勾边 ----------
 // 60×96，脚在 (30, 94)。先用圆滑的形状画，再收成硬边像素，最后左边勾一道光
+// 冬夜的人群几乎都穿深色，偶尔有一件浅的
+const DARKS = ['#23262f', '#1c1f28', '#2b2e36', '#1f2a36', '#302a2c', '#252030', '#1a2428', '#34363c'],
+  LIGHTS = ['#cfc8b8', '#b98a3c', '#a88a68', '#e4e6ea', '#7a3038', '#4a6a80'];
 const LOOKS = Array.from({ length: 34 }, (_, i) => ({
-  coat: pick(COAT),
-  leg: pick(['#2a2748', '#3d3a66', '#1c1a34', '#5a4a6e', '#22202e']),
-  hair: pick(HAIR),
+  coat: i % 6 === 0 ? LIGHTS[(i / 6) | 0] : DARKS[i % DARKS.length],
+  leg: pick(['#16181f', '#1c2230', '#22252c', '#2a3a4c', '#3a3630']),
+  hair: pick(['#141014', '#1c1518', '#241a18', '#38281f']),
   um: pick(UMB),
   bare: i % 8 === 0,
   long: i % 3 === 0,
   hairLong: i % 2,
-  bag: i % 4,
-  rim: pick(['#ff6ab4', '#4fe4ff', '#ffb060', '#b48aff']),
+  bag: i % 5,
+  rim: pick(['#7fc4cc', '#9fd4dc', '#ffc890', '#8aa8c8']),
 }));
 const folkCache = new Map();
 function folk(n, pose, tone) {
@@ -260,11 +263,18 @@ function folk(n, pose, tone) {
     { poly, oval, line } = posterTools(g),
     umb = wetNow && !L.bare && pose !== 'phone',
     leap = pose === 'leap',
-    dim = { far: 0.5, lit: 0.72, near: 0.1 }[tone],
+    run = pose.startsWith('run'),
+    dim = { far: 0.8, lit: LIGHTS.includes(L.coat) ? 0.95 : 1.35, near: 0.32 }[tone],
     q = (h, k = 1) => {
       const [r, a, b] = rgb(h).map((v) => clamp(v * dim * k, 0, 255) | 0);
       return `rgb(${r},${a},${Math.min(255, b + 6)})`;
     };
+  // 往旁边扑：整个人斜出去
+  if (run) {
+    g.translate(26, 94);
+    g.rotate(0.36);
+    g.translate(-30, -94);
+  }
   // 腿：迈步时一前一后
   const leg = (hx, kx, ky, fx, fy, k) => {
     poly(q(L.leg, k), hx - 4, 60, hx + 4, 60, kx + 3, ky, fx + 2.4, fy - 3, fx - 2.4, fy - 3, kx - 3, ky);
@@ -273,6 +283,12 @@ function folk(n, pose, tone) {
   if (leap) {
     leg(34, 40, 72, 48, 82, 0.8);
     leg(27, 21, 74, 13, 86, 1);
+  } else if (pose === 'run2') {
+    leg(33, 34, 76, 24, 88, 0.8);
+    leg(27, 38, 72, 36, 90, 1);
+  } else if (run) {
+    leg(33, 43, 70, 40, 84, 0.8);
+    leg(27, 20, 78, 6, 88, 1);
   } else if (pose === 'a') {
     leg(33, 36, 76, 40, 92, 0.75);
     leg(27, 25, 77, 20, 93, 1);
@@ -291,12 +307,15 @@ function folk(n, pose, tone) {
     const [hx, hy] = a.slice(-2);
     oval(q('#f2c09a', k), hx, hy, 2.2);
   };
-  if (leap) {
+  if (run) {
+    arm(pose === 'run' ? [39, 38, 48, 46, 54, 40] : [39, 38, 42, 50, 50, 54], 0.8);
+    arm(pose === 'run' ? [21, 38, 13, 48, 8, 42] : [21, 38, 20, 50, 28, 54], 1);
+  } else if (leap) {
     arm([39 + X, 38, 47 + X, 34, 50 + X, 24], 0.75);
     if (!umb) arm([21 + X, 38, 12 + X, 36, 8 + X, 26], 1);
   } else if (pose === 'phone') arm([39, 38, 43, 34, 38, 22], 0.8);
   else arm([39.5, 38, 42, 50, 41, 60], 0.75);
-  if (!leap && !umb) arm([20.5, 38, 18, 50, 19, 60], 1);
+  if (!leap && !run && !umb) arm([20.5, 38, 18, 50, 19, 60], 1);
   // 外套：肩、收腰、下摆
   poly(q(L.coat), 20 + X, 38, 26 + X, 33, 34 + X, 33, 40 + X, 38, 39 + X, 52, 41, hem, 19, hem, 21 + X, 52);
   poly(q(L.coat, 0.72), 32 + X, 33, 34 + X, 33, 40 + X, 38, 39 + X, 52, 41, hem, 33, hem);
@@ -341,12 +360,13 @@ function folk(n, pose, tone) {
       g.putImageData(now, 0, 0);
     }
   }
+  g.setTransform(1, 0, 0, 1, 0, 0);
   // 硬边和勾边
   const im = g.getImageData(0, 0, 60, 96),
     d = im.data,
     rim = rgb(L.rim),
     solid = (x, y) => x >= 0 && x < 60 && y >= 0 && d[(y * 60 + x) * 4 + 3] > 110,
-    glow = { far: 0.6, lit: 0.9, near: 0.55 }[tone],
+    glow = { far: 0.42, lit: 0.8, near: 0.3 }[tone],
     edge = [];
   for (let y = 0; y < 96; y++)
     for (let x = 0; x < 60; x++)
@@ -368,6 +388,7 @@ const seeAt = (x, y, z) => {
     d = dx * c + dy * s;
   return { d, s: lens.w / 2 + (lens.f * (-dx * s + dy * c)) / d, q: lens.hz + (lens.f * (lens.z - z)) / d };
 };
+const foot = new Float32Array(1024);
 function drawWalls(g) {
   const { w, f, hz, z: cz } = lens,
     C = Math.cos(lens.yaw),
@@ -400,6 +421,8 @@ function drawWalls(g) {
       if (u >= k.a && u < k.b) hits.push([d, k, k.flip ? k.b - u : u - k.a]);
     }
     hits.sort((a, b) => b[0] - a[0]);
+    // 这一列最近的墙脚在哪一行，地面从那里开始
+    foot[px] = hits.length ? hz + (f * cz) / hits.at(-1)[0] : hz;
     for (const [d, k, u] of hits) {
       const top = hz + (f * (cz - k.h)) / d,
         bot = hz + (f * cz) / d,
@@ -414,7 +437,7 @@ function drawWalls(g) {
       g.globalAlpha = 1;
       const fog = clamp((d - 130) / 760, 0, 0.72);
       if (fog > 0.03) {
-        g.fillStyle = `rgba(38,24,84,${fog})`;
+        g.fillStyle = `rgba(12,30,42,${fog})`;
         g.fillRect(px, top, 1, bot - top + 1);
       }
     }
@@ -431,13 +454,21 @@ function drawGround3(g, cars, t) {
     d = im.data,
     C = Math.cos(lens.yaw),
     S = Math.sin(lens.yaw),
-    wet = 0.25 + st.wet * 0.5,
+    wet = 0.3,
     beams = cars.map((c) => ({ x: c.x, y: c.y, C: Math.cos(c.a), S: Math.sin(c.a), n: rgb(c.c.n || '#ff4f9a') }));
   for (let py = top; py < h; py++) {
     const D = (f * cz) / (py + 0.5 - hz),
-      ry = 2 * hz - py,
       fog = clamp((D - 150) / 600, 0, 0.7);
     for (let px = 0; px < w; px++) {
+      const e0 = ((py - top) * w + px) * 4;
+      if (py < foot[px]) {
+        const q = (py * w + px) * 4;
+        d[e0] = src[q];
+        d[e0 + 1] = src[q + 1];
+        d[e0 + 2] = src[q + 2];
+        d[e0 + 3] = 255;
+        continue;
+      }
       const l = (px + 0.5 - w / 2) / f,
         x = lens.x + D * (C - S * l),
         y = lens.y + D * (S + C * l),
@@ -446,9 +477,9 @@ function drawGround3(g, cars, t) {
         ay = Math.abs(y),
         fine = D < 70 ? hash(Math.floor(x * 3), Math.floor(y * 3)) : 0.5,
         n = noise(x / 13, y / 13) * 14 + fine * 7;
-      let r = 22 + n * 0.8,
-        a = 21 + n * 0.8,
-        b = 40 + n,
+      let r = 13 + n * 0.6,
+        a = 20 + n * 0.7,
+        b = 28 + n * 0.8,
         m = wet * (0.45 + noise(x / 11 + 9, y / 11) * 0.8);
       if (ax < R || ay < R) {
         if (zebra(x, y)) {
@@ -457,17 +488,30 @@ function drawGround3(g, cars, t) {
           a = v - 3;
           b = v + 24;
           m *= 0.6;
+        } else if (ax > R + 24 || ay > R + 24) {
+          // 车道线、停止线
+          const along = ax < R ? ay : ax,
+            o = ax < R ? ax : ay;
+          if (
+            (o > 0.5 && o < 1.5) ||
+            (Math.abs(o - 42) < 0.7 && along % 24 < 13) ||
+            (along > R + 29 && along < R + 33)
+          ) {
+            r = 128 + n;
+            a = 132 + n;
+            b = 140 + n;
+          }
         }
       } else {
         const e = (Math.floor(x / 6) + Math.floor(y / 6)) & 1 ? 8 : 0;
-        r = 40 + n * 0.6 + e;
-        a = 36 + n * 0.6 + e;
-        b = 62 + n * 0.6 + e;
+        r = 34 + n * 0.6 + e;
+        a = 38 + n * 0.6 + e;
+        b = 46 + n * 0.6 + e;
       }
       // 倒影：把上半个画面翻下来，越近抖得越厉害
       const wob = Math.round(Math.sin(y * 0.9 + x * 0.6 + t * 5) * (0.6 + 26 / (D + 8))),
         sx = clamp(px + wob, 0, w - 1),
-        sy = clamp(Math.round(ry), 0, h - 1),
+        sy = clamp(Math.round(2 * foot[px] - py), 0, h - 1),
         q = (sy * w + sx) * 4;
       r += src[q] * m;
       a += src[q + 1] * m;
@@ -490,25 +534,26 @@ function drawGround3(g, cars, t) {
         }
         const near = 1 - Math.hypot(u / 25, v / 15);
         if (near > 0) {
-          r += c.n[0] * near * 0.5;
-          a += c.n[1] * near * 0.5;
-          b += c.n[2] * near * 0.5;
+          r += c.n[0] * near * 0.16;
+          a += c.n[1] * near * 0.16;
+          b += c.n[2] * near * 0.16;
         }
         if (Math.abs(u) < 14.5 && Math.abs(v) < 6.6) ((r *= 0.22), (a *= 0.22), (b *= 0.25));
       }
-      d[k] = r + (38 - r) * fog;
-      d[k + 1] = a + (24 - a) * fog;
-      d[k + 2] = b + (84 - b) * fog;
+      d[k] = r + (12 - r) * fog;
+      d[k + 1] = a + (30 - a) * fog;
+      d[k + 2] = b + (42 - b) * fog;
       d[k + 3] = 255;
     }
   }
   g.putImageData(im, 0, top);
 }
+const big3 = (s) => (s >= 1 ? 1.3 : s * 0.7);
 // 车灯眩光：一个亮心，加一道横贯画面的拉丝
 function flare(g, x, y, z, d0, c, size) {
   const p = seeAt(x, y, z);
   if (p.d < 2 || p.s < -60 || p.s > lens.w + 60) return;
-  const k = clamp((size * 60) / p.d, 1.3 * size, 9) * d0;
+  const k = clamp((size * 60) / p.d, big3(size), 9) * d0;
   if (k < 0.15) return;
   g.globalCompositeOperation = 'lighter';
   light(g, p.s, p.q, clamp(Math.round((k * 7) / 4) * 4, 4, 60), c, clamp(0.5 + d0 * 0.5, 0, 1));
@@ -530,7 +575,7 @@ function drawCar3(g, car) {
   const foot = Math.min(lens.h, r.y + r.h);
   if (foot < lens.h) {
     g.save();
-    g.globalAlpha = 0.16 + st.wet * 0.2;
+    g.globalAlpha = 0.16;
     g.translate(0, foot * 2 - 2);
     g.scale(1, -1);
     g.drawImage(carBuf.canvas, 0, 0, r.w, r.h, r.x, r.y, r.w, r.h);
@@ -538,7 +583,7 @@ function drawCar3(g, car) {
   }
   g.drawImage(carBuf.canvas, 0, 0, r.w, r.h, r.x, r.y, r.w, r.h);
 }
-function drawFlares(g, car) {
+function drawFlares(g, car, big = 1) {
   const C = Math.cos(car.a),
     S = Math.sin(car.a),
     L = CARLEN[car.t || 'coupe'] / 2,
@@ -547,13 +592,13 @@ function drawFlares(g, car) {
     face = (to[0] * C + to[1] * S) / len; // 1 车头正对镜头，-1 车尾
   for (const m of [-1, 1]) {
     const p = (u, v) => [car.x + u * C - v * S, car.y + u * S + v * C];
-    if (face > 0.15) flare(g, ...p(L + 0.5, m * 4.6), 3.6, face ** 1.4, '#ffe9b8', 1);
-    if (face < -0.1) flare(g, ...p(-L - 0.5, m * 4.6), 4, (-face) ** 1.2 * 0.8, '#ff2f4a', 0.7);
+    if (face > 0.15) flare(g, ...p(L + 0.5, m * 4.6), 3.6, face ** 1.4 * (big < 1 ? 0.6 : 1), '#ffe9b8', big);
+    if (face < -0.1) flare(g, ...p(-L - 0.5, m * 4.6), 4, (-face) ** 1.2 * 0.8, '#ff2f4a', 0.7 * big);
   }
 }
 let bloomA = null;
-// 电影的收尾：高光溢出、暗角、雨、画面倾斜
-function finishFrame(g, t, speed) {
+// 电影的收尾：高光溢出、调色
+function finishFrame(g) {
   const { w, h } = lens,
     bw = w >> 2,
     bh = h >> 2;
@@ -570,15 +615,99 @@ function finishFrame(g, t, speed) {
   g.drawImage(b.canvas, 0, 0, w, h);
   g.globalCompositeOperation = 'source-over';
   g.imageSmoothingEnabled = false;
-  // 雨：近处的又长又快
-  g.fillStyle = '#c4dcff';
-  for (let i = 0; i < st.rain * 150; i++) {
-    const k = hash(i, 601),
-      v = 130 + k * 420,
-      x = mod(hash(i, 602) * w * 1.3 + t * speed * 14, w * 1.2) - w * 0.1,
-      y = mod(hash(i, 603) * h + t * v, h + 24) - 24;
-    g.globalAlpha = 0.1 + k * 0.28;
-    g.fillRect(x | 0, y | 0, 1, 4 + k * 14);
+  gradeFrame(g);
+  g.globalAlpha = 1;
+}
+
+// 调色：暗部压下去并偏青，亮部留住暖色，四角暗一点
+const curve = [
+  [1.3, 1.0, 1],
+  [1.14, 1.02, 6],
+  [1.2, 0.94, 10],
+].map(([p, k, lift]) =>
+  Uint8ClampedArray.from({ length: 256 }, (_, i) => lift * (1 - i / 255) + (i / 255) ** p * 255 * k),
+);
+function gradeFrame(g) {
+  const { w, h } = lens,
+    im = g.getImageData(0, 0, w, h),
+    d = im.data;
+  for (let y = 0, k = 0; y < h; y++) {
+    const v = ((y / h - 0.5) * 2) ** 2 * 0.2;
+    for (let x = 0; x < w; x++, k += 4) {
+      const e = 1.32 - v - ((x / w - 0.5) * 2) ** 2 * 0.26,
+        r = d[k],
+        a = d[k + 1],
+        b = d[k + 2],
+        // 紫色往青色收一收
+        m = (r + a + b) / 3,
+        q = b > a && r > a ? 0.3 : 0.08;
+      d[k] = curve[0][(r + (m - r) * q) * e > 255 ? 255 : ((r + (m - r) * q) * e) | 0];
+      d[k + 1] = curve[1][(a + (m - a) * q) * e > 255 ? 255 : ((a + (m - a) * q) * e) | 0];
+      d[k + 2] = curve[2][(b + (m - b) * q) * e > 255 ? 255 : ((b + (m - b) * q) * e) | 0];
+    }
+  }
+  g.putImageData(im, 0, 0);
+}
+// 横着抹一把：摇镜头时背景糊成一道道，跟着拍的车还是清楚的
+let smearC = null;
+function smear(g, px) {
+  const { w, h } = lens;
+  if (!smearC || smearC.canvas.width !== w || smearC.canvas.height !== h) smearC = swCanvas(w, h);
+  smearC.drawImage(g.canvas, 0, 0);
+  const n = Math.round(px / 2),
+    step = Math.max(1, n / 7);
+  let k = 1;
+  for (let i = -n; i <= n; i += step) {
+    g.globalAlpha = 1 / ++k;
+    g.drawImage(smearC.canvas, Math.round(i), 0);
   }
   g.globalAlpha = 1;
+}
+
+// ---------- 布景：缠着暖灯的树、路边的矮柱 ----------
+const XTREES = [
+  [-150, -101],
+  [-101, -150],
+  [150, -101],
+  [101, -150],
+  [-101, 150],
+  [-150, 101],
+  [112, 112],
+  [160, 104],
+  [104, 160],
+  [-240, -101],
+  [-240, 101],
+  [-101, -240],
+  [101, -240],
+];
+const POSTS = [];
+for (const a of [-1, 1])
+  for (const b of [-1, 1])
+    for (let k = 0; k < 6; k++) POSTS.push([a * (R + 5), b * (R + 34 + k * 13)], [a * (R + 34 + k * 13), b * (R + 5)]);
+const treeC = [];
+function xmasTree(n) {
+  if (treeC[n]) return treeC[n];
+  const g = swCanvas(110, 130),
+    dots = [];
+  const grow = (x, y, a, len, w, k) => {
+    const X = x + Math.cos(a) * len,
+      Y = y + Math.sin(a) * len;
+    g.strokeStyle = '#2a1c18';
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(X, Y);
+    g.stroke();
+    for (let i = 0; i < len; i += k ? 2.6 : 3.4)
+      dots.push([x + ((X - x) * i) / len + rnd(-w / 2, w / 2), y + ((Y - y) * i) / len]);
+    if (k > 4) return;
+    for (let i = 0, m = k < 2 ? 3 : 2; i < m; i++)
+      grow(X, Y, a + (i - (m - 1) / 2) * rnd(0.55, 0.85) + rnd(-0.14, 0.14), len * rnd(0.66, 0.84), w * 0.62, k + 1);
+  };
+  grow(55, 129, -Math.PI / 2, 30, 7, 0);
+  for (const [x, y] of dots) {
+    g.fillStyle = pick(['#ffb45a', '#ffd08a', '#ff9a4a', '#fff0c8']);
+    g.fillRect(x | 0, y | 0, 1, 1);
+  }
+  return (treeC[n] = g.canvas);
 }
