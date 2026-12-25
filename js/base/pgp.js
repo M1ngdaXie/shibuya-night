@@ -1,6 +1,13 @@
 // 寄给房间主人的信：标准 OpenPGP 格式（RFC 4880 / 6637），用主人的公钥加密，只有主人的私钥能打开。
 // 这里只放加密用的那把子钥，不含姓名和邮箱；信封上也不写收件人编号。
-const OWNER = null;
+const OWNER = {
+  point: '760e67cbbc83d406ad3923f47778fc0e4928708b41bffbd8f88aae7693991074',
+  fpr: '84a4a0a8bc806bf78a12e334c338d9194dcff7f6',
+  oid: '2b060104019755010501',
+  hash: 8,
+  sym: 7,
+  until: 1841222127,
+};
 const hexed = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16)),
   join = (...a) => {
     const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0));
