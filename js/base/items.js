@@ -335,16 +335,7 @@ const HIDE_ITEMS = {
     },
     spots: { cat: [20, 12, 24] },
     stand: [20, 27, 3],
-    tap: (i, then) =>
-      then(() =>
-        note(
-          pick([
-            '转子咔咔转了一格，纸带吐出一串乱码',
-            '机器还缺一把钥匙，下次再修好它',
-            '密码本第一页写着：小花的生日',
-          ]),
-        ),
-      ),
+    tap: (i, then) => then(() => openCipher()),
   },
   arcade: {
     n: '街机',

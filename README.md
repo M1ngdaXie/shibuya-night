@@ -39,7 +39,7 @@ node tests/smoke.js    # 冒烟测试，需要先安装 Playwright
 | `js/effects/` | 漂移、粒子、雨 |
 | `js/game/` | 驾驶模式：公用状态、开始与结束、送外卖、界面 |
 | `js/room/` | 房间：角色像素画、房间外壳、家具、小人和猫的行为、灯光、唱片机音乐、雷雨声（`storm.js`） |
-| `js/base/` | 地下基地：地点切换（`place.js`）、暗门（`secret.js`）、货梯（`lift.js`）、外壳、家具、屏幕墙的频道（`screens.js`）、灯光与点击 |
+| `js/base/` | 地下基地：地点切换（`place.js`）、暗门（`secret.js`）、货梯（`lift.js`）、外壳、家具、屏幕墙的频道（`screens.js`）、加密机（`cipher.js`，浏览器自带的 AES-256-GCM）、灯光与点击 |
 | `js/room/town.js` | 房间外面的街区 |
 | `js/os/` | 电脑里的桌面：窗口系统（`desktop.js`）和各个程序，新程序加在 `apps.js` |
 | `js/highway/` | 首都高：道路、驾驶、警车、沿途景物、绘制 |

@@ -554,6 +554,78 @@ button:active {
   height: min(225px, 34vh);
 }
 
+#cipher {
+  top: 50%;
+  width: min(420px, calc(100vw - 20px));
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 12px 14px;
+  border-color: #ffd86a;
+  z-index: 5;
+}
+#cipher canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+#cipher .row:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#cipher .row button {
+  flex: 1;
+}
+#cipher .tabs button[aria-pressed="true"] {
+  background: #ffd86a;
+  color: #2a1c10;
+  box-shadow: inset -3px -3px 0 #c9983a;
+}
+#cipher textarea,
+#cipher input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #f0e6cc;
+  color: #2a1c18;
+  border: 2px solid #8a6a4a;
+  border-radius: 0;
+  resize: none;
+  font:
+    16px/1.45 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+  accent-color: auto;
+}
+#cipher .keyrow input {
+  flex: 2.4;
+  width: 0;
+  margin: 0;
+  height: 44px;
+}
+#cipher p {
+  margin: 8px 0 0;
+  min-height: 1.4em;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#cipher .fine {
+  font-size: 12px;
+  color: #a8a0c8;
+}
+#cipher #crun {
+  background: #d6377f;
+  box-shadow: inset -3px -3px 0 #96245a;
+}
+#cipher #crun:disabled {
+  opacity: 0.6;
+}
+
 /* 还没出声时，提醒一下可以打开 */
 #snd[aria-pressed="false"],
 .room #bar #snd[aria-pressed="false"] {

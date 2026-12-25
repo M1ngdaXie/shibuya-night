@@ -80,6 +80,22 @@
       </div>
       <div class="row"><button id="psong" hidden>放首吵的</button><button id="pclose">关闭</button></div>
     </div>
+    <div id="cipher" class="card" hidden>
+      <canvas id="ccan" width="200" height="112" aria-hidden="true"></canvas>
+      <div class="row tabs"><button id="cseal" aria-pressed="true">加密</button><button id="copen" aria-pressed="false">解密</button><button id="cmail" aria-pressed="false" hidden>寄给屋主</button></div>
+      <textarea id="cin" rows="3" aria-label="内容" spellcheck="false"></textarea>
+      <div class="row keyrow">
+        <input id="ckey" type="text" placeholder="钥匙" aria-label="钥匙" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <button id="crand">随机钥匙</button>
+      </div>
+      <p id="cmsg" role="status"></p>
+      <div id="cres" hidden>
+        <textarea id="cout" rows="4" readonly aria-label="结果"></textarea>
+        <div class="row"><button id="ccopy">复制</button><button id="clink">复制成链接</button></div>
+      </div>
+      <div class="row"><button id="crun">加密</button><button id="cclose">关闭</button></div>
+      <p class="fine">AES-256。全部在你的浏览器里完成，不上传，不保存，关掉就忘。</p>
+    </div>
     <div id="toast"></div>
     <div id="heat" hidden></div>
     <div id="pad">
@@ -134,6 +150,8 @@
     <script src="js/base/posters.js"></script>
     <script src="js/base/gadgets.js"></script>
     <script src="js/base/items.js"></script>
+    <script src="js/base/pgp.js"></script>
+    <script src="js/base/cipher.js"></script>
     <script src="js/base/base.js"></script>
     <script src="js/os/desktop.js"></script>
     <script src="js/os/mines.js"></script>

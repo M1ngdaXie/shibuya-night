@@ -118,7 +118,32 @@ const desktop = () => {
   return { opened: opened.length, minesDone, closed: !os.open, struck: storm.n };
 };
 
+// 加密机：能原样解开，钥匙不对或密文被改就打不开
 // 地下基地：开暗门、坐货梯、每件东西都走得到、猫会活动、列车会来、能回到小屋
+const cipher = async () => {
+  const text = '小花今晚吃罐头 🐱\n完毕',
+    a = await sealText(text, '钥匙 one'),
+    b = await sealText(text, '钥匙 one'),
+    fails = async (s, k) => openText(s, k).then(
+      () => false,
+      () => true,
+    ),
+    bent = a.slice(0, 40) + (a[40] === 'A' ? 'B' : 'A') + a.slice(41);
+  return {
+    back: (await openText(a, ' 钥匙 one ')) === text,
+    link: (await openText('https://x.y/#m=' + a, '钥匙 one')) === text,
+    fresh: a !== b, // 同一句话每次的密文都不同
+    wrongKey: await fails(a, '钥匙 two'),
+    tampered: await fails(bent, '钥匙 one'),
+    junk: await fails('你好', 'x'),
+    // 随便一把曲线公钥，只检查信封格式；内容能不能解开用 GnuPG 另外验证
+    mail: /^-----BEGIN PGP MESSAGE-----\n\n[\s\S]+\n=[\w+/]{4}\n-----END/.test(
+      await pgpSeal(text, { point: '09' + '00'.repeat(31), fpr: '00'.repeat(20), oid: '2b060104019755010501', hash: 8, sym: 7 }),
+    ),
+    keys: new Set(Array.from({ length: 200 }, randomKey)).size === 200,
+  };
+};
+
 const hideout = () => {
   enterRoom();
   const go = (s) => {
@@ -179,7 +204,8 @@ const hideout = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o, u] = await Promise.all([street, highway, delivery, home, desktop, hideout].map(run));
+  const [s, h, d, r, o, u, c] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher].map(run));
+  assert(Object.values(c).every(Boolean));
   assert(u.opened && u.closed && u.trains >= 2 && u.catSpots >= 3);
   assert.deepStrictEqual([u.arrived, u.backAt, u.unreachable, u.back, u.cat], ['base', 'base', [], 'home', 'home']);
   assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);

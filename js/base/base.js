@@ -521,5 +521,6 @@ function initBase() {
     openSecret('again');
   };
   initPosters();
+  initCipher();
   if (secret.found) document.body.classList.add('found');
 }

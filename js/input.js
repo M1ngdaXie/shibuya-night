@@ -90,7 +90,7 @@ cv.addEventListener(
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || os.open) return;
   if (
-    (e.code.startsWith('Arrow') && e.target.tagName !== 'INPUT') ||
+    (e.code.startsWith('Arrow') && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) ||
     (game.on && /^(Key[WASD]|Space|ShiftLeft)$/.test(e.code) && !(e.code === 'Space' && e.target.tagName === 'BUTTON'))
   ) {
     keys.add(e.code);
