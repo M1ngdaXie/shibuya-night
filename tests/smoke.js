@@ -282,6 +282,48 @@ const konbini = async () => {
   return { inside, unreachable, took, figs, secretNote: note1.includes('书架'), early, ate: glass.food === null, guests, catCame, home, catHome: cat.at, left: bag.list.length };
 };
 
+// 末班电车：从涩谷坐到海边，每一站都停、都开门；再绕一圈；最后在自己的被窝里醒来
+const lastTrain = () => {
+  setXmas('off');
+  fade = (fn) => fn();
+  const go = (s) => {
+    for (let i = 0; i < s * 30; i++) {
+      renderTram = i % 12 ? () => {} : draw;
+      step(1 / 30);
+    }
+  };
+  const draw = renderTram;
+  enterTram();
+  go(16);
+  const boarded = tram.view === 'car' && cat.at === 'tram';
+  const stops = [];
+  let ke = false;
+  let secs = 0;
+  let seated = true;
+  while (tram.view !== 'plat' && secs++ < 600) {
+    go(1);
+    if (tram.stop > 0 && tram.door > 0.5 && stops[stops.length - 1] !== tram.leg) stops.push(tram.leg);
+    if (secs % 40 === 0) tram.view = tram.view === 'car' ? 'near' : 'car';
+    ke ||= cabin.riders.some((r) => r.ke && r.sit);
+    const at = [cabin.me.seat, cabin.cat.seat, ...cabin.riders.filter((r) => !r.off).map((r) => r.seat)];
+    seated &&= new Set(at).size === at.length;
+    if (tram.view === 'car') for (const x of [100, 200, 300]) tapTram(x, lay(tram.h).seat - 6);
+  }
+  go(22);
+  const sea = plat.end && plat.seated;
+  // 一直坐：穿过隧道回到涩谷
+  rideAgain();
+  tram.loop = true;
+  go(16);
+  let tunnel = false;
+  for (let i = 0; i < 480 && tram.leg < 5; i++) (go(1), (tunnel ||= legAt(tram.D).id === 'tunnel'));
+  const looped = tram.leg === 5 && legAt(tram.D).id === 'shibuya';
+  goHomeAsleep();
+  go(1);
+  render();
+  return { boarded, stops, secs, ke, seated, sea, tunnel, looped, home: room.at, asleep: me.act, cat: cat.at, closed: !tram.on, rides: bag.rides };
+};
+
 const hideout = () => {
   enterRoom();
   const go = (s) => {
@@ -342,9 +384,11 @@ const hideout = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o, u, c, k, m, n] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob, konbini].map(run));
+  const [s, h, d, r, o, u, c, k, m, n, l] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob, konbini, lastTrain].map(run));
   assert(Object.values(c).every(Boolean));
   assert(Object.values(k).every(Boolean));
+  assert(l.boarded && l.ke && l.seated && l.sea && l.tunnel && l.looped && l.closed && l.secs > 240 && l.secs < 480);
+  assert.deepStrictEqual([l.stops, l.home, l.asleep, l.cat, l.rides], [[0, 1, 2, 3, 4], 'home', 'sleep', 'home', 1]);
   assert(n.inside && n.took === 6 && n.figs >= 5 && n.secretNote && n.early === 5 && n.ate && n.guests >= 1 && n.catCame);
   assert.deepStrictEqual([n.unreachable, n.home, n.catHome, n.left], [[], 'home', 'home', 0]);
   assert(m.over && m.middle > 150 && m.panicked > 150 && m.stuck === 0 && m.crowd < 700);

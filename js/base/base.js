@@ -132,6 +132,7 @@ function resetPlace() {
   ride.on = false;
   closeCard();
   closeGlass();
+  closeTram();
   $('where').hidden = true;
   if (room.at === 'shop') {
     room.wide = shop.wide;

@@ -633,9 +633,11 @@ function initShop() {
   $('out').onclick = () => (inShop() ? leaveShop() : askWhere());
   $('w1').onclick = () => (ask(0), leaveRoom());
   $('w2').onclick = () => (ask(0), fade(enterShop));
+  $('w3').onclick = () => (ask(0), fade(enterTram));
   $('w0').onclick = () => ask(0);
   initCard();
   initGlass();
+  initTram();
 }
 function askWhere() {
   setEdit(false);

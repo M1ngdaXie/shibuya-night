@@ -446,6 +446,7 @@ function renderRoom() {
   drawArt(g, ox, oy);
   drawClock(g, ox, oy);
   drawFigs(g, ox, oy);
+  drawTicket(g, ox, oy);
   drawNook(g, ox, oy);
   drawGate(g, ox, oy);
   drawRoofRain(g, ox, oy, t, st.rain);
@@ -515,6 +516,7 @@ function stepRoom(dt) {
     me.blink = (me.blink + dt) % 3.7;
     return stepLift(dt);
   }
+  if (room.at === 'tram') return stepTram(dt);
   stepMe(dt);
   if (here(cat)) stepCat(dt);
   if (room.at === 'base') stepBase(dt);

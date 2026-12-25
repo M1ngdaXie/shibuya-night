@@ -1,6 +1,6 @@
 // 主循环与启动
 
-const PLACE_RENDER = { home: renderRoom, lift: renderLift, base: renderBase, shop: renderShop };
+const PLACE_RENDER = { home: renderRoom, lift: renderLift, base: renderBase, shop: renderShop, tram() {} };
 const render = () => (game.map === 'hw' ? renderHw() : game.map === 'room' ? PLACE_RENDER[room.at]() : renderCity());
 
 function step(dt) {

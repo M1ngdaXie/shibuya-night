@@ -302,6 +302,7 @@ try {
   bag.list = (d.list || []).filter((k) => k === 'oden' || GOODS[k]).slice(-BAG_MAX);
   bag.figs = (d.figs || []).filter((n) => FIGS[n]);
   bag.visits = +d.visits || 0;
+  bag.rides = +d.rides || 0;
   bag.read = +d.read || 0; /* 小克的信：1 刚读过 2 萝卜也吃了 */
 } catch {}
 function saveBag() {

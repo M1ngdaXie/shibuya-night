@@ -125,11 +125,16 @@ const sound = {
       hush = xmas() ? 0.25 : 1, // 下雪很安静
       [hiss, body] = deep
         ? [0.004 + rain * 0.012 * mix.rain, rain * 0.16 * mix.rain] // 地下：只有格栅漏下来的一点雨
-        : room.at === 'shop'
-          ? [rain * (0.012 + shop.door * 0.05) * mix.rain, rain * (0.22 + shop.door * 0.4) * mix.rain]
-          : room.on
-            ? [rain * (open ? 0.09 : 0.03) * mix.rain, (rain * 0.55 + rain * rain * 0.25) * (open ? 1.2 : 1) * mix.rain]
-            : [rain * 0.07, rain * rain * 0.3];
+        : room.at === 'tram'
+          ? [(tram.rain || 0) * 0.02 * mix.rain, (tram.rain || 0) * 0.34 * mix.rain]
+          : room.at === 'shop'
+            ? [rain * (0.012 + shop.door * 0.05) * mix.rain, rain * (0.22 + shop.door * 0.4) * mix.rain]
+            : room.on
+              ? [
+                  rain * (open ? 0.09 : 0.03) * mix.rain,
+                  (rain * 0.55 + rain * rain * 0.25) * (open ? 1.2 : 1) * mix.rain,
+                ]
+              : [rain * 0.07, rain * rain * 0.3];
     this.hiss.gain.setTargetAtTime(hiss * hush, t, 0.25);
     this.body.gain.setTargetAtTime(body * hush, t, 0.25);
     // 漂移车的引擎与胎噪，越靠近路口越响

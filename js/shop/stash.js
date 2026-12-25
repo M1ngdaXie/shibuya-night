@@ -44,6 +44,17 @@ function drawStash(g, i, ox, oy) {
       else q3(x - 3, y - 2, 6, 5, 14, 3, a, b, c);
     });
 }
+// 坐到过海边，墙上就钉着那张车票
+function drawTicket(g, ox, oy) {
+  if (!bag.rides) return;
+  use(g, ox, oy);
+  onR(37, 63, 12, 7, '#f4c878');
+  onR(37, 63, 12, 1, '#d9a050');
+  onR(39, 66, 4, 1, '#8a5a30');
+  onR(39, 64, 7, 1, '#8a5a30');
+  onR(46, 66, 2, 2, '#e8823a');
+  onR(43, 69, 1, 1, '#e8304a');
+}
 function drawFigs(g, ox, oy) {
   bag.figs.forEach((n, i) => {
     const y = WIN.y + 9 + i * 9.4,

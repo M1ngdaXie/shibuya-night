@@ -942,3 +942,66 @@ button:active {
 #gmsg.on {
   opacity: 1;
 }
+
+/* 末班电车 */
+#w3 {
+  height: auto;
+  padding: 12px 14px;
+  text-align: left;
+  background: #a8562a;
+  box-shadow: inset -3px -3px 0 #743a1a;
+}
+#w3:hover {
+  background: #c06a38;
+}
+#w3 b {
+  display: block;
+  font-size: 18px;
+}
+#w3 span {
+  color: #ffeedd;
+}
+#tram {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 6;
+}
+#tbar {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+#tbar button {
+  background: #5a3826f0;
+  box-shadow: inset -3px -3px 0 #3a2216;
+}
+#tbar .hot {
+  background: #e8823a;
+  color: #2c1408;
+  box-shadow: inset -3px -3px 0 #b05c22;
+}
+#tmsg {
+  position: absolute;
+  left: 50%;
+  top: max(16px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 7px 16px;
+  background: #2a1a18e6;
+  color: #fff2e0;
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+#tmsg.on {
+  opacity: 1;
+}
+#fade {
+  z-index: 7;
+}

@@ -117,6 +117,7 @@
       <h2>去哪儿？</h2>
       <button id="w1"><b>涩谷街头</b><span>看雨，看人，看车</span></button>
       <button id="w2"><b>便利店</b><span id="wx"></span></button>
+      <button id="w3"><b>末班电车</b><span>开往海边。可以带猫</span></button>
       <button id="w0">先不出门</button>
     </div>
     <div id="mart" class="card" hidden>
@@ -131,6 +132,11 @@
       <canvas id="gcan" aria-label="起雾的玻璃窗，用手指擦开就能看见外面的涩谷"></canvas>
       <p id="gmsg" role="status"></p>
       <div id="gbar"><button id="geat">拿出吃的</button><button id="gfog">哈口气</button><button id="gup">起身</button></div>
+    </div>
+    <div id="tram" hidden>
+      <canvas id="tcan" aria-label="末班电车的车厢，窗外是下雨的东京。左右拖动看看车里"></canvas>
+      <p id="tmsg" role="status"></p>
+      <div id="tbar"></div>
     </div>
     <div id="toast"></div>
     <div id="heat" hidden></div>
@@ -202,6 +208,10 @@
     <script src="js/shop/cards.js"></script>
     <script src="js/shop/glass.js"></script>
     <script src="js/shop/stash.js"></script>
+    <script src="js/tram/route.js"></script>
+    <script src="js/tram/scenery.js"></script>
+    <script src="js/tram/car.js"></script>
+    <script src="js/tram/tram.js"></script>
     <script src="js/os/desktop.js"></script>
     <script src="js/os/mines.js"></script>
     <script src="js/os/snake.js"></script>
