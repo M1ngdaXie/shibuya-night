@@ -61,7 +61,7 @@ function drum(kind, t) {
 function stepLofi() {
   const a = sound.ctx,
     now = a.currentTime,
-    on = room.on && room.state.music;
+    on = room.on && room.at === 'home' && room.state.music;
   if (!lofi.bus) lofiBus();
   lofi.bus.gain.setTargetAtTime(on ? 0.7 * mix.music : 0, now, 0.3);
   if (!on) {

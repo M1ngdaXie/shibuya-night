@@ -100,6 +100,8 @@ function openTerm(body, win) {
   const SECRET = {
     '.secret': () =>
       '被你找到了。没写进 help 的命令：\nsl、matrix、vim、coffee、42\n还有一条要管理员权限：让雨停下来。提示：sudo rm -rf 什么？',
+    '.door': () =>
+      '货梯保养记录\n  2F 正常\n  1F 正常\n  B7 正常\n备注：门卡在书架后面，忘了怎么开就念那句老话。\n阿里巴巴念的那句。open 什么来着？',
   };
   // 把墙上的画用彩色方块打印出来
   function showArt() {
@@ -173,7 +175,7 @@ function openTerm(body, win) {
         if (p !== catDoing() && p !== '7') return say(`kill: ${p}: 没有这个进程`, 'err');
         sound.mew();
         emote('bang', cat);
-        catGo(pick(CAT_LIKES.filter((k) => item(k) !== cat.on)));
+        catGo(pick(HOME_LIKES.filter((k) => item(k) !== cat.on)));
         say(`已结束“${catDoing()}”。小花很不高兴，换了个地方`);
       },
     ],
@@ -330,6 +332,19 @@ function openTerm(body, win) {
         say('me 不在 sudoers 文件里。此事将报告给小花', 'err');
       },
     ],
+    open: [
+      '',
+      (a) => {
+        if (!/^(sesame|芝麻)$/i.test(a.join(''))) return say('open: 要念对那句话才行', 'err');
+        say('身份确认：小花的铲屎官\n正在松开门闩……\n去看看书架', 'hi');
+        setTimeout(() => {
+          if (!os.open) return;
+          closeOS();
+          standUp();
+          openSecret('term');
+        }, 1500);
+      },
+    ],
     rm: ['', () => say('舍不得。试试 sudo', 'err')],
     pwd: ['', () => say(host === 'pi' ? '/home/pi' : '/tokyo/shibuya/2F/room')],
     whoami: ['', () => say(host === 'pi' ? 'pi' : '小花的铲屎官')],
@@ -423,6 +438,7 @@ function openTerm(body, win) {
     vcgencmd: 'temp',
     cal: 'date',
     喵: 'cat',
+    sesame: 'open',
   };
 
   // 敲错时猜一下想打什么
@@ -454,7 +470,7 @@ function openTerm(body, win) {
     const [name, ...args] = s.split(/\s+/),
       low = name.toLowerCase(),
       key = Object.hasOwn(ALIAS, low) ? ALIAS[low] : low;
-    if (Object.hasOwn(CMD, key)) CMD[key][1](name === '喵' ? ['小花'] : args);
+    if (Object.hasOwn(CMD, key)) CMD[key][1](name === '喵' ? ['小花'] : low === 'sesame' ? ['sesame'] : args);
     else {
       const near = Object.keys(CMD).filter((k) => CMD[k][0] && dist(k, low) <= (low.length > 3 ? 2 : 1))[0];
       say(`${name}: 找不到命令${near ? `，是不是想打 ${near}？` : '。输入 help 看看'}`, 'err');

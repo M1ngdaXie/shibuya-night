@@ -119,15 +119,18 @@ const sound = {
     const t = this.ctx.currentTime;
     stepLofi();
     // 雨声是两层柔和的噪声。街上用原来的比例；屋里少一点尖的，多一点厚的，开窗后变亮
-    const open = room.state.window,
-      [hiss, body] = room.on
-        ? [rain * (open ? 0.09 : 0.03) * mix.rain, (rain * 0.55 + rain * rain * 0.25) * (open ? 1.2 : 1) * mix.rain]
-        : [rain * 0.07, rain * rain * 0.3];
+    const open = room.state.window && room.at === 'home',
+      deep = room.at !== 'home',
+      [hiss, body] = deep
+        ? [0.004 + rain * 0.012 * mix.rain, rain * 0.16 * mix.rain] // 地下：只有格栅漏下来的一点雨
+        : room.on
+          ? [rain * (open ? 0.09 : 0.03) * mix.rain, (rain * 0.55 + rain * rain * 0.25) * (open ? 1.2 : 1) * mix.rain]
+          : [rain * 0.07, rain * rain * 0.3];
     this.hiss.gain.setTargetAtTime(hiss, t, 0.25);
     this.body.gain.setTargetAtTime(body, t, 0.25);
     // 漂移车的引擎与胎噪，越靠近路口越响
     const D = drift,
-      near = D.on ? (game.map === 'hw' ? 1 : clamp(1 - Math.hypot(D.x, D.y) / 520, 0, 1)) : 0,
+      near = D.on && !room.on ? (game.map === 'hw' ? 1 : clamp(1 - Math.hypot(D.x, D.y) / 520, 0, 1)) : 0,
       rev = D.slip > 0.3 ? 150 + Math.sin(t * 9) * 14 : 62 + ((D.v * 1.7) % 95);
     this.eng.gain.setTargetAtTime(near * near * (game.on ? 0.06 : 0.1), t, 0.06);
     this.osc.forEach(([o, k]) => o.frequency.setTargetAtTime(rev * k, t, 0.05));
@@ -137,7 +140,7 @@ const sound = {
       cd = cops.length ? Math.min(...cops.map((c) => Math.abs(c.t - hw.t))) : 999;
     this.sir.gain.setTargetAtTime(clamp(1 - cd / 420, 0, 1) ** 1.5 * 0.07, t, 0.12);
     this.sirO.frequency.setTargetAtTime(640 + 230 * Math.sin(t * 2.1), t, 0.05);
-    this.city.gain.setTargetAtTime(room.on ? 0.12 : 0.3, t, 0.5);
+    this.city.gain.setTargetAtTime(deep ? 0.5 : room.on ? 0.12 : 0.3, t, 0.5);
     if (walking && t > this.next) {
       this.tone(1047, t, 0.16, 0.05);
       this.tone(830, t + 0.2, 0.3, 0.05);

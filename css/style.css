@@ -466,6 +466,45 @@ button:active {
   }
 }
 
+@media (min-width: 900px) and (min-height: 600px) {
+  .room #bar #down {
+    flex: 1 0 100%;
+  }
+}
+
+/* 地下基地：找到以后才有“地下”按钮；坐货梯时收起操作栏 */
+#down {
+  display: none;
+}
+.room.found #down,
+.base #down {
+  display: block;
+}
+.base #edit,
+.base #out,
+.lift #bar {
+  display: none !important;
+}
+.base #bar {
+  background: #1a1c30f2;
+  border-color: #ff5fb0;
+  box-shadow: 0 4px 0 #0c0a1a;
+}
+.base #bar button,
+.room.base #bar #snd[aria-pressed="true"] {
+  background: #3a3f62;
+  box-shadow: inset -3px -3px 0 #262a46;
+}
+.base #bar button:hover {
+  background: #4c5280;
+}
+.base #toast.note,
+.lift #toast.note {
+  background: #15172af2;
+  border-color: #4fe8e0;
+  color: #d8fffa;
+}
+
 /* 还没出声时，提醒一下可以打开 */
 #snd[aria-pressed="false"],
 .room #bar #snd[aria-pressed="false"] {

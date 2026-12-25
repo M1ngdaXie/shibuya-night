@@ -328,7 +328,7 @@ function bootOS() {
   if (os.open) return;
   note('打开电脑');
   setTimeout(() => {
-    if (me.act !== 'pc' || !room.on) return;
+    if (me.act !== 'pc' || !room.on || room.at !== 'home') return;
     $('os').classList.add('boot');
     openOS();
     setTimeout(() => $('os').classList.remove('boot'), 500);

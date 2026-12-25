@@ -1,6 +1,7 @@
 // 主循环与启动
 
-const render = () => (game.map === 'hw' ? renderHw() : game.map === 'room' ? renderRoom() : renderCity());
+const PLACE_RENDER = { home: renderRoom, lift: renderLift, base: renderBase };
+const render = () => (game.map === 'hw' ? renderHw() : game.map === 'room' ? PLACE_RENDER[room.at]() : renderCity());
 
 function step(dt) {
   st.t += dt;
@@ -78,6 +79,8 @@ initGame();
 initRoom();
 
 initOS();
+
+initBase();
 
 for (const c of COUPES)
   for (let i = 0; i < ANG; i += 12) for (const b of [true, false]) carSprite('coupe', c, b, (i / ANG) * Math.PI * 2);

@@ -118,6 +118,47 @@ const desktop = () => {
   return { opened: opened.length, minesDone, closed: !os.open, struck: storm.n };
 };
 
+// 地下基地：开暗门、坐货梯、每件东西都走得到、猫会活动、列车会来、能回到小屋
+const hideout = () => {
+  enterRoom();
+  const go = (s) => {
+    for (let i = 0; i < s * 60; i++) {
+      step(1 / 60);
+      if (i % 20 === 0) PLACE_RENDER[room.at]();
+    }
+  };
+  // 黑场用了定时器，这里直接执行
+  fade = (fn) => fn();
+  pullBook();
+  go(12);
+  const opened = secret.open;
+  boardLift();
+  go(16);
+  const arrived = room.at;
+  const unreachable = [];
+  for (const i of base.items) {
+    if (i.id === 'arcade') base.coin = 0;
+    useItem(i);
+    for (let k = 0; k < 60 * 9 && me.path.length; k++) step(1 / 60);
+    step(1 / 60);
+    const far = Math.hypot(me.x - i.x - i.def.w / 2, me.y - i.y - i.def.d / 2);
+    if (far > Math.max(i.def.w, i.def.d) / 2 + 15) unreachable.push(i.id);
+  }
+  for (const s of SCREENS) for (let k = 0; k < CHANNELS.length; k++) (flipChannel(s), go(0.1));
+  const catSpots = new Set();
+  let trains = 0;
+  let was = false;
+  for (let k = 0; k < 60 * 150; k++) {
+    step(1 / 60);
+    if (cat.on && cat.at === 'base') catSpots.add(cat.on.id);
+    if (base.train.on && !was) trains++;
+    was = base.train.on;
+  }
+  leaveBase();
+  go(25);
+  return { opened, arrived, unreachable, catSpots: catSpots.size, trains, back: room.at, closed: secret.k === 0, cat: cat.at };
+};
+
 (async () => {
   const browser = await chromium.launch();
   const run = async (fn) => {
@@ -132,7 +173,9 @@ const desktop = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o] = await Promise.all([run(street), run(highway), run(delivery), run(home), run(desktop)]);
+  const [s, h, d, r, o, u] = await Promise.all([street, highway, delivery, home, desktop, hideout].map(run));
+  assert(u.opened && u.closed && u.trains >= 2 && u.catSpots >= 3);
+  assert.deepStrictEqual([u.arrived, u.unreachable, u.back, u.cat], ['base', [], 'home', 'home']);
   assert.deepStrictEqual(s.phases.sort(), ['clear', 'drift', 'walk', 'x', 'y']);
   assert.strictEqual(s.carHitsPerson, 0);
   assert(h.ended && h.chased && h.checkpoints >= 1 && Number.isFinite(h.score));

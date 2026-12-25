@@ -37,6 +37,7 @@ const free = (cx, cy, grid) => cx >= 0 && cy >= 0 && cx < GW && cy < GD && !grid
 function makeGrid(pad) {
   const g = new Uint8Array(GW * GD);
   for (const i of room.items) {
+    if (i.id === 'shelf' && secret.k > 0) continue;
     const p = i.def.soft ? -4 : pad;
     if (i.def.soft && i.id !== 'futon') continue;
     for (let cy = 0; cy < GD; cy++)
@@ -141,6 +142,7 @@ function walk(o, v, dt) {
   return !o.path.length;
 }
 function emote(k, who, n = 1) {
+  if (room.quiet) return;
   for (let i = 0; i < n; i++) room.emotes.push({ k, who, t: -i * 0.22, dx: rnd(-6, 6) });
 }
 
@@ -181,6 +183,7 @@ function useItem(i) {
   const s = room.state,
     [x, y, dir] = besides(i),
     then = (fn) => goTo(x, y, () => ((me.dir = dir), fn()));
+  if (i.def.tap) return i.def.tap(i, then);
   const id = i.def.use && item(i.def.use) ? i.def.use : i.id;
   if (i.id === 'desk' || i.id === 'chair') {
     const c = item('chair');
@@ -242,8 +245,7 @@ function useItem(i) {
     });
   else if (i.id === 'fridge')
     then(() => note(pick(['冰箱里只有布丁和半根葱', '还有一罐可乐，留着打游戏喝', '贴着便签：记得买猫粮'])));
-  else if (i.id === 'shelf')
-    then(() => note(pick(['抽出一本看过三遍的漫画', '招财猫在书架上朝你招手', '最上面那层落了点灰'])));
+  else if (i.id === 'shelf') useShelf();
   else if (i.id === 'plant') then(() => note('给龟背竹浇了水，又长新叶了'));
   else if (i.id === 'box')
     then(() => (cat.on === i ? note('小花：这是我的箱子') : (note('快递箱舍不得扔，小花喜欢'), catGo('box'))));
@@ -300,7 +302,9 @@ function stepMe(dt) {
 }
 
 // ---------- 猫 ----------
-const CAT_LIKES = ['zabu', 'zabu2', 'futon', 'box', 'desk', 'tv', 'table', 'tower'];
+const HOME_LIKES = ['zabu', 'zabu2', 'futon', 'box', 'desk', 'tv', 'table', 'tower'];
+// 小花在哪，就惦记哪里的地方
+const catLikes = () => (cat.at === 'base' ? HIDE_LIKES : HOME_LIKES);
 function catGo(id) {
   const i = item(id);
   if (!i || cat.jump) return;
@@ -335,6 +339,8 @@ function hop(x, y, z, on) {
 }
 function leaveSpot() {
   cat.act = null;
+  // 从货梯里出来先走到门口
+  if (cat.y < 2) cat.y = 6;
   if (!cat.on) return;
   const c = nearestFree(cat.x, cat.y + 6, makeGrid(1));
   cat.on = null;
@@ -361,7 +367,29 @@ function landed(i) {
     } else if (i.id === 'tv') note('老电视顶上最暖和');
   }
 }
+// 盯着书架，用爪子扒那条缝。这时候摸摸它，它就会替你按到机关
+function catScratch() {
+  const i = item('shelf');
+  leaveSpot();
+  cat.path = findPath(cat.x, cat.y, i.x + 12, i.y + 19, 1);
+  cat.pose = 'walk';
+  cat.then = () => {
+    cat.pose = 'sit';
+    cat.act = 'scratch';
+    cat.dir = 0;
+    cat.wait = 16;
+    emote('dots', cat);
+    note('小花盯着书架，伸爪子去扒后面那条缝');
+    clack(0.1, 0.2);
+    clack(0.35, 0.2);
+  };
+}
 function petCat() {
+  if (cat.act === 'scratch') {
+    cat.act = null;
+    note('小花的爪子按到了什么……');
+    return openSecret('cat');
+  }
   cat.pets++;
   cat.petT = 2.5;
   cat.shut = 1.2;
@@ -370,7 +398,7 @@ function petCat() {
     cat.pets = 0;
     emote('bang', cat);
     note('摸够了。小花走开了');
-    catGo(pick(CAT_LIKES.filter((k) => item(k) !== cat.on)));
+    catGo(pick(catLikes().filter((k) => item(k) !== cat.on)));
     return;
   }
   emote('heart', cat, cat.pets > 2 ? 3 : 1);
@@ -402,6 +430,7 @@ function stepCat(dt) {
     return;
   }
   if (cat.pose.startsWith('walk')) cat.pose = 'sit';
+  if (cat.act === 'scratch' && room.t % 1.7 < dt) emote('dots', cat);
   if (cat.act === 'eat' && cat.wait < 0.3 && room.state.food) {
     room.state.food = 0;
     emote('heart', cat, 2);
@@ -409,7 +438,9 @@ function stepCat(dt) {
   if (cat.pose === 'sleep' && room.t % 2.6 < dt) emote('z', cat);
   if ((cat.wait -= dt) > 0) return;
   const r = Math.random();
-  if (r < 0.62) catGo(pick(CAT_LIKES.filter((k) => item(k) !== cat.on && item(k) !== me.seat)));
+  // 小花知道书架后面有东西
+  if (cat.at === 'home' && !secret.open && secret.t < 0 && Math.random() < (secret.found ? 0.04 : 0.16)) catScratch();
+  else if (r < 0.62) catGo(pick(catLikes().filter((k) => item(k) !== cat.on && item(k) !== me.seat)));
   else if (r < 0.85) {
     leaveSpot();
     cat.path = findPath(cat.x, cat.y, rnd(20, ROOM.w - 10), rnd(40, ROOM.d - 8), 1);

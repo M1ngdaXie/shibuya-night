@@ -26,7 +26,7 @@ function stepStorm(dt) {
   if (s.boom > 0 && (s.boom -= dt) <= 0) {
     s.boom = -1;
     sound.thunder(s.near);
-    if (s.near < 0.5 && !cat.jump) {
+    if (s.near < 0.5 && !cat.jump && room.at === 'home') {
       emote('bang', cat);
       sound.mew(0.8);
       note(pick(['轰隆一声，小花吓得一哆嗦', '好近的雷！小花钻去躲起来了', '灯闪了一下，小花竖起耳朵']));
@@ -75,7 +75,8 @@ sound.thunder = function (near) {
   f.type = 'lowpass';
   f.frequency.setValueAtTime(near < 0.5 ? 3200 : 420, t);
   f.frequency.exponentialRampToValueAtTime(near < 0.5 ? 240 : 150, t + 1.4);
-  g.gain.value = mix.thunder * (0.95 - near * 0.4) * (room.on && !room.state.window ? 0.85 : 1);
+  g.gain.value =
+    mix.thunder * (0.95 - near * 0.4) * (room.at !== 'home' ? 0.4 : room.on && !room.state.window ? 0.85 : 1);
   s.connect(f).connect(g).connect(this.out);
   s.start(t);
 };
@@ -132,7 +133,7 @@ sound.meow = function (n) {
   if (!playCat('purr', 0.9, 1, 4)) this.purrSynth();
 };
 sound.mew = function (vol = 1) {
-  if (!this.on) return;
+  if (!this.on || room.quiet) return;
   if (!playCat(pick(['mew1', 'mew2', 'mew3']), 0.75 * vol, rnd(0.96, 1.08))) this.mewSynth(vol);
 };
 // 以下是备用的合成版。喵：音高先扬后抑，嘴巴一张一合用两个共鸣峰来做
