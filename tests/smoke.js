@@ -335,21 +335,72 @@ const carpark = () => {
       if (i % 30 === 0) render();
     }
   };
+  const reach = () => {
+    const out = [];
+    for (const i of [...park.items]) {
+      if (!/spk|col|truss/.test(i.id)) useItem(i); // 岛上的东西在跑道中间，本来就走不过去
+      else continue;
+      for (let k = 0; k < 60 * 20 && me.path.length; k++) step(1 / 60);
+      step(1 / 60);
+      if (Math.hypot(me.x - i.x - i.def.w / 2, me.y - i.y - i.def.d / 2) > Math.max(i.def.w, i.def.d) / 2 + (/tower|mine/.test(i.id) ? 62 : 24)) out.push(i.id);
+      closeCard();
+    }
+    return out;
+  };
   enterPark();
   go(6);
   park.raid = 1e9;
-  const inside = me.x > 30 && tw.out === -1;
-  goTo(92, 112);
+  const inside = park.lv === 'top' && me.x < 400;
+  const unreachable = reach();
+  // 地面上的巡逻车绕一圈就走
+  park.raid = 0;
+  go(4);
+  const patrol = !!park.cop;
   go(14);
+  const patrolGone = !park.cop && park.lights;
+  park.raid = 1e9;
+  // 走坡道下去
+  swapLevel();
+  go(12);
+  const down = park.lv === 'b2' && tw.out === -1 && me.x > 0;
+  goTo(DISC.x - 32, 98);
+  go(18);
   const auto = tw.phase === 'show' && tw.out === trayOfCar(game.car);
-  const unreachable = [];
-  for (const i of [...park.items]) {
-    useItem(i);
-    for (let k = 0; k < 60 * 9 && me.path.length; k++) step(1 / 60);
+  unreachable.push(...reach());
+  // 让一个会甩尾的司机下场：弯里车头朝内、拉手刹
+  startRun();
+  let onTrack = true;
+  for (let i = 0; i < 60 * 200 && game.state !== 'over'; i++) {
+    let near = 1e9,
+      q0 = 0;
+    for (let q = 0; q < ringLen(72); q += 5) {
+      const [x, y] = ringAt(q, 72),
+        e = Math.hypot(x - game.x, y - game.y);
+      if (e < near) ((near = e), (q0 = q));
+    }
+    const ang = (v) => mod(v + Math.PI, Math.PI * 2) - Math.PI,
+      [x, y, h] = ringAt(q0 + 20, 72),
+      curve = Math.abs(Math.sin(h)) > 0.05 || Math.abs(Math.sin(ringAt(q0 + 40, 72)[2])) > 0.05,
+      sp = Math.hypot(game.vx, game.vy),
+      slip = sp > 25 ? ang(game.a - Math.atan2(game.vy, game.vx)) : 0,
+      lean = curve ? 0.5 + clamp((ringD(game.x, game.y) - 72) * 0.03, -0.4, 0.4) : 0,
+      turn = ang(Math.atan2(y - game.y, x - game.x) + lean - game.a);
+    keys.clear();
+    if (sp < 150) keys.add('ArrowUp');
+    if (turn > 0.08) keys.add('ArrowRight');
+    if (turn < -0.08) keys.add('ArrowLeft');
+    if (curve && sp > 85 && Math.abs(slip) < 0.42 && turn > 0.1) keys.add('Space');
     step(1 / 60);
-    if (Math.hypot(me.x - i.x - i.def.w / 2, me.y - i.y - i.def.d / 2) > Math.max(i.def.w, i.def.d) / 2 + (/tower|mine/.test(i.id) ? 68 : 24)) unreachable.push(i.id); // 叫车是站在转盘外面叫的
-    closeCard();
+    const e = ringD(game.x, game.y);
+    onTrack &&= e > ARENA2.in - 6 && e < ARENA2.out + 6;
   }
+  keys.clear();
+  render();
+  hud();
+  const run = [game.state, onTrack, game.n > 0, game.score > 1500],
+    runScore = game.score;
+  endRun();
+  go(1);
   let slowest = 0;
   const fetched = [];
   for (const n of [5, 11, 0, 6]) {
@@ -360,7 +411,7 @@ const carpark = () => {
     fetched.push(tw.out);
   }
   goTower(1);
-  go(6);
+  go(10);
   const card1 = !!card.on;
   closeCard();
   park.raid = 0;
@@ -404,9 +455,12 @@ const carpark = () => {
   callCar(13);
   go(16);
   const goldOut = tw.out === 13;
+  swapLevel();
+  go(16);
+  const up = park.lv === 'top';
   leavePark();
   go(8);
-  return { inside, auto, unreachable, fetched, slowest, card1, dark, relit, catCame, lost, won, back, gold, goldOut, home: room.at, cat: cat.at };
+  return { inside, patrol, patrolGone, down, up, run, runScore, auto, unreachable, fetched, slowest, card1, dark, relit, catCame, lost, won, back, gold, goldOut, home: room.at, cat: cat.at };
 };
 
 const hideout = () => {
@@ -472,7 +526,8 @@ const hideout = () => {
   const [s, h, d, r, o, u, c, k, m, n, l, g] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob, konbini, lastTrain, carpark].map(run));
   assert(Object.values(c).every(Boolean));
   assert(Object.values(k).every(Boolean));
-  assert(g.inside && g.auto && g.card1 && g.dark && g.relit && g.catCame && g.back && g.gold && g.goldOut && g.slowest < 20);
+  assert(g.inside && g.patrol && g.patrolGone && g.down && g.up && g.auto && g.card1 && g.dark && g.relit && g.catCame && g.back && g.gold && g.goldOut && g.slowest < 20);
+  assert.deepStrictEqual(g.run, ['over', true, true, true]);
   assert.deepStrictEqual([g.unreachable, g.fetched, g.lost, g.won, g.home, g.cat], [[], [5, 11, 0, 6], [true, 'over', false], [true, 'over', true], 'home', 'home']);
   assert(l.boarded && l.ke && l.seated && l.sea && l.tunnel && l.looped && l.closed && l.secs > 240 && l.secs < 480);
   assert.deepStrictEqual([l.stops, l.home, l.asleep, l.cat, l.rides], [[0, 1, 2, 3, 4], 'home', 'sleep', 'home', 1]);

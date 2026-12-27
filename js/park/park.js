@@ -2,6 +2,13 @@
 const PARK_KEY = 'tokyo-park';
 const park = {
   t: 0,
+  lv: 'top', // top 露天停车场，b2 地下
+  size: [430, 300],
+  sets: null,
+  fans: [],
+  run: null, // 自己下场漂的那一局
+  flash: 0,
+  cop: null,
   items: null,
   folk: [],
   lights: true,
@@ -21,66 +28,113 @@ try {
   park.won = d.won || {};
   park.seen = +d.seen || 0;
   if (RIVALS.every((r) => park.won[r.id])) COUPES.push(GOLD);
+  bests.park = +d.best || 0;
   game.car = clamp(+d.car || 0, 0, COUPES.length - 1);
 } catch {}
 function savePark() {
   try {
-    localStorage.setItem(PARK_KEY, JSON.stringify({ won: park.won, seen: park.seen, car: game.car }));
+    localStorage.setItem(PARK_KEY, JSON.stringify({ won: park.won, seen: park.seen, car: game.car, best: bests.park }));
   } catch {}
 }
 const inPark = () => room.on && room.at === 'park';
 // 站着的人：[衣服, x, y, 朝向]。车主站在自己车边，其余的到处看
-const CROWD_AT = [
-  ['k6', 158, 116, 2],
-  ['k7', 121, 90, 3],
-  ['k8', 104, 132, 3],
-  ['g1', 58, 116, 3],
-];
+const CROWD_AT = {
+  b2: [
+    ['k6', 366, 88, 2],
+    ['k7', 238, 84, 2],
+    ['k8', 118, 86, 3],
+    ['g1', 86, 82, 3],
+  ],
+  top: [
+    ['k8', 150, 112, 3],
+    ['g3', 196, 106, 1],
+    ['c1', 270, 120, 3],
+    ['c4', 283, 116, 2],
+    ['k6', 350, 112, 1],
+    ['c6', 140, 222, 1],
+    ['g2', 118, 276, 3],
+    ['c2', 180, 214, 3],
+    [4, 238, 222, 1],
+    [8, 300, 214, 3],
+    ['c7', 376, 126, 3],
+    [2, 84, 150, 0],
+    ['g0', 214, 52, 1],
+    ['c3', 388, 212, 2],
+  ],
+};
+const person = (o, x, y, dir, r) => ({ at: 'park', o, x, y, z: 0, dir, home: [x, y, dir], path: [], step: 0, wait: rnd(4, 18), r, um: pick(UMB) });
 
 // ---------- 进出 ----------
-function enterPark(back) {
-  room.wide && (park.wide = true);
-  enterRoom();
-  buildPark();
-  park.items ||= Object.entries(PARK_ITEMS).map(([id, def]) => ({ id, def, x: def.x, y: def.y }));
+const GO_WALK = { top: [96, HOLE.y + 25], b2: [22, RAMP.y + 26] }; // 每一层坡道口前站的位置
+function setLevel(lv, from) {
+  buildB2();
+  if (lv === 'top' && !lotC) paintLot();
+  park.sets ||= Object.fromEntries(
+    [
+      ['b2', { ...PARK_ITEMS, ...Object.fromEntries(b2Fillers()) }],
+      ['top', topItems()],
+    ].map(([k, o]) => [k, Object.entries(o).map(([id, def]) => ({ id, def, x: def.x, y: def.y }))]),
+  );
+  park.lv = lv;
+  park.size = lv === 'top' ? [LOT.w, LOT.d] : [B2.w, B2.d];
+  park.items = park.sets[lv].filter((i) => i !== PARK_MINE);
   setPlace('park');
+  puffs.length = 0;
+  room.emotes = [];
+  park.folk = [
+    ...(lv === 'b2' ? RIVALS.map((r) => (r.at[2] ? person(r.o, r.at[0] + 42, r.at[1] + 20, 2, r) : person(r.o, r.at[0] + 14, r.at[1] + 43, 1, r))) : []),
+    ...CROWD_AT[lv].map((a) => person(...a)),
+  ];
+  park.fans = lv === 'b2' ? buildFans() : [];
+  park.cop = null;
+  if (park.raidT >= 0) Object.assign(park, { raidT: -1, lights: true, raid: rnd(80, 140) });
+  if (from === undefined) return;
+  // 从坡道走进来；小花跟在后面
+  const [x, y] = GO_WALK[lv],
+    out = lv === 'top' ? [44, y] : [-30, y];
+  Object.assign(me, { at: 'park', x: out[0], y: out[1], z: 0, dir: 0, act: null, seat: null, path: [[x + (lv === 'top' ? 8 : 40), y]], then: null });
+  if (cat.at === 'park') Object.assign(cat, { x: x + 6, y: y + 9, z: 0, on: null, jump: null, act: null, then: null, path: [], pose: 'sit', wait: 2 });
+  room.follow = true;
+  resize(true);
+  Object.assign(cam, roomCamTarget(), { vx: 0, vy: 0 });
+}
+function b2Fillers() {
+  const L = [];
+  [14, 36, 58, 80, 102, 124, 284, 306].forEach((x, i) => L.push(['pk_f' + i, fillerItem(i, x, 5)]));
+  [54, 78, 102, 126, 174, 222].forEach((y, i) => L.push(['pk_g' + i, fillerItem(i + 20, 6, y, 1)]));
+  return L;
+}
+function enterPark(back) {
+  enterRoom();
   document.body.classList.add('park');
   $('out').textContent = '回家';
-  room.emotes = [];
-  const person = (o, x, y, dir, r) => ({ at: 'park', o, x, y, z: 0, dir, home: [x, y, dir], path: [], step: 0, wait: rnd(4, 18), r });
-  park.folk = [
-    ...RIVALS.map((r) => (r.at[2] ? person(r.o, r.at[0] + 42, r.at[1] + 20, 2, r) : person(r.o, r.at[0] + 14, r.at[1] + 43, 1, r))),
-    ...CROWD_AT.map((a) => person(...a)),
-  ];
-  Object.assign(park, { lights: true, dim: 0, raid: rnd(60, 100), raidT: -1, catIn: rnd(18, 34), near: false, go: null });
-  Object.assign(tw, { phase: 'idle', t: 0, v: 0, want: -1, out: -1, door: 0 });
-  room.items = park.items;
-  if (back) {
+  Object.assign(park, { lights: true, dim: 0, raid: rnd(60, 100), raidT: -1, catIn: rnd(22, 40), near: false, go: null, run: null, smoke: [], sets: null });
+  Object.assign(tw, { phase: 'idle', t: 0, v: 0, want: -1, out: -1, door: 0, s: rnd(BELT_LEN) });
+  setLevel(back === true ? 'b2' : 'top');
+  if (back === true) {
     // 从路上回来：车已经在转盘上
     const i = trayOfCar(game.car);
-    tw.s = -i * STEP_LEN;
-    Object.assign(tw, { phase: 'show', out: i, want: i, y: DISC.y, a: 0.6 });
+    Object.assign(tw, { s: -i * STEP_LEN, phase: 'show', out: i, want: i, y: DISC.y, a: 0.6 });
     park.near = true;
     syncMine();
-    Object.assign(me, { at: 'park', x: 92, y: 112, z: 0, dir: 3, path: [], act: null, seat: null, then: null });
+    Object.assign(me, { at: 'park', x: DISC.x - 32, y: 98, z: 0, dir: 3, path: [], act: null, seat: null, then: null });
   } else {
-    tw.s = rnd(BELT_LEN);
     Object.assign(me, {
       at: 'park',
-      x: -30,
-      y: RAMP.y + 26,
+      x: 420,
+      y: 160,
       z: 0,
-      dir: 0,
+      dir: 2,
       act: null,
       seat: null,
       path: [
-        [14, RAMP.y + 26],
-        [48, RAMP.y + 28],
+        [398, 126],
+        [330, 122],
       ],
     });
     me.then = () => {
-      note(park.seen ? pick(['“哟，来了。”有人冲你抬了抬下巴', '车塔还在慢慢转，像一座会呼吸的货架', '机油、橡胶、热咖啡。就是这个味道']) : '坡道尽头豁然开朗：一座玻璃塔穿过天花板，里面全是车');
-      if (!park.seen) setTimeout(() => inPark() && note('走到塔的门前，它就会把你的车转下来'), 3000);
+      note(park.seen ? pick(['大黑停车场。今晚也停得满满的', '高架上的车灯一圈一圈绕下来', '有人朝你闪了两下大灯，算是打招呼']) : '高架转了三圈才落地。眼前是半个关东的改装车');
+      if (!park.seen) setTimeout(() => inPark() && note('左边的坡道通往地下：那里有车塔，和一个真的漂移场'), 3200);
       park.seen++;
       savePark();
     };
@@ -90,13 +144,22 @@ function enterPark(back) {
   resize(true);
   Object.assign(cam, roomCamTarget(), { vx: 0, vy: 0 });
 }
-function leavePark() {
+// 走坡道，上下一层
+function swapLevel() {
+  if (park.go || park.run) return;
   closeCard();
-  goTo(16, RAMP.y + 26, () => {
-    me.path = [[-34, RAMP.y + 26]];
-    me.then = () => fade(enterRoom);
+  const lv = park.lv;
+  goTo(...GO_WALK[lv], () => {
+    me.path = [[lv === 'top' ? 40 : -34, GO_WALK[lv][1]]];
+    me.then = () =>
+      fade(() => {
+        const to = lv === 'top' ? 'b2' : 'top';
+        setLevel(to, lv);
+        note(to === 'b2' ? pick(['轮胎的尖叫声顺着坡道涌上来', '地下是另一个世界：烟、灯、尖叫']) : pick(['风一下子灌进来，带着海的味道', '耳朵还在嗡嗡响，雨声却很清楚']));
+      });
   });
 }
+const leavePark = () => (closeCard(), fade(enterRoom));
 // 从路上回来
 function backToPark() {
   const r = park.last;
@@ -120,6 +183,7 @@ function backToPark() {
 
 // ---------- 车塔前 ----------
 function syncMine() {
+  if (park.lv !== 'b2') return;
   const has = room.items.includes(PARK_MINE),
     want = tw.out >= 0 && (tw.phase !== 'roll' || tw.y > 40);
   if (has === want) return;
@@ -132,14 +196,14 @@ function syncMine() {
 }
 // 点车塔：走过去，再弹出选车的单子
 function goTower(mine) {
-  goTo(DISC.x + 2, DISC.y + 40, () => {
+  goTo(DISC.x - 32, DISC.y + 28, () => {
     me.dir = 3;
     if (mine || tw.phase === 'show') return openMine();
     park.near = true;
     openPicker();
   });
 }
-function openPicker() {
+function openPicker(only) {
   const n = COUPES.length,
     rows = Math.ceil(n / 4),
     H = rows * 46 + 2;
@@ -166,10 +230,11 @@ function openPicker() {
     tap(x, y) {
       const i = ((x / 57) | 0) + ((y / 46) | 0) * 4;
       if (!COUPES[i]) return;
+      if (only) return (setCar(i), savePark(), openArena());
       pickMine(i);
       closeCard();
     },
-    buttons: [['就要现在这台', () => (closeCard(), pickMine(game.car)), 1], ['再看看', closeCard]],
+    buttons: only ? [['好了', openArena, 1]] : [['就要现在这台', () => (closeCard(), pickMine(game.car)), 1], ['再看看', closeCard]],
   });
 }
 function pickMine(i) {
@@ -255,11 +320,12 @@ function driveOut(map) {
   rumble(2.4, 170, 1.4, 0.3);
 }
 const GO_PATH = [
-  [89, 70],
-  [92, 104],
-  [70, 126],
-  [30, 125],
-  [-40, 124],
+  [DISC.x, DISC.y],
+  [DISC.x - 40, 92],
+  [76, 100],
+  [66, 230],
+  [44, RAMP.y + 24],
+  [-44, RAMP.y + 25],
 ];
 function stepGo(dt) {
   const o = park.go;
@@ -271,13 +337,13 @@ function stepGo(dt) {
     aim = Math.atan2(want[1] - o.y, want[0] - o.x),
     turn = mod(aim - o.a + Math.PI, Math.PI * 2) - Math.PI;
   o.a += clamp(turn, -3.4 * dt, 3.4 * dt);
-  o.v = Math.min(150, (o.v || 0) + (Math.abs(turn) < 0.7 ? 90 : 10) * dt);
+  o.v = Math.min(170, (o.v || 0) + (Math.abs(turn) < 0.7 ? 90 : 10) * dt);
   o.x += Math.cos(aim) * o.v * dt;
   o.y += Math.sin(aim) * o.v * dt;
   if (Math.random() < dt * 30 && o.t < 1.6)
     park.smoke.push({ x: o.x - Math.cos(o.a) * 13, y: o.y - Math.sin(o.a) * 13, z: 2, t: 0, v: rnd(1) });
   if (d < o.v * dt + 3) o.k++;
-  if (!GO_PATH[o.k] || o.t > 5) {
+  if (!GO_PATH[o.k] || o.t > 8) {
     const { map } = o;
     o.k = 99;
     fade(() => {
@@ -343,13 +409,20 @@ function dareRival(r) {
   };
   callCar(trayOfCar(game.car));
 }
+const inHole = (x, y) => x > HOLE.x - 4 && x < HOLE.x + HOLE.w && y > HOLE.y - 4 && y < HOLE.y + HOLE.d + 4;
 function pickPark(s, y) {
-  // 转盘上的车、站着的人、塔里的车
-  if (tw.phase === 'show' && Math.abs(s - (DISC.x - DISC.y)) < 22 && Math.abs(y - (DISC.x + DISC.y) / 2 + 5) < 15) return { i: PARK_MINE };
+  const x0 = y + s / 2,
+    y0 = y - s / 2;
+  // 坡道口
+  if (park.lv === 'top') {
+    if (inHole(x0, y0)) return { ramp: 1 };
+  } else if (-s > RAMP.y - 4 && -s < RAMP.y + RAMP.w + 4 && -s / 2 - y > 0 && -s / 2 - y < RAMP.h + 8) return { ramp: 1 };
+  if (park.lv === 'b2' && tw.phase === 'show' && Math.abs(s - (DISC.x - DISC.y)) < 22 && Math.abs(y - (DISC.x + DISC.y) / 2 + 5) < 15) return { i: PARK_MINE };
   for (const p of [...park.folk].sort((a, b) => b.x + b.y - a.x - a.y)) {
     const [a, b] = spot2(p, 0, 0);
     if (Math.abs(s - a) < 8 && y > b - 23 && y < b + 3) return { folk: p };
   }
+  if (park.lv === 'top') return null;
   const T = TOWER,
     u = s - (T.x - T.y - T.d);
   if (u > 0 && u < T.w) {
@@ -365,10 +438,20 @@ function pickPark(s, y) {
       if (best[0] < 17) return { tray: best[1] };
     }
   }
+  if (ringD(x0, y0) < ARENA2.out + 6) return { arena: [x0, y0] };
   return null;
 }
+// 走到场边，问要不要下场
+function tapArena(x = 100, y = 130) {
+  goTo(x, y, () => {
+    me.dir = Math.abs(ARENA2.x - me.x) > Math.abs(ARENA2.y - me.y) ? (me.x < ARENA2.x ? 0 : 2) : me.y < ARENA2.y ? 1 : 3;
+    openArena();
+  });
+}
 function tapPark(h) {
-  if (park.go) return;
+  if (park.go || park.run) return;
+  if (h.ramp) return swapLevel();
+  if (h.arena) return tapArena(...h.arena);
   if (h.folk) {
     const p = h.folk;
     goTo(p.x + (p.x > 90 ? -13 : 13), p.y + 5, () => {
@@ -383,6 +466,15 @@ function tapPark(h) {
   }
 }
 const PARK_TALK = {
+  c1: ['“高架第二圈那个弯，灯会连成一条线，你下次注意看。”'],
+  c4: ['“我数过了，今晚有七台 R34。”'],
+  c6: ['“地下那个场子，周三才让新手进。今天是周三吗？……管他呢。”'],
+  g2: ['“我年轻的时候，这里还是一片海。”'],
+  g3: ['“嘘。听，那台是转子。”'],
+  c2: ['“我的车？就那台白面包车。别笑。”'],
+  c7: ['“坐电车来不了这里。能到的人，都是自己开来的。”'],
+  c3: ['“保安十二点会来广播一次。到时候大家都装作在睡觉。”'],
+  g0: ['“休息站的咖喱饭，比拉面强。”'],
   k6: ['“低音要用胸口听，不是用耳朵。”', '“这台面包车没有后座。后座是喇叭。”'],
   k7: ['“车塔是我爸修的。每过一格会咔嗒一声，少一声就要上油了。”', '“警察来的时候别跑，关灯，蹲下，数到十。”'],
   k8: ['“我不开车，我来拍照的。这里的光最好看。”', '“刚才那台银色的，灯一亮我就按快门了。”'],
@@ -396,11 +488,17 @@ function stepPark(dt) {
   park.beat = park.music && park.lights ? 1 - ((park.t * 154) / 60) % 1 : 0;
   stepTower(dt);
   syncMine();
+  stepPuffs(dt);
+  park.flash = Math.max(0, park.flash - dt * 4);
+  for (const f of park.fans) f.up = Math.max(0, f.up - dt);
+  if (park.lv === 'top') stepRing(dt);
+  else if (!park.run) stepDrifters(dt);
+  if (park.run) stepDriftRun(dt);
   if (park.go) stepGo(dt);
   for (const p of park.smoke) p.t += dt;
   park.smoke = park.smoke.filter((p) => p.t < 1.4);
   // 走到门前：塔自己把你的车转下来
-  const near = !park.go && Math.abs(me.x - DISC.x) < 34 && me.y > 40 && me.y < 116;
+  const near = park.lv === 'b2' && !park.go && !park.run && Math.abs(me.x - DISC.x) < 48 && me.y > 40 && me.y < 108;
   if (near && !park.near && tw.phase === 'idle' && tw.want < 0) {
     note('感应灯亮了。车塔认出了你');
     callCar(trayOfCar(game.car));
@@ -410,18 +508,17 @@ function stepPark(dt) {
   // 小花在家照样过日子，过一会儿顺着坡道找来
   if (cat.at === 'home') {
     upstairs(() => stepCat(dt));
-    if ((park.catIn -= dt) < 0 && !park.go) {
+    if ((park.catIn -= dt) < 0 && !park.go && !park.run) {
       upstairs(leaveSpot);
-      Object.assign(cat, { at: 'park', x: -24, y: RAMP.y + 34, z: 0, on: null, act: null, jump: null, pose: 'walk', dir: 0 });
-      cat.path = [
-        [20, RAMP.y + 34],
-        [58, 134],
-      ];
+      const top = park.lv === 'top',
+        [x, y] = GO_WALK[park.lv];
+      Object.assign(cat, { at: 'park', x: top ? 52 : -24, y: y + 6, z: 0, on: null, act: null, jump: null, pose: 'walk', dir: 0 });
+      cat.path = [[x + 26, y + 6]];
       cat.then = () => {
         cat.pose = 'sit';
         cat.wait = 1.5;
         sound.mew();
-        note('坡道上走下来一个小小的影子。小花也来看车');
+        note('坡道上走来一个小小的影子。小花也来看车');
       };
     }
   }
@@ -444,26 +541,48 @@ function stepParkFolk(dt) {
       p.path = findPath(p.x, p.y, p.home[0], p.home[1], 3);
       p.face = p.home[2];
     } else if (!p.r && k < 0.75) {
-      const [x, y, dir] = besides(item(pick(['pk_r1', 'pk_r2', 'pk_r3', 'pk_l1', 'pk_l2'])));
+      const [x, y, dir] = besides(item(pick(park.lv === 'b2' ? ['pk_r1', 'pk_r2', 'pk_r3', 'pk_l1', 'pk_l2'] : park.items.filter((i) => i.def.car).map((i) => i.id))));
       p.path = findPath(p.x, p.y, x + rnd(-7, 7), y + rnd(0, 8), 3);
       p.face = dir;
     }
   }
 }
+// 地面上：巡逻车慢慢绕一圈
+const COP_PATH = [
+  [418, 120],
+  [92, 116],
+  [84, 210],
+  [416, 220],
+  [424, 168],
+  [480, 158],
+];
+function stepCop2(dt) {
+  const c = park.cop,
+    w = COP_PATH[c.k];
+  if (!w) return void (park.cop = null);
+  const aim = Math.atan2(w[1] - c.y, w[0] - c.x),
+    d = Math.hypot(w[0] - c.x, w[1] - c.y);
+  c.a += clamp(mod(aim - c.a + Math.PI, Math.PI * 2) - Math.PI, -2.4 * dt, 2.4 * dt);
+  c.x += Math.cos(aim) * 82 * dt;
+  c.y += Math.sin(aim) * 82 * dt;
+  if (d < 82 * dt + 2) c.k++;
+}
 // 警察来了：广播一响，全场关灯
 function stepRaid(dt) {
   const p = park;
   if (p.raidT < 0) {
-    if ((p.raid -= dt) > 0 || p.go || card.on || tw.phase !== 'show' && tw.phase !== 'idle') return;
+    if ((p.raid -= dt) > 0 || p.go || p.run || card.on || tw.phase !== 'show' && tw.phase !== 'idle') return;
     p.raidT = 0;
     p.lights = false;
     clack(0, 0.9);
     clack(0.25, 0.6);
-    note('坡道上传来扩音器：“这里是警察。请各位车主尽快离场。”啪，全场熄灯');
+    note(p.lv === 'top' ? '巡逻车开进来了，扩音器一遍遍地说：“请不要长时间停留。”所有人同时关掉了大灯' : '坡道上传来扩音器：“这里是警察。请各位车主尽快离场。”啪，全场熄灯');
+    if (p.lv === 'top') p.cop = { x: 470, y: 160, a: Math.PI, k: 0 };
     for (const f of p.folk) emote('bang', f);
     return;
   }
   p.raidT += dt;
+  if (p.cop) stepCop2(dt);
   if (sound.on && !p.wail && p.raidT > 1) {
     p.wail = 1;
     for (let i = 0; i < 7; i++) sound.tone(i & 1 ? 660 : 880, sound.ctx.currentTime + i * 0.55, 0.5, 0.03);
@@ -472,10 +591,10 @@ function stepRaid(dt) {
     p.hush = 1;
     note('谁也没说话。红光在墙上转了一圈，又一圈');
   }
-  if (p.raidT > 8.5) {
+  if (p.raidT > 8.5 && !p.cop) {
     Object.assign(p, { raidT: -1, raid: rnd(110, 190), lights: true, wail: 0, hush: 0 });
     clack(0, 0.8);
-    note('走了。灯一排排亮起来，音乐从刚才停下的地方接着放');
+    note(p.lv === 'top' ? '尾灯绕上高架，不见了。有人先按了一声喇叭，然后全场都按了' : '走了。灯一排排亮起来，音乐从刚才停下的地方接着放');
   }
 }
 
@@ -486,63 +605,112 @@ function lightPark(g, ox, oy) {
     { w, h } = view,
     P3 = (x, y, z) => [x - y + ox, (x + y) / 2 - z + oy],
     k = 1 - park.dim * 0.9,
-    pulse = park.music ? 0.75 + park.beat * 0.4 : 0.7;
+    top = park.lv === 'top',
+    pulse = park.music ? 0.75 + park.beat * 0.4 : 0.7,
+    // 离画面太远的灯不用算
+    lamp = (x, y, z, r, c, a) => {
+      const [s, q] = P3(x, y, z);
+      if (s > -r && s < w + r && q > -r && q < h + r) light(L, s, q, r, c, a);
+    };
   L.globalCompositeOperation = 'source-over';
   L.globalAlpha = 1;
   L.fillStyle = '#fff';
   L.fillRect(0, 0, w, h);
   L.save();
-  L.beginPath();
-  for (const q of [P3(-7, PARK.d, PARK.h), P3(-7, -7, PARK.h), P3(PARK.w, -7, PARK.h), P3(PARK.w, -7, -1), P3(PARK.w, PARK.d, -14), P3(-7, PARK.d, -8)]) L.lineTo(...q);
-  L.closePath();
-  {
+  if (!top) {
+    L.beginPath();
+    for (const q of [P3(-7, B2.d, B2.h), P3(-7, -7, B2.h), P3(B2.w, -7, B2.h), P3(B2.w, -7, -1), P3(B2.w, B2.d, -14), P3(-7, B2.d, -8)]) L.lineTo(...q);
+    L.closePath();
     const { x, y, w: a, d: b, h: z } = TOWER;
     [P3(x, y + b, z), P3(x, y, z + 14), P3(x + a, y, z), P3(x + a, y, 60), P3(x + a, y + b, 0), P3(x, y + b, 0)].forEach((q, i) => (i ? L.lineTo(...q) : L.moveTo(...q)));
     L.closePath();
+    L.clip();
   }
-  L.clip();
-  L.fillStyle = park.dim > 0.5 ? '#242250' : '#8684ba';
+  L.fillStyle = top ? (park.dim > 0.5 ? '#54548a' : '#8482bc') : park.dim > 0.5 ? '#242250' : '#8280b6';
   L.fillRect(0, 0, w, h);
   L.globalCompositeOperation = 'lighter';
-  // 车塔像一根发光的柱子
-  for (const z of [10, 55, 100, 145, 190]) light(L, ...P3(TOWER.x + 27, TOWER.y + 40, z), 80, ['#7fdcff', '#8ab0ff', '#a89aff', '#d08aff', '#ff8ad8'][(z / 45) | 0], 0.5 * k);
-  light(L, ...P3(DISC.x, DISC.y, 4), 74, tw.phase === 'spin' ? '#ffc060' : '#9fdcff', (tw.out >= 0 ? 0.62 : 0.36) * k);
-  light(L, ...P3(134, 30, 74), 90, '#ff6ab8', 0.34 * k);
-  // 停车位顶上的日光灯，偏一点点绿
-  for (const [x, y] of [[132, 34], [155, 34], [176, 34], [34, 52], [34, 76]]) light(L, ...P3(x, y, 16), 46, '#d8ffe8', 0.44 * k);
-  light(L, ...P3(10, 50, 58), 74, '#ff7ac2', 0.4 * k);
-  light(L, ...P3(26, 18, 30), 54, '#ffd8a0', 0.6 * k);
-  light(L, ...P3(24, 30, 26), 36, '#d8f0ff', 0.5 * k);
-  light(L, ...P3(-8, RAMP.y + 26, 34), 84, '#ffe0a8', 0.85 * k);
-  light(L, ...P3(150, 136, 14), 60, '#ff5fb0', 0.5 * k * pulse);
-  light(L, ...P3(174, 116, 20), 50, '#5fe8ff', 0.34 * k * pulse);
-  // 底盘霓虹
-  for (const r of RIVALS) light(L, ...P3(r.at[0] + (r.at[2] ? 17 : 9), r.at[1] + (r.at[2] ? 9 : 17), 0), 30, r.c.n, 0.62 * k);
-  if (park.raidT >= 0) {
-    const a = t * 3.4;
-    for (const [c, o] of [['#ff3040', 0], ['#4060ff', Math.PI]]) light(L, ...P3(24 + Math.cos(a + o) * 18, RAMP.y + 26 + Math.sin(a + o) * 40, 30), 100, c, 0.9 + 0.1 * Math.sin(a + o));
+  if (top) {
+    // 高杆灯：一人一圈暖白的光
+    for (const [x, y] of [[108, 116], [246, 116], [404, 116], [108, 222], [400, 222]]) (lamp(x, y, 0, 130, '#ffe6b8', 0.85), lamp(x, y, 74, 40, '#fff0c8', 0.8));
+    for (const x of [150, 205, 260]) lamp(x, 50, 14, 62, '#ffe0a0', 0.6);
+    lamp(340, 44, 18, 60, '#bfe4ff', 0.55);
+    lamp(112, 262, 12, 50, '#ffc880', 0.8);
+    lamp(HOLE.x + 20, HOLE.y + 25, 0, 60, '#ffb860', 0.5);
+    for (const z of [10, 50]) lamp(TIP.x + 27, TIP.y + 42, z, 80, '#a8b0ff', 0.5);
+    for (let i = 0; i < 4; i++) lamp(219 + i * 26, 256, 8, 40, ['#ffd23f', '#5fe8ff', '#ffe0a0', '#ff8a5a'][i], 0.45 * k);
+  } else {
+    for (const z of [10, 55, 100, 145, 190]) lamp(TOWER.x + 27, TOWER.y + 40, z, 80, ['#7fdcff', '#8ab0ff', '#a89aff', '#d08aff', '#ff8ad8'][(z / 45) | 0], 0.5 * k);
+    lamp(DISC.x, DISC.y, 4, 74, tw.phase === 'spin' ? '#ffc060' : '#9fdcff', (tw.out >= 0 ? 0.62 : 0.36) * k);
+    for (let x = 24; x < 170; x += 46) lamp(x, 34, 18, 58, '#d8ffe8', 0.46 * k);
+    for (const x of [252, 298]) lamp(x, 34, 18, 58, '#d8ffe8', 0.46 * k);
+    for (let y = 62; y < 250; y += 46) lamp(34, y, 18, 58, '#d8ffe8', 0.42 * k);
+    lamp(12, 166, 62, 90, '#ff7ac2', 0.42 * k);
+    lamp(352, 18, 30, 60, '#ffd8a0', 0.6 * k);
+    lamp(388, 24, 26, 40, '#d8f0ff', 0.5 * k);
+    lamp(396, 74, 14, 60, '#ff5fb0', 0.5 * k * pulse);
+    lamp(-8, RAMP.y + 26, 34, 84, '#ffe0a8', 0.85 * k);
+    // 漂移场：岛上的舞台灯，跑道四角的投光，跟着节拍换颜色
+    const c = ['#ff5fb0', '#5fc8ff', '#ffd23f', '#a46bff'],
+      n = Math.floor((t * 154) / 240);
+    lamp(262, 226, 26, 130, '#c8b0ff', 0.42 * k);
+    for (const [i, [x, y]] of [[176, 150], [350, 150], [176, 286], [350, 286]].entries()) lamp(x, y, 6, 92, c[(i + n) % 4], 0.46 * k * pulse);
+    for (const [x, y] of [[262, 136], [140, 216], [392, 216], [262, 296]]) lamp(x, y, 4, 80, '#fff0d8', 0.36 * k);
   }
-  if (park.go) light(L, ...P3(park.go.x + Math.cos(park.go.a) * 28, park.go.y + Math.sin(park.go.a) * 28, 2), 52, '#fff0c8', 0.8);
+  // 底盘霓虹
+  if (!top) for (const r of RIVALS) lamp(r.at[0] + (r.at[2] ? 17 : 9), r.at[1] + (r.at[2] ? 9 : 17), 0, 30, r.c.n, 0.62 * k);
+  // 正在跑的车：车灯和底盘
+  for (const d of movingCars()) {
+    lamp(d.x + Math.cos(d.a) * 30, d.y + Math.sin(d.a) * 30, 2, 50, '#fff0c8', 0.75);
+    lamp(d.x, d.y, 0, 34, d.c.n || '#8ab0ff', 0.7);
+  }
+  if (park.raidT >= 0) {
+    const a = t * 3.4,
+      o0 = park.cop || { x: 24, y: RAMP.y + 26 };
+    for (const [c, o] of [['#ff3040', 0], ['#4060ff', Math.PI]]) lamp(o0.x + Math.cos(a + o) * 22, o0.y + Math.sin(a + o) * 34, 24, 110, c, 0.9 + 0.1 * Math.sin(a + o));
+  }
+  if (park.flash > 0) {
+    L.globalAlpha = park.flash * 0.7;
+    L.fillStyle = '#ffffff';
+    L.fillRect(0, 0, w, h);
+  }
   L.restore();
   g.globalCompositeOperation = 'multiply';
   g.globalAlpha = 1;
   g.drawImage(L.canvas, 0, 0);
   g.globalCompositeOperation = 'source-over';
 }
+// 会动的车：赛道上的、你开的、正开出去的
+function movingCars() {
+  if (park.lv === 'top') return [];
+  const L = park.run ? [park.run.car] : DRIFTERS.filter((d) => d.x !== undefined);
+  return park.go ? [...L, { ...park.go, c: COUPES[park.go.i] }] : L;
+}
 
 // ---------- 绘制 ----------
+// 东西多，用远近直接排：长条的都切成了小段
+function parkBoxes() {
+  const L = [];
+  for (const i of park.items) L.push({ k: i.x * 2 + i.def.w + i.y * 2 + i.def.d, i });
+  if (here(me) && !park.go && !park.run) L.push({ k: (me.x + me.y) * 2, me: 1 });
+  if (here(cat) && !cat.on && !cat.jump) L.push({ k: (cat.x + cat.y) * 2, cat: 1 });
+  for (const p of park.folk) L.push({ k: (p.x + p.y) * 2, who: p });
+  if (park.lv === 'b2') {
+    for (const p of park.fans) L.push({ k: (p.x + p.y) * 2, fan: p });
+    for (const w of walls) L.push({ k: w.d * 2, wall: w });
+    for (const d of movingCars()) L.push({ k: (d.x + d.y) * 2, car: d });
+    for (const p of puffs) L.push({ k: (p.x + p.y) * 2 + 10, puff: p });
+  } else if (park.cop) L.push({ k: (park.cop.x + park.cop.y) * 2, cop: park.cop });
+  return L.sort((a, b) => a.k - b.k);
+}
 function drawParkCar(g, ox, oy) {
-  const go = park.go;
-  if (go) {
-    const z = go.x < 0 ? Math.min(26, (-go.x / RAMP.deep) ** 1.2 * 26) : 0;
-    drawCarZ(g, ['coupe', COUPES[go.i]], go.t < 0.3, go.x, go.y, z, go.a, ox, oy);
-  } else if (tw.out >= 0) drawCarZ(g, trayCar(tw.out), tw.phase === 'back', DISC.x, tw.y, tw.y > 45 ? 1 : 3, tw.a, ox, oy);
+  if (tw.out >= 0) drawCarZ(g, trayCar(tw.out), tw.phase === 'back', DISC.x, tw.y, tw.y > 45 ? 1 : 3, tw.a, ox, oy);
 }
 // 打磨过的地面映出车的影子
 function drawSheen(g, car, x, y, a, ox, oy) {
   const p = carSprite(...car, false, a),
     s = Math.round(x - y) + ox - p.x,
     q = Math.round((x + y) / 2) + oy;
+  if (s < -70 || s > view.w + 10 || q < -40 || q > view.h + 40) return;
   g.save();
   g.globalAlpha = 0.16;
   g.translate(s, q + (p.c.height - p.y) + 11);
@@ -559,74 +727,120 @@ function drawParkFolk(g, p, ox, oy) {
     bob = moving ? (f & 1 ? 1 : 0) : park.music && park.lights && park.beat > 0.55 && hash(p.home[0], 3) > 0.4 ? 1 : 0;
   shadowAt(g, s, y, 7);
   g.drawImage(im, s - 8, y - im.height + 3 - bob);
+  brolly2(g, p, s, y - bob);
+}
+// 露天下雨，大家撑伞
+function brolly2(g, p, s, y) {
+  if (park.lv !== 'top' || st.rain < 0.06 || !p.um) return;
+  const d = p.dir === 1 || p.dir === 2 ? -1 : 1;
+  g.fillStyle = '#a8a4c4';
+  g.fillRect(s + d * 7, y - 26, 1, 18);
+  const u = umbrellaOf(p.um, 3);
+  g.drawImage(u, s - 14 + d * 2, y - 37, 27, 17);
 }
 function drawParkLeds(g, ox, oy) {
   use(g, ox, oy);
+  if (park.lv === 'top') return;
   // 天花板边的灯管
   if (park.lights || (park.raidT < 0.5 && Math.sin(park.t * 60) > 0)) {
-    for (const x of [122, 152]) (onR(x, 90, 26, 3, '#e8fff0'), onR(x - 1, 93, 28, 1, '#8a90b4'));
-    for (const y of [8, 48]) (onL(y, 90, 26, 3, '#e8fff0'), onL(y - 1, 93, 28, 1, '#8a90b4'));
+    for (const x of [16, 62, 122, 250, 296, 346, 390]) (onR(x, 90, 26, 3, '#e8fff0'), onR(x - 1, 93, 28, 1, '#8a90b4'));
+    for (const y of [10, 60, 134, 206, 268]) (onL(y, 90, 26, 3, '#e8fff0'), onL(y - 1, 93, 28, 1, '#8a90b4'));
   }
   drawNeonCar(g, ox, oy, park.t);
-  // 车底霓虹
+  // 右墙的霓虹字
+  const on = park.lights && !(park.t % 17 < 0.3 && Math.sin(park.t * 66) > 0);
+  upABC([252, 0, 1], 46, 'DRIFT', 4, on ? '#ff7ac2' : '#5a3a58');
+  onR(250, 41, 66, 1, on ? '#7ffcf2' : '#34505c');
+  onR(262, 38, 42, 1, on ? '#7ffcf2' : '#34505c');
   for (const r of RIVALS) {
     const [x, y, a] = r.at;
     neonAt(g, r.c.n, x + (a ? 17 : 9), y + (a ? 9 : 17), ox, oy, park.lights ? 0.42 : 0.1);
   }
 }
+// 一样东西画在哪、要不要画：出了画面就跳过
+const offView = (x, y, ox, oy, m = 60) => {
+  const s = x - y + ox,
+    q = (x + y) / 2 + oy;
+  return s < -m || s > view.w + m || q < -m || q > view.h + m + 60;
+};
+function paintBox(g, b, ox, oy, glow) {
+  if (b.me) (drawMe(g, ox, oy), me.um || (me.um = UMB[4]), brolly2(g, me, ...spot2(me, ox, oy)));
+  else if (b.cat) drawCat(g, ox, oy);
+  else if (b.who) offView(b.who.x, b.who.y, ox, oy) || drawParkFolk(g, b.who, ox, oy);
+  else if (b.fan) offView(b.fan.x, b.fan.y, ox, oy) || drawFan(g, b.fan, ox, oy);
+  else if (b.wall) offView(b.wall.x, b.wall.y, ox, oy) || g.drawImage(b.wall.c, b.wall.s + ox, b.wall.q + oy);
+  else if (b.car) {
+    const d = b.car,
+      z = d.x < 0 ? Math.min(26, (-d.x / RAMP.deep) ** 1.2 * 26) : 0;
+    drawCarZ(g, ['coupe', d.c], park.go === d ? d.t < 0.3 : Math.abs(d.slip || 0) > 0.5 || (park.run && drift.brake), d.x, d.y, z, d.a, ox, oy);
+  } else if (b.cop) drawCarZ(g, ['police', COP], siren(park.t, 0), b.cop.x, b.cop.y, 0, b.cop.a, ox, oy);
+  else if (b.puff) glow || drawPuff(g, b.puff, ox, oy);
+}
 function renderPark() {
   const g = G,
     ox = -view.x,
     oy = -view.y,
-    t = park.t,
+    top = park.lv === 'top',
     back = tw.out >= 0 && tw.y < 45,
-    order = roomBoxes();
+    order = parkBoxes();
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
-  g.fillStyle = '#15111f';
+  g.fillStyle = top ? '#0d1434' : '#15111f';
   g.fillRect(0, 0, view.w, view.h);
-  g.drawImage(rockC.canvas, ox - ROCK.ox, oy - ROCK.oy);
-  g.drawImage(parkC.canvas, ox - SHELL_OX, oy - SHELL_OY);
-  drawParkLeds(g, ox, oy);
-  for (const r of RIVALS) drawSheen(g, ['coupe', r.c], r.at[0] + (r.at[2] ? 17 : 9), r.at[1] + (r.at[2] ? 9 : 17), r.at[2] ? 0 : Math.PI / 2, ox, oy);
-  drawDisc(g, ox, oy);
-  if (tw.out >= 0 && !back) drawSheen(g, trayCar(tw.out), DISC.x, tw.y, tw.a, ox, oy);
+  if (top) {
+    g.drawImage(lotC.canvas, ox - LOT.ox, oy - LOT.oy);
+    drawRingCars(g, ox, oy);
+    for (const i of park.items) if (i.def.car && !offView(i.x, i.y, ox, oy)) drawSheen(g, i.def.car, i.x + 9, i.y + 17, i.def.stand[1] < 0 ? -Math.PI / 2 : Math.PI / 2, ox, oy);
+  } else {
+    g.drawImage(parkRock.canvas, ox - 700, oy - 460);
+    g.drawImage(parkC.canvas, ox - B2.ox, oy - B2.oy);
+    g.drawImage(tracksC.canvas, ox - B2.ox, oy - B2.oy);
+    drawParkLeds(g, ox, oy);
+    for (const r of RIVALS) drawSheen(g, ['coupe', r.c], r.at[0] + (r.at[2] ? 17 : 9), r.at[1] + (r.at[2] ? 9 : 17), r.at[2] ? 0 : Math.PI / 2, ox, oy);
+    drawDisc(g, ox, oy);
+    if (tw.out >= 0 && !back) drawSheen(g, trayCar(tw.out), DISC.x, tw.y, tw.a, ox, oy);
+    for (const d of movingCars()) drawSheen(g, ['coupe', d.c], d.x, d.y, d.a, ox, oy);
+    drawZone(g, ox, oy);
+    if (park.run) drawTrail(g, ox, oy);
+  }
   use(g, ox, oy);
   for (const i of park.items) {
-    if (i === PARK_MINE || i.def.raw) continue;
+    if (i === PARK_MINE || i.def.raw || offView(i.x, i.y, ox, oy, 120)) continue;
     const { w, d } = i.def;
-    flat(i.x, i.y, Math.min(PARK.w, i.x + w + 4), Math.min(PARK.d, i.y + d + 4), 0, 'rgba(10,8,30,.34)');
+    flat(i.x, i.y, Math.min(park.size[0], i.x + w + 4), Math.min(park.size[1], i.y + d + 4), 0, 'rgba(10,8,30,.34)');
   }
   for (const b of order) {
-    if (b.me) park.go || drawMe(g, ox, oy);
-    else if (b.cat) drawCat(g, ox, oy);
-    else if (b.who) drawParkFolk(g, b.who, ox, oy);
-    else {
-      const i = b.i;
-      if (i === PARK_MINE) {
-        if (!back) drawParkCar(g, ox, oy);
-        continue;
-      }
-      i.def.before?.(g, ox, oy);
-      const im = itemSprite(i, 'draw');
-      g.drawImage(im.c, i.x - i.y + ox - im.ox, ((i.x + i.y) >> 1) + oy - im.oy);
-      i.def.live?.(g, i, ox, oy);
-      // 刚滑出门的那一段，车还压在门槛上
-      if (i.id === 'pk_tower' && tw.out >= 0 && (back || !park.items.includes(PARK_MINE))) {
-        const p = (x, z) => [x - TOWER.y - TOWER.d + ox, (x + TOWER.y + TOWER.d) / 2 - z + oy];
-        g.save();
-        g.beginPath();
-        // 门洞以内，加上门前的地面
-        for (const q of [p(78, 27), p(100, 27), [p(100, 27)[0], p(100, 0)[1]], [p(100, 0)[0] + 40, p(100, 0)[1] + 20], [p(78, 0)[0] - 60, p(78, 0)[1] + 60], [p(78, 0)[0] - 60, p(78, 0)[1] + 26], p(78, 0)]) g.lineTo(...q);
-        g.closePath();
-        g.clip();
-        drawParkCar(g, ox, oy);
-        g.restore();
-      }
-      if (here(cat) && (cat.on === i || cat.jump?.on === i)) drawCat(g, ox, oy);
+    if (!b.i) {
+      paintBox(g, b, ox, oy);
+      continue;
     }
+    const i = b.i;
+    if (i === PARK_MINE) {
+      if (!back) drawParkCar(g, ox, oy);
+      continue;
+    }
+    if (offView(i.x, i.y, ox, oy, 230)) continue;
+    i.def.before?.(g, ox, oy);
+    const im = itemSprite(i, 'draw');
+    g.drawImage(im.c, i.x - i.y + ox - im.ox, ((i.x + i.y) >> 1) + oy - im.oy);
+    i.def.live?.(g, i, ox, oy);
+    // 刚滑出门的那一段，车还压在门槛上
+    if (i.id === 'pk_tower' && tw.out >= 0 && (back || !park.items.includes(PARK_MINE))) {
+      const p = (x, z) => [x - TOWER.y - TOWER.d + ox, (x + TOWER.y + TOWER.d) / 2 - z + oy],
+        a = TOWER.x + 16,
+        c = TOWER.x + 38;
+      g.save();
+      g.beginPath();
+      // 门洞以内，加上门前的地面
+      for (const q of [p(a, 27), p(c, 27), p(c, 0), [p(c, 0)[0] + 40, p(c, 0)[1] + 20], [p(a, 0)[0] - 60, p(a, 0)[1] + 60], [p(a, 0)[0] - 60, p(a, 0)[1] + 26], p(a, 0)]) g.lineTo(...q);
+      g.closePath();
+      g.clip();
+      drawParkCar(g, ox, oy);
+      g.restore();
+    }
+    if (here(cat) && (cat.on === i || cat.jump?.on === i)) drawCat(g, ox, oy);
   }
-  if (park.go) drawParkCar(g, ox, oy);
+  if (here(cat) && cat.jump && !cat.jump.on) drawCat(g, ox, oy);
   for (const p of park.smoke) {
     const k = p.t / 1.4,
       r = 2 + k * 9;
@@ -640,7 +854,9 @@ function renderPark() {
   g.globalAlpha = 1;
   lightPark(g, ox, oy);
   glowPark(g, ox, oy, order);
+  if (top) drawWeather(g, st.rain);
   drawEmotes(g, ox, oy);
+  if (park.run) drawOver(g, ox, oy);
 }
 // 自己发光的东西再提亮一遍；被前面的东西挡住的地方不亮
 function glowPark(g, ox, oy, order) {
@@ -652,18 +868,19 @@ function glowPark(g, ox, oy, order) {
   m.globalAlpha = 1;
   m.globalCompositeOperation = 'source-over';
   m.clearRect(0, 0, view.w, view.h);
-  drawParkLeds(m, ox, oy);
-  drawDisc(m, ox, oy, true);
+  if (park.lv === 'top') drawRingCars(m, ox, oy, true);
+  else {
+    drawParkLeds(m, ox, oy);
+    drawDisc(m, ox, oy, true);
+  }
   for (const b of order) {
     m.globalCompositeOperation = 'destination-out';
     m.globalAlpha = 1;
-    if (b.me) park.go || drawMe(m, ox, oy);
-    else if (b.cat) drawCat(m, ox, oy);
-    else if (b.who) drawParkFolk(m, b.who, ox, oy);
-    else if (b.i === PARK_MINE) drawParkCar(m, ox, oy);
-    else if (b.i) {
-      const i = b.i,
-        im = itemSprite(i, 'draw');
+    const i = b.i;
+    if (!i) paintBox(m, b, ox, oy, true);
+    else if (i === PARK_MINE) drawParkCar(m, ox, oy);
+    else if (!offView(i.x, i.y, ox, oy, 230)) {
+      const im = itemSprite(i, 'draw');
       m.drawImage(im.c, i.x - i.y + ox - im.ox, ((i.x + i.y) >> 1) + oy - im.oy);
       m.globalCompositeOperation = 'source-over';
       i.def.glow?.(m, i, ox, oy);
@@ -678,11 +895,10 @@ function glowPark(g, ox, oy, order) {
   g.globalCompositeOperation = 'source-over';
 }
 function parkCamTarget() {
-  const c = { x: 13, y: 2 };
-  if (room.wide) return c;
+  if (room.wide) return park.lv === 'top' ? { x: 65, y: 150 } : { x: 50, y: 118 };
   // 车塔在转的时候抬头看它
-  const up = tw.phase === 'spin' ? 46 : 0;
-  return { x: 13 + (me.x - me.y - 13) * 0.5, y: 30 + ((me.x + me.y) / 2 - 54) * 0.5 - up };
+  const up = tw.phase === 'spin' && park.lv === 'b2' && Math.abs(me.x - DISC.x) < 60 ? 46 : 0;
+  return { x: me.x - me.y, y: (me.x + me.y) / 2 - 26 - up };
 }
 
 // ---------- 音乐：自己写的一小段欧陆节拍 ----------
@@ -725,5 +941,7 @@ function stepEuro() {
 }
 
 function initPark() {
+  const old = $('down').onclick;
+  $('down').onclick = () => (inPark() ? swapLevel() : old());
   $('w4').onclick = () => (($('where').hidden = true), fade(enterPark));
 }

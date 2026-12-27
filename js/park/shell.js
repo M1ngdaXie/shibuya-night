@@ -1,22 +1,21 @@
 // 地下车库的外壳：水泥墙、消防管、喷漆的大字、霓虹车影，和一条通往高架的坡道
-const PARK = { w: ROOM.w, d: ROOM.d, h: 112 };
-const RAMP = { y: 98, w: 52, h: 60, deep: 44 }; // 左墙上的坡道口
-let parkC = null;
+const B2 = { w: 430, d: 330, h: 112, ox: 360, oy: 134 }; // 地下这一层；ox、oy 是它在大画布上的原点
+const RAMP = { y: 262, w: 52, h: 60, deep: 44 }; // 左墙上的坡道口
+let parkC = null,
+  parkRock = null;
 // 停车位：[x, y, 宽, 深, 编号]
 const BAYS = [
-  [121, 3, 21, 38, '21'],
-  [143, 3, 21, 38, '22'],
-  [165, 3, 20, 38, '23'],
-  [3, 40, 40, 23, '11'],
-  [3, 64, 40, 23, '12'],
+  ...Array.from({ length: 7 }, (_, i) => [13 + i * 22, 3, 21, 38]),
+  ...Array.from({ length: 4 }, (_, i) => [238 + i * 22, 3, 21, 38]),
+  ...Array.from({ length: 8 }, (_, i) => [3, 52 + i * 24, 40, 23]),
 ];
 
 function paintPark() {
-  const { w, d, h } = PARK;
+  const { w, d, h } = B2;
   onL(0, 0, d, h, '#4e5272');
   onR(0, 0, w, h, '#5e6384');
   // 模板留下的印子、螺孔、水渍
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < 2600; i++) {
     const v = (hash(i, 1) * h) | 0,
       k = hash(i, 4);
     onL((hash(i, 2) * (d - 5)) | 0, v, 2 + ((k * 5) | 0), 1, k > 0.5 ? '#464a68' : '#575c7e');
@@ -36,7 +35,7 @@ function paintPark() {
       put(u, 34, 1, h - 34, '#40446280');
       for (const v of [42, 54, 68, 80, 94]) for (const a of [6, 23]) if (u + a < len - 2) (put(u + a, v, 2, 2, '#363a58'), put(u + a, v, 1, 1, '#7a80a4'));
     }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 60; i++) {
     const u = hash(i, 31) * w,
       n = 8 + hash(i, 32) * 30;
     for (let v = 0; v < n; v++) onR((u + noise(v / 5, i) * 3) | 0, h - 14 - v, 1, 1, 'rgba(40,36,70,.45)');
@@ -47,21 +46,22 @@ function paintPark() {
     [onR, w, '#26706a', '#3a9086', '#1c5650'],
   ]) {
     put(0, 0, len, 31, c);
-    for (let i = 0; i < 90; i++) put((hash(i, 41) * (len - 6)) | 0, (hash(i, 42) * 30) | 0, 3 + ((hash(i, 43) * 5) | 0), 1, hash(i, 44) > 0.5 ? e : k);
+    for (let i = 0; i < 240; i++) put((hash(i, 41) * (len - 6)) | 0, (hash(i, 42) * 30) | 0, 3 + ((hash(i, 43) * 5) | 0), 1, hash(i, 44) > 0.5 ? e : k);
     put(0, 31, len, 3, '#d8dcea');
     put(0, 0, len, 4, k);
-    for (let i = 0; i < 14; i++) put((hash(i, 45) * (len - 4)) | 0, 31 + ((hash(i, 46) * 3) | 0), 3, 1, '#8a90ac');
+    for (let i = 0; i < 40; i++) put((hash(i, 45) * (len - 4)) | 0, 31 + ((hash(i, 46) * 3) | 0), 3, 1, '#8a90ac');
   }
   // 墙上喷的大字
   const big = (o, z, s, px, c, dark, step) => {
     upright([o[0], o[1], o[2]], z - 1, s, px, dark, step);
     upright(o, z, s, px, c, step);
   };
-  big([128, 0, 1], 46, 'B2', 26, '#ffc83a', '#5a4020', 19);
-  // 右墙：绿色出口牌
-  onR(2, 76, 24, 17, '#0c5a3c');
-  onR(3, 77, 22, 15, '#1a9a62');
-  upright([2, 0, 1], 78, '出口', 10, '#ffffff', 11);
+  big([58, 0, 1], 44, 'B2', 30, '#ffc83a', '#5a4020', 22);
+  big([0, 100, -1], 42, 'B2', 26, '#ffc83a', '#5a4020', 19);
+  // 坡道旁边的绿色出口牌
+  onL(212, 74, 26, 17, '#0c5a3c');
+  onL(213, 75, 24, 15, '#1a9a62');
+  upright([0, 237, -1], 76, '出口', 11, '#ffffff', 12);
   // 立柱：贴着墙，下半截黄黑条
   const pillar = (put, u, k) => {
     put(u, 0, 13, h, k ? '#6e7496' : '#5a5f80');
@@ -70,17 +70,18 @@ function paintPark() {
     for (let v = 0; v < 36; v++) for (let a = 0; a < 13; a++) put(u + a, v, 1, 1, (a + v) % 12 < 6 ? (k ? '#e8b030' : '#c08e28') : '#26243a');
     put(u, 36, 13, 1, '#d8dcea');
   };
-  pillar(onR, 50, 1);
-  pillar(onL, 34, 0);
+  for (const x of [92, 158, 234, 322, 412]) pillar(onR, x, 1);
+  for (const y of [40, 112, 184, 244]) pillar(onL, y, 0);
   // 消防栓箱、灭火器、配电箱
-  onR(26, 38, 16, 22, '#7a1c2c');
-  onR(27, 39, 14, 20, '#d83a48');
-  onR(27, 57, 14, 2, '#ff7a80');
-  onR(30, 44, 8, 9, '#a82838');
-  upright([28, 0, 1], 60, '消火', 8, '#ffffff', 8);
-  onL(12, 40, 13, 19, '#2a2e48');
-  onL(13, 41, 11, 17, '#6a7094');
-  onL(17, 47, 4, 5, '#ffc83a');
+  for (const x of [38, 382]) {
+    onR(x, 38, 16, 22, '#7a1c2c');
+    onR(x + 1, 39, 14, 20, '#d83a48');
+    onR(x + 1, 57, 14, 2, '#ff7a80');
+    onR(x + 4, 44, 8, 9, '#a82838');
+  }
+  onL(18, 40, 13, 19, '#2a2e48');
+  onL(19, 41, 11, 17, '#6a7094');
+  onL(23, 47, 4, 5, '#ffc83a');
   // 顶上：红色消防管、喷头、线槽、灯管座
   for (const [put, len, a, b, c] of [
     [onL, d, '#8a2634', '#c84450', '#5a1624'],
@@ -146,9 +147,9 @@ function paintRamp() {
 }
 
 function paintParkFloor() {
-  const { w, d } = PARK;
+  const { w, d } = B2;
   flat(0, 0, w, d, 0, '#3c3f5e');
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 6500; i++) {
     const x = hash(i, 101) * (w - 6),
       y = hash(i, 102) * (d - 4),
       n = noise(x / 14, y / 14);
@@ -175,39 +176,72 @@ function paintParkFloor() {
     flat(x, y - 1, x + 13, y + 2, 0, '#a8acc8');
     for (let i = 0; i < 7; i++) flat(x - 7 + i, y - i, x - 6 + i, y + i + 1, 0, '#a8acc8');
   };
-  arrow(52, 122);
-  arrow(118, 124);
+  arrow(62, 120);
+  arrow(62, 220);
+  arrow(110, 98);
   for (let v = 0; v < 48; v += 6) flat(12, RAMP.y + 2 + v, 16, RAMP.y + 5 + v, 0, '#c8cce0');
-  // 有人在这儿画过圈：一层叠一层的胎印
-  for (const [cx, cy, r, k] of [
-    [132, 84, 24, 0.5],
-    [128, 88, 30, 0.35],
-    [60, 132, 20, 0.35],
-  ])
-    for (let i = 0; i < 260; i++) {
-      const a = (i / 260) * 6.283 * 0.82 + r,
-        q = r + noise(i / 9, r) * 3;
-      for (const o of [0, 5]) flat(Math.round(cx + Math.cos(a) * (q + o)), Math.round(cy + Math.sin(a) * (q + o)), Math.round(cx + Math.cos(a) * (q + o)) + 2, Math.round(cy + Math.sin(a) * (q + o)) + 2, 0, `rgba(16,14,34,${k})`);
-    }
+  paintTrack();
   // 机油渍、排水沟
-  for (const [x, y, r] of [[136, 60, 5], [48, 74, 4], [92, 128, 6]]) for (let j = -r; j <= r; j++) flat(x - Math.round(Math.sqrt(r * r - j * j)), y + j, x + Math.round(Math.sqrt(r * r - j * j)), y + j + 1, 0, 'rgba(18,14,40,.55)');
-  flat(0, 152, w, 156, 0, '#1c1c30');
-  for (let x = 0; x < w; x += 3) flat(x, 152, x + 2, 156, 0, '#5a5f80');
+  for (const [x, y, r] of [[136, 60, 5], [60, 74, 4], [70, 188, 6], [320, 66, 5], [396, 84, 6]]) for (let j = -r; j <= r; j++) flat(x - Math.round(Math.sqrt(r * r - j * j)), y + j, x + Math.round(Math.sqrt(r * r - j * j)), y + j + 1, 0, 'rgba(18,14,40,.55)');
   const slab = { x0: 0, x1: w, y0: 0, y1: d };
   face(slab, 'l', 0, -13, w, 13, '#353a58');
   face(slab, 'r', 0, -13, d, 13, '#262a44');
-  for (let i = 0; i < 90; i++) face(slab, i & 1 ? 'l' : 'r', (hash(i, 141) * (d - 4)) | 0, -12 + ((hash(i, 142) * 9) | 0), 3, 1, i & 1 ? '#4c5276' : '#363b58');
+  for (let i = 0; i < 260; i++) face(slab, i & 1 ? 'l' : 'r', (hash(i, 141) * (d - 4)) | 0, -12 + ((hash(i, 142) * 9) | 0), 3, 1, i & 1 ? '#4c5276' : '#363b58');
   face(slab, 'l', 0, -2, w, 2, '#6a70a0');
   face(slab, 'r', 0, -2, d, 2, '#4c5278');
 }
-function buildPark() {
+// 漂移场的地面：深一点的跑道、红白路肩、起跑线，中间的岛漆成深紫色
+function paintTrack() {
+  const { x, y, s, out } = ARENA2,
+    in1 = ARENA2.in;
+  inkT(x - s - out - 2, y - out - 2, x + s + out + 2, y + out + 2, 0, (a, b) => {
+    const X = a + x - s - out - 2,
+      Y = b + y - out - 2,
+      d = ringD(X, Y);
+    if (d > out) return 0;
+    const n = noise(X / 9, Y / 9);
+    if (d < in1 - 5) return (Math.floor(X / 8) + Math.floor(Y / 8)) & 1 ? '#3a2a5e' : '#2e2150';
+    // 路肩：贴着两道墙各一圈红白块
+    const ang = Math.atan2(Y - y, X - x) * 60;
+    if (d < in1 + 4 || d > out - 4) return mod(Math.max(Math.abs(X - x) - s, 0) > 0 ? ang : X, 14) < 7 ? '#c8404c' : '#d8d4e8';
+    if (Math.abs(X - x + 20) < 5 && Y < y) return (Math.floor(X / 2.5) + Math.floor(Y / 5)) & 1 ? '#e8e4f4' : '#1c1a30';
+    return n > 0.6 ? '#34344e' : n > 0.35 ? '#2c2c44' : '#26263c';
+  });
+  // 跑道上的方向箭头
+  for (const q of [40, 210, 330, 480]) {
+    const [cx, cy, h] = ringAt(q, 64);
+    for (let i = -9; i < 9; i++)
+      for (let e = -1; e < 2; e++) flat(Math.round(cx + Math.cos(h) * i - Math.sin(h) * e), Math.round(cy + Math.sin(h) * i + Math.cos(h) * e), Math.round(cx + Math.cos(h) * i - Math.sin(h) * e) + 1, Math.round(cy + Math.sin(h) * i + Math.cos(h) * e) + 1, 0, '#6a6890');
+    for (let i = 0; i < 9; i++)
+      for (const m of [-1, 1]) {
+        const u = 9 - i,
+          v = i * m * 0.8;
+        flat(Math.round(cx + Math.cos(h) * u - Math.sin(h) * v) - 1, Math.round(cy + Math.sin(h) * u + Math.cos(h) * v), Math.round(cx + Math.cos(h) * u - Math.sin(h) * v) + 1, Math.round(cy + Math.sin(h) * u + Math.cos(h) * v) + 2, 0, '#6a6890');
+      }
+  }
+}
+function buildB2() {
   if (parkC) return;
-  if (!rockC) paintRock();
-  parkC = canvas(PARK.w + PARK.d + 60, PARK.h + (PARK.w + PARK.d) / 2 + 60);
-  use(parkC, SHELL_OX, SHELL_OY);
+  parkRock = paintRock({ w: 1500, h: 1200 });
+  parkC = canvas(B2.w + B2.d + 70, B2.h + (B2.w + B2.d) / 2 + 60);
+  use(parkC, B2.ox, B2.oy);
   paintPark();
   paintParkFloor();
   paintTowerBack();
+  buildWalls();
+  // 已经被跑过几千圈了：先铺一层旧胎印
+  tracksC = canvas(parkC.canvas.width, parkC.canvas.height);
+  for (let k = 0; k < 26; k++) {
+    const r = 42 + hash(k, 3) * 42,
+      a = hash(k, 4) * 500,
+      n = 40 + hash(k, 5) * 120;
+    let p = null;
+    for (let i = 0; i < n; i += 3) {
+      const [x, y] = ringAt(a + i, r + Math.sin(i / 22 + k) * 9);
+      if (p) markTrack(p, [x, y], 0.16);
+      p = [x, y];
+    }
+  }
 }
 
 // 左墙上的霓虹：一台 R34 的侧影，轮子会转
@@ -215,9 +249,9 @@ function drawNeonCar(g, ox, oy, t) {
   const on = park.lights && !(t % 11 < 0.3 && Math.sin(t * 60) > 0),
     c1 = on ? '#ff7ac2' : '#5a3a58',
     c2 = on ? '#7ffcf2' : '#34505c',
-    Y = 84,
+    Y = 206,
     Z = 48,
-    k = 2,
+    k = 2.5,
     M = SHAPES.gtr.pr;
   use(g, ox, oy);
   const dot = (u, z, c) => onL(Math.round(Y - (u + 15) * k), Math.round(Z + z * k), 1, 1, c),

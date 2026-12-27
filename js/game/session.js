@@ -36,6 +36,7 @@ function enterGame(map) {
 }
 
 function resetRound() {
+  if (park.run) return startRun();
   if (game.map === 'hw') return resetHw();
   Object.assign(game, {
     state: 'ready',

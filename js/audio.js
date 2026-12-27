@@ -140,7 +140,7 @@ const sound = {
     this.body.gain.setTargetAtTime(body * hush, t, 0.25);
     // 漂移车的引擎与胎噪，越靠近路口越响
     const D = drift,
-      near = D.on && !room.on ? (game.map === 'hw' ? 1 : clamp(1 - Math.hypot(D.x, D.y) / 520, 0, 1)) : 0,
+      near = D.on && (!room.on || park.run) ? (game.map === 'hw' || park.run ? 1 : clamp(1 - Math.hypot(D.x, D.y) / 520, 0, 1)) : 0,
       rev = (D.slip > 0.3 ? 150 + Math.sin(t * 9) * 14 : 62 + ((D.v * 1.7) % 95)) * (rush.rate < 1 ? 0.72 : 1);
     this.eng.gain.setTargetAtTime(near * near * (game.on ? 0.06 : 0.1), t, 0.06);
     this.osc.forEach(([o, k]) => o.frequency.setTargetAtTime(rev * k, t, 0.05));

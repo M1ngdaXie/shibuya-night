@@ -1011,9 +1011,18 @@ button:active {
 
 /* 大黑地下车库 */
 .park #edit,
-.park #dress,
-.park #down {
+.park #dress {
   display: none !important;
+}
+.room.park #bar #down {
+  display: block;
+}
+.pk,
+.inrun .ct {
+  display: none;
+}
+.inrun .pk {
+  display: block;
 }
 .park #bar,
 .park #mart {

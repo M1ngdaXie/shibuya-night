@@ -16,8 +16,9 @@ room.at = me.at = cat.at = 'home';
 const here = (o) => o.at === room.at;
 
 function setPlace(at) {
-  $('down').textContent = at === 'base' ? '上楼' : '地下';
+  $('down').textContent = at === 'base' ? '上楼' : at !== 'park' ? '地下' : park.lv === 'top' ? '下车库' : '上地面';
   room.at = at;
+  at === 'park' ? setArea(...park.size) : setArea(ROOM.w, ROOM.d);
   room.items = at === 'base' ? base.items : at === 'shop' ? shop.items : at === 'park' ? park.items : room.home;
 }
 // 人在地下时，楼上照样过日子：临时切回小屋，跑完再切回来，不弹提示也不出声

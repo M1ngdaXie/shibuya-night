@@ -1,8 +1,8 @@
 // 立体车塔：十四个托盘挂在一圈链条上，像竖起来的传送带。要哪台，就把哪台转到门口，滑上转盘
-const TOWER = { x: 62, y: 1, w: 54, d: 36, h: 204 };
-const DISC = { x: 89, y: 70, r: 23 }; // 门前的转盘
+const TOWER = { x: 176, y: 1, w: 54, d: 36, h: 204 };
+const DISC = { x: TOWER.x + 27, y: 70, r: 23 }; // 门前的转盘
 const TRAYS = 14,
-  BELT = { x: 89, y: 19, z: 5, r: 12, s: 150 }; // 链条：中线、最低点、转弯半径、直段长
+  BELT = { x: TOWER.x + 27, y: 19, z: 5, r: 12, s: 150 }; // 链条：中线、最低点、转弯半径、直段长
 const BELT_LEN = 2 * BELT.s + 2 * Math.PI * BELT.r,
   STEP_LEN = BELT_LEN / TRAYS;
 // 全部赢过一遍才会掀开罩子的那台
@@ -177,15 +177,16 @@ function paintTower() {
   keg(43, 17, h, 7, 6, S, S[1]);
   crate(18, 13, h + 11, 3, 3, 9, K);
 }
-function drawTowerInside(g, ox, oy) {
-  g.drawImage(towerBack.canvas, ox - towerBack.ox, oy - towerBack.oy);
+// lo：从多高的地方开始露出来。地面上只看得见塔顶那一截
+function drawTowerInside(g, ox, oy, lo = 0) {
   const { x, y, w, d, h } = TOWER,
     p = (a, z) => [a - y - d + ox, (a + y + d) / 2 - z + oy];
   g.save();
   g.beginPath();
-  for (const q of [p(x, h), p(x + w, h), p(x + w, 0), p(x, 0)]) g.lineTo(...q);
+  for (const q of [p(x, h), p(x + w, h), p(x + w, lo), p(x, lo)]) g.lineTo(...q);
   g.closePath();
   g.clip();
+  g.drawImage(towerBack.canvas, ox - towerBack.ox, oy - towerBack.oy);
   const list = [];
   for (let i = 0; i < TRAYS; i++) {
     const [cx, z] = beltAt(i * STEP_LEN + tw.s);
@@ -213,18 +214,19 @@ function drawTowerFront(g, ox, oy) {
   for (let v = up; v < 28; v++) face(b, 'l', 16, v, 22, 1, (v - up) % 4 === 0 ? '#4a4e6c' : (v - up) % 4 === 3 ? '#a8b0cc' : '#7a82a4');
   if (up < 27) face(b, 'l', 16, up, 22, 1, '#ffc83a');
 }
-function drawTowerLeds(g, ox, oy) {
+function drawTowerLeds(g, ox, oy, lo = 0) {
   use(g, ox, oy);
   const b = { x0: TOWER.x, x1: TOWER.x + TOWER.w, y0: TOWER.y, y1: TOWER.y + TOWER.d },
     t = park.t,
     busy = tw.phase !== 'idle' && tw.phase !== 'show';
   // 两边立柱上的灯带：平时慢慢流，找车时往上窜
-  for (let v = 32; v < TOWER.h - 6; v += 1) {
+  for (let v = Math.max(32, lo); v < TOWER.h - 6; v += 1) {
     const k = mod(v / 60 - t * (busy ? 1.6 : 0.3), 1),
       c = k > 0.86 ? '#ffffff' : rainbow(v / 420 + t * 0.03);
     face(b, 'l', 1, v, 1, 1, c);
     face(b, 'l', TOWER.w - 2, v, 1, 1, c);
   }
+  if (!lo) {
   // 门楣：正在转的编号
   const near = [...Array(TRAYS).keys()].sort((p, q) => Math.abs(beltGap(p)) - Math.abs(beltGap(q)))[0],
     n = tw.phase === 'spin' ? near : tw.out >= 0 ? tw.out : near,
@@ -232,9 +234,10 @@ function drawTowerLeds(g, ox, oy) {
   upABC([b.x0 + 17, b.y1, 1], 34, s, 1, tw.phase === 'spin' ? '#ffd23f' : '#4dffb8');
   if (busy) for (let i = 0; i < 3; i++) if (Math.floor(t * 6) % 3 >= i) face(b, 'l', 27 + i * 4, 35, 2, 3, '#ff6a3a');
   if (!busy) upABC([b.x0 + 28, b.y1, 1], 34, tw.out >= 0 ? 'GO' : 'OK', 1, '#7fe8ff');
+  }
   // 右侧竖着的霓虹字
   const on = !(t % 13 < 0.4 && Math.sin(t * 70) > 0);
-  [...'大黑立体车库'].forEach((c, i) => {
+  [...(lo ? '大黑Ｐ' : '大黑立体车库')].forEach((c, i) => {
     const im = pixText(c, 15, on ? (i < 2 ? '#7ffcf2' : '#ff7ac2') : '#5a3a5c'),
       s0 = TOWER.x + TOWER.w - (TOWER.y + 18) + ox,
       q = Math.floor((TOWER.x + TOWER.w + TOWER.y + 18) / 2) + oy - 176 + i * 22;

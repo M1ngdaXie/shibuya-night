@@ -21,12 +21,13 @@ const tunC = canvas(TUN.w, TUN.h);
 const ROCK = { w: 900, h: 720, ox: 450, oy: 300 };
 
 // 四周的岩层、旧水管和埋着的东西
-function paintRock() {
-  const g = (rockC = canvas(ROCK.w, ROCK.h)),
-    { w, h } = ROCK;
+function paintRock(size = ROCK) {
+  const g = canvas(size.w, size.h),
+    { w, h } = size,
+    more = (w * h) / (ROCK.w * ROCK.h);
   g.fillStyle = '#15111f';
   g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 5200; i++) {
+  for (let i = 0; i < 5200 * more; i++) {
     const x = hash(i, 71) * w,
       y = hash(i, 72) * h,
       n = noise(x / 60, y / 26);
@@ -34,7 +35,7 @@ function paintRock() {
     g.fillRect(x | 0, y | 0, 3 + ((hash(i, 73) * 9) | 0), 1 + ((hash(i, 74) * 3) | 0));
   }
   // 石头：左上亮、右下暗，有裂纹
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 110 * more; i++) {
     const x = (hash(i, 81) * w) | 0,
       y = (hash(i, 82) * h) | 0,
       r = 4 + hash(i, 83) * 9;
@@ -90,6 +91,7 @@ function paintRock() {
       g.fillStyle = d;
       g.fillRect(x, y + 1, 1, 1);
     }
+  return g;
 }
 
 function paintHide() {
@@ -471,7 +473,7 @@ function buildHide() {
   paintHide();
   paintHideFloor();
   paintHideLitter();
-  paintRock();
+  rockC ||= paintRock();
 }
 
 // ---------- 会动的墙 ----------

@@ -1,7 +1,13 @@
 // 小人和猫：寻路、走动、坐下、跳上跳下，还有猫自己的主意
 const CELL = 4,
-  GW = Math.floor(ROOM.w / CELL),
+  AREA = { w: ROOM.w, d: ROOM.d }; // 现在这个地方有多大
+let GW = Math.floor(ROOM.w / CELL),
   GD = Math.floor(ROOM.d / CELL);
+function setArea(w, d) {
+  Object.assign(AREA, { w, d });
+  GW = Math.floor(w / CELL);
+  GD = Math.floor(d / CELL);
+}
 const room = {
   on: false,
   items: [],
@@ -40,13 +46,19 @@ function makeGrid(pad) {
     if (i.id === 'shelf' && secret.k > 0) continue;
     const p = i.def.soft ? -4 : pad;
     if (i.def.soft && i.id !== 'futon') continue;
-    for (let cy = 0; cy < GD; cy++)
-      for (let cx = 0; cx < GW; cx++) {
+    // 只扫这件东西附近的格子
+    const X0 = Math.max(0, Math.floor((i.x - p) / CELL)),
+      X1 = Math.min(GW - 1, Math.ceil((i.x + i.def.w + p) / CELL)),
+      Y0 = Math.max(0, Math.floor((i.y - p) / CELL)),
+      Y1 = Math.min(GD - 1, Math.ceil((i.y + i.def.d + p) / CELL));
+    for (let cy = Y0; cy <= Y1; cy++)
+      for (let cx = X0; cx <= X1; cx++) {
         const x = (cx + 0.5) * CELL,
           y = (cy + 0.5) * CELL;
         if (x > i.x - p && x < i.x + i.def.w + p && y > i.y - p && y < i.y + i.def.d + p) g[cy * GW + cx] = 1;
       }
   }
+  if (room.at === 'park') parkGrid(g);
   for (let cx = 0; cx < GW; cx++) g[cx] = 1;
   for (let cy = 0; cy < GD; cy++) g[cy * GW] = 1;
   return g;
@@ -307,7 +319,7 @@ function stepMe(dt) {
 // ---------- 猫 ----------
 const HOME_LIKES = ['zabu', 'zabu2', 'futon', 'box', 'desk', 'tv', 'table', 'tower'];
 // 小花在哪，就惦记哪里的地方
-const catLikes = () => (cat.at === 'base' ? HIDE_LIKES : cat.at === 'shop' ? SHOP_LIKES : cat.at === 'park' ? PARK_LIKES : HOME_LIKES);
+const catLikes = () => (cat.at === 'base' ? HIDE_LIKES : cat.at === 'shop' ? SHOP_LIKES : cat.at === 'park' ? (park.lv === 'top' ? TOP_LIKES : PARK_LIKES) : HOME_LIKES);
 function catGo(id) {
   const i = item(id);
   if (!i || cat.jump) return;
@@ -447,7 +459,7 @@ function stepCat(dt) {
   else if (r < 0.62) catGo(pick(catLikes().filter((k) => item(k) !== cat.on && item(k) !== me.seat)));
   else if (r < 0.85) {
     leaveSpot();
-    cat.path = findPath(cat.x, cat.y, rnd(20, ROOM.w - 10), rnd(40, ROOM.d - 8), 1);
+    cat.path = findPath(cat.x, cat.y, rnd(20, AREA.w - 10), rnd(40, AREA.d - 8), 1);
     cat.pose = 'walk';
     cat.wait = rnd(2, 5);
   } else {

@@ -56,15 +56,16 @@ function hud() {
   if (H) {
     $('kmh').textContent = Math.round(hw.v * 0.78);
     $('ht').textContent = hw.duel ? `对手：${hw.duel.r.who}` : '首都高夜奔';
-  } else $('ht').textContent = '漂移送外卖';
+  } else $('ht').textContent = park.run ? '地下漂移场' : '漂移送外卖';
+  document.body.classList.toggle('inrun', !!park.run);
   $('heat').hidden = !(H && heat.on && q.state === 'play');
   $('heat').textContent = '通缉 ' + '★'.repeat(heat.lv) + '☆'.repeat(5 - heat.lv);
   $('score').textContent = q.score | 0;
   $('best').textContent = q.best;
   $('hint').hidden = q.state !== 'ready';
   $('over').hidden = q.state !== 'over';
-  $('back').textContent = room.toGame === 'park' ? '回车库' : room.toGame ? '回去' : '回到街景';
-  $('other').hidden = !!hw.duel;
+  $('back').textContent = park.run ? '回场边' : room.toGame === 'park' ? '回车库' : room.toGame ? '回去' : '回到街景';
+  $('other').hidden = !!hw.duel || !!park.run;
   document.body.classList.toggle('duel', !!hw.duel);
   if (q.state === 'over' && hw.duel) {
     const D = hw.duel,
@@ -73,7 +74,7 @@ function hud() {
     $('rn').textContent = D.win ? `领先${D.r.who} ${m} 米冲线` : D.late ? '时间到了，没能跑完' : `${D.r.who}快了你 ${m} 米`;
   } else if (q.state === 'over') {
     $('rs').textContent = q.score;
-    const did = H ? `跑了 ${((q.dist * 0.78) / 3600).toFixed(1)} 公里，通过 ${q.n} 个检查点` : `送出 ${q.n} 份外卖`;
+    const did = H ? `跑了 ${((q.dist * 0.78) / 3600).toFixed(1)} 公里，通过 ${q.n} 个检查点` : park.run ? `贴墙过了 ${q.n} 个圈` : `送出 ${q.n} 份外卖`;
     $('rn').textContent =
       (H && q.busted ? '被捕了！' : '') +
       (q.record ? '新纪录！' : '') +
@@ -147,6 +148,7 @@ function initGame() {
   // 从房间里的电脑进的游戏，退出后回到房间
   $('quit').onclick = $('back').onclick = () =>
     fade(() => {
+      if (park.run) return endRun();
       leaveGame();
       if (room.toGame === 'park') backToPark();
       else if (room.toGame === 'base') backToBase();

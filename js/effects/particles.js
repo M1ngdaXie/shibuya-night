@@ -19,19 +19,30 @@ function flame(dt) {
     });
 }
 
+// 每种颜色、每个大小的烟团只画一次
+const puffPics = new Map();
+function puffPic(c, r) {
+  const id = c + r;
+  if (!puffPics.has(id)) {
+    const g = canvas(r * 2 + 1, r * 2 + 1);
+    g.fillStyle = c;
+    for (let y = -r; y <= r; y++) {
+      const w = Math.sqrt(r * r - y * y) | 0;
+      g.fillRect(r - w, r + y, w * 2 + 1, 1);
+    }
+    puffPics.set(id, g.canvas);
+  }
+  return puffPics.get(id);
+}
 function drawPuff(g, p, ox, oy) {
   const s = Math.round(p.x - p.y) + ox,
     q = Math.round((p.x + p.y) / 2 - p.z) + oy,
     r = Math.min(11, p.r) | 0;
   g.globalAlpha = p.a * (1 - p.t / p.life);
-  g.fillStyle = p.c;
   if (r < 1) {
+    g.fillStyle = p.c;
     g.fillRect(s, q, 1, 1);
-  } else
-    for (let y = -r; y <= r; y++) {
-      const w = Math.sqrt(r * r - y * y) | 0;
-      g.fillRect(s - w, q + y, w * 2 + 1, 1);
-    }
+  } else g.drawImage(puffPic(p.c, r), s - r, q - r);
   g.globalAlpha = 1;
 }
 

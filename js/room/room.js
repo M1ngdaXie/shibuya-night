@@ -331,6 +331,7 @@ function drawBulbs(g, ox, oy) {
 // ---------- 整个画面 ----------
 const onCushion = (i) => i && i.def.soft && i.id !== 'futon';
 function roomBoxes() {
+  if (room.at === 'park') return parkBoxes();
   const list = room.items.map((i) => ({ x0: i.x, x1: i.x + i.def.w, y0: i.y, y1: i.y + i.def.d, i })),
     dot = (o, r, k) => list.push({ x0: o.x - r, x1: o.x + r, y0: o.y - r, y1: o.y + r, [k]: 1 });
   // 坐垫本身在最底层，坐在上面的人和猫要和其他家具一起排前后
@@ -555,7 +556,7 @@ function pickAt(s, y) {
   }
   const x = (2 * y + s) / 2,
     yy = (2 * y - s) / 2;
-  if (x > 0 && yy > 0 && x < ROOM.w && yy < ROOM.d) return { floor: [x, yy] };
+  if (x > 0 && yy > 0 && x < AREA.w && yy < AREA.d) return { floor: [x, yy] };
   return {};
 }
 const toRoom = (e) => [
@@ -563,6 +564,7 @@ const toRoom = (e) => [
   Math.floor((e.clientY * dpr) / cam.k + cam.y - view.h / 2),
 ];
 function roomTap(e) {
+  if (park.run) return;
   // 坐货梯时点一下可以快进
   if (room.at === 'lift') return void (ride.t = Math.max(ride.t, ride.T - 0.8));
   const at = toRoom(e),
@@ -570,7 +572,7 @@ function roomTap(e) {
     s = room.state;
   if (room.edit || secret.t >= 0) return;
   if (room.at === 'shop' && me.y > 158) return; // 还没进门，或者正要走
-  if (h.folk || h.tray !== undefined) tapPark(h);
+  if (h.folk || h.tray !== undefined || h.ramp || h.arena) tapPark(h);
   else if (room.at === 'park' && park.go);
   else if (h.cat) petCat();
   else if (room.at === 'base' && h.i && pickGadget(...at)) pickGadget(...at).tap();
