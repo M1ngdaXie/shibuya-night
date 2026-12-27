@@ -81,6 +81,7 @@ function endRound() {
 
 function leaveGame() {
   const wasHw = game.map === 'hw';
+  hw.foe = hw.duel = null;
   game.map = 'city';
   game.on = false;
   puffs.length = 0;
@@ -105,6 +106,7 @@ function leaveGame() {
 
 function timeUp() {
   game.time = 0;
+  if (hw.duel) return ((hw.duel.late = 1), endDuel(false));
   bank();
   endRound();
 }

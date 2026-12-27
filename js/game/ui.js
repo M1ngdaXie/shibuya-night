@@ -55,7 +55,7 @@ function hud() {
   document.body.classList.toggle('onhw', H);
   if (H) {
     $('kmh').textContent = Math.round(hw.v * 0.78);
-    $('ht').textContent = '首都高夜奔';
+    $('ht').textContent = hw.duel ? `对手：${hw.duel.r.who}` : '首都高夜奔';
   } else $('ht').textContent = '漂移送外卖';
   $('heat').hidden = !(H && heat.on && q.state === 'play');
   $('heat').textContent = '通缉 ' + '★'.repeat(heat.lv) + '☆'.repeat(5 - heat.lv);
@@ -63,7 +63,15 @@ function hud() {
   $('best').textContent = q.best;
   $('hint').hidden = q.state !== 'ready';
   $('over').hidden = q.state !== 'over';
-  if (q.state === 'over') {
+  $('back').textContent = room.toGame === 'park' ? '回车库' : room.toGame ? '回去' : '回到街景';
+  $('other').hidden = !!hw.duel;
+  document.body.classList.toggle('duel', !!hw.duel);
+  if (q.state === 'over' && hw.duel) {
+    const D = hw.duel,
+      m = Math.abs(Math.round((D.t - hw.t) * 0.22));
+    $('rs').textContent = D.win ? '赢了' : '输了';
+    $('rn').textContent = D.win ? `领先${D.r.who} ${m} 米冲线` : D.late ? '时间到了，没能跑完' : `${D.r.who}快了你 ${m} 米`;
+  } else if (q.state === 'over') {
     $('rs').textContent = q.score;
     const did = H ? `跑了 ${((q.dist * 0.78) / 3600).toFixed(1)} 公里，通过 ${q.n} 个检查点` : `送出 ${q.n} 份外卖`;
     $('rn').textContent =
@@ -140,7 +148,8 @@ function initGame() {
   $('quit').onclick = $('back').onclick = () =>
     fade(() => {
       leaveGame();
-      if (room.toGame === 'base') backToBase();
+      if (room.toGame === 'park') backToPark();
+      else if (room.toGame === 'base') backToBase();
       else if (room.toGame) backToDesk();
       room.toGame = false;
     });
@@ -150,6 +159,7 @@ function initGame() {
   };
   $('swap').onclick = () => {
     setCar(game.car + 1);
+    savePark();
     toast(drift.c.name);
     $('swap').blur();
   };

@@ -784,17 +784,20 @@ button:active {
   margin-top: 10px;
 }
 #w1,
+#w4,
 #w2 {
   height: auto;
   padding: 12px 14px;
   text-align: left;
 }
 #w1 b,
+#w4 b,
 #w2 b {
   display: block;
   font-size: 18px;
 }
 #w1 span,
+#w4 span,
 #w2 span {
   color: #e4f0ff;
 }
@@ -1004,4 +1007,51 @@ button:active {
 }
 #fade {
   z-index: 7;
+}
+
+/* 大黑地下车库 */
+.park #edit,
+.park #dress,
+.park #down {
+  display: none !important;
+}
+.park #bar,
+.park #mart {
+  background: #15132af5;
+  border-color: #ff7ac2;
+  box-shadow: 0 5px 0 #0a0818;
+}
+.park #bar button,
+.park #mart .row button,
+.room.park #bar #snd[aria-pressed="true"] {
+  background: #3a3568;
+  box-shadow: inset -3px -3px 0 #262248;
+}
+.park #bar button:hover,
+.park #mart .row button:hover {
+  background: #4c4688;
+}
+.park #mart .row .hot {
+  color: #fff;
+  background: #d6377f;
+  box-shadow: inset -3px -3px 0 #96205a;
+}
+.park #toast.note {
+  background: #15132af5;
+  border-color: #5fe8ff;
+  color: #eafcff;
+}
+#w4 {
+  background: #a8327a;
+  box-shadow: inset -3px -3px 0 #742052;
+}
+#w4:hover {
+  background: #c04490;
+}
+.du,
+.onhw.duel .hw:not(div) {
+  display: none;
+}
+.onhw.duel .du {
+  display: block;
 }

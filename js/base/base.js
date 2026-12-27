@@ -139,7 +139,7 @@ function resetPlace() {
     $('fit').textContent = room.wide ? '贴近' : '全屋';
   }
   $('out').textContent = '出门';
-  document.body.classList.remove('lift', 'base', 'shop');
+  document.body.classList.remove('lift', 'base', 'shop', 'park');
   if (!room.home) return;
   setPlace('home');
   base.hack = 0;

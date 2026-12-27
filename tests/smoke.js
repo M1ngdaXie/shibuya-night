@@ -324,6 +324,91 @@ const lastTrain = () => {
   return { boarded, stops, secs, ke, seated, sea, tunnel, looped, home: room.at, asleep: me.act, cat: cat.at, closed: !tram.on, rides: bag.rides };
 };
 
+// 大黑地下车库：每样东西走得到；走到门前自动叫车；每台车都转得下来；约战能分出胜负；熄灯能恢复
+const carpark = () => {
+  setXmas('off');
+  fade = (fn) => fn();
+  setTimeout = () => 0;
+  const go = (s) => {
+    for (let i = 0; i < s * 30; i++) {
+      step(1 / 30);
+      if (i % 30 === 0) render();
+    }
+  };
+  enterPark();
+  go(6);
+  park.raid = 1e9;
+  const inside = me.x > 30 && tw.out === -1;
+  goTo(92, 112);
+  go(14);
+  const auto = tw.phase === 'show' && tw.out === trayOfCar(game.car);
+  const unreachable = [];
+  for (const i of [...park.items]) {
+    useItem(i);
+    for (let k = 0; k < 60 * 9 && me.path.length; k++) step(1 / 60);
+    step(1 / 60);
+    if (Math.hypot(me.x - i.x - i.def.w / 2, me.y - i.y - i.def.d / 2) > Math.max(i.def.w, i.def.d) / 2 + (/tower|mine/.test(i.id) ? 68 : 24)) unreachable.push(i.id); // 叫车是站在转盘外面叫的
+    closeCard();
+  }
+  let slowest = 0;
+  const fetched = [];
+  for (const n of [5, 11, 0, 6]) {
+    pickMine(n);
+    let s = 0;
+    while (!(tw.phase === 'show' && tw.out === n) && s < 40) (go(0.5), (s += 0.5));
+    slowest = Math.max(slowest, s);
+    fetched.push(tw.out);
+  }
+  goTower(1);
+  go(6);
+  const card1 = !!card.on;
+  closeCard();
+  park.raid = 0;
+  go(3);
+  const dark = !park.lights && park.dim > 0.8;
+  go(9);
+  const relit = park.lights && park.dim < 0.2;
+  park.raid = 1e9;
+  park.catIn = 0;
+  go(8);
+  const catCame = cat.at === 'park';
+  // 跑两场：一场什么都不做必输，一场替你冲线
+  const race = (win) => {
+    park.dare = RIVALS[1];
+    driveOut('hw');
+    go(6);
+    const on = game.map === 'hw' && !!hw.duel;
+    keys.add('ArrowUp');
+    step(1 / 60);
+    keys.clear();
+    if (win) hw.t = hw.duel.end - 5;
+    keys.add('ArrowUp');
+    for (let i = 0; i < 60 * 60 && game.state !== 'over'; i++) step(1 / 60);
+    keys.clear();
+    render();
+    hud();
+    const r = [on, game.state, !!hw.duel.win];
+    leaveGame();
+    backToPark();
+    go(1);
+    return r;
+  };
+  const lost = race(false),
+    won = race(true),
+    back = room.at === 'park' && tw.phase === 'show';
+  for (const r of RIVALS) park.won[r.id] = 1;
+  park.last = { r: RIVALS[0], win: true };
+  enterRoom();
+  backToPark();
+  const gold = COUPES.length === 13;
+  callCar(13);
+  go(16);
+  const goldOut = tw.out === 13;
+  leavePark();
+  go(8);
+  return { inside, auto, unreachable, fetched, slowest, card1, dark, relit, catCame, lost, won, back, gold, goldOut, home: room.at, cat: cat.at };
+};
+
 const hideout = () => {
   enterRoom();
   const go = (s) => {
@@ -384,9 +469,11 @@ const hideout = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o, u, c, k, m, n, l] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob, konbini, lastTrain].map(run));
+  const [s, h, d, r, o, u, c, k, m, n, l, g] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob, konbini, lastTrain, carpark].map(run));
   assert(Object.values(c).every(Boolean));
   assert(Object.values(k).every(Boolean));
+  assert(g.inside && g.auto && g.card1 && g.dark && g.relit && g.catCame && g.back && g.gold && g.goldOut && g.slowest < 20);
+  assert.deepStrictEqual([g.unreachable, g.fetched, g.lost, g.won, g.home, g.cat], [[], [5, 11, 0, 6], [true, 'over', false], [true, 'over', true], 'home', 'home']);
   assert(l.boarded && l.ke && l.seated && l.sea && l.tunnel && l.looped && l.closed && l.secs > 240 && l.secs < 480);
   assert.deepStrictEqual([l.stops, l.home, l.asleep, l.cat, l.rides], [[0, 1, 2, 3, 4], 'home', 'sleep', 'home', 1]);
   assert(n.inside && n.took === 6 && n.figs >= 5 && n.secretNote && n.early === 5 && n.ate && n.guests >= 1 && n.catCame);

@@ -351,6 +351,11 @@ function listVehicles() {
     }),
     { x: game.x, y: game.y, a: game.a, k: 'coupe', c: drift.c, b: drift.brake, len: 30, me: 1 },
   ];
+  if (hw.duel) {
+    const D = hw.duel,
+      [x, y] = pos(D.t, D.off);
+    cars.push({ x, y, a: headAt(D.t) + (D.turn || 0), k: 'coupe', c: D.r.c, b: false, len: 30 });
+  }
   heat.cops.forEach((c, i) => {
     const [x, y] = pos(c.t, c.off);
     cars.push({ x, y, a: headAt(c.t) + c.a, k: 'police', c: COP, b: siren(st.t, i * 0.3), len: 30 });
@@ -478,7 +483,7 @@ function addCheckpoint() {
       roadPost(t, -HW - 5, 0, 72, 4, '#ff7ac0', '#d6377f');
       roadSlab(t, -HW - 5, HW + 6, 50, 22, '#ff4f9a');
       roadSlab(t, -HW - 4, HW + 5, 52, 18, '#1a1236');
-      roadSlabText(t, 0, 56, 'CHECKPOINT', 2, st.t % 0.6 < 0.4 ? '#ffd23f' : '#fff');
+      roadSlabText(t, 0, 56, hw.duel && hw.cp >= hw.duel.end - 1 ? 'GOAL' : 'CHECKPOINT', 2, st.t % 0.6 < 0.4 ? '#ffd23f' : '#fff');
     },
   });
   front.push({
@@ -606,5 +611,6 @@ function renderHw() {
   drawWeather(g, rain);
   drawSpeedLines();
   copOver(g, ox, oy);
+  drawDuel(g, ox, oy);
   drawOver(g, ox, oy);
 }

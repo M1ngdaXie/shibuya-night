@@ -23,7 +23,7 @@ function resize(first) {
   const inRoom = game.map === 'room';
   minK = Math.max(1, Math.ceil(far ? Math.max(W / (WW - 2), H / (WH * 2 - 2)) : Math.max(W / (WW - 2), H / (WH - 2))));
   if (inRoom) minK = Math.max(1, Math.ceil(Math.max(W / (TOWN.w - 8), H / (TOWN.h - 8))));
-  const fit = Math.min(W / 352, H / 285);
+  const fit = Math.min(W / 352, H / (room.at === 'park' ? 375 : 285)); // 车塔很高
   if (first && inRoom)
     cam.k = Math.max(1, Math.round(room.wide ? fit - 0.2 : Math.max(fit * 1.3, Math.min(W / 230, H / 230))));
   else if (first) cam.k = Math.round(far ? Math.min(H / 400, W / 430) : Math.min(H / 400, W / 300));

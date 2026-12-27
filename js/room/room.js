@@ -60,7 +60,7 @@ function itemSprite(i, part) {
     g = canvas(w + d + PAD * 2, h + ((w + d) >> 1) + PAD * 2);
   use(g, d + PAD, h + PAD);
   i.def[part](s);
-  tintLine(g);
+  if (!i.def.raw) tintLine(g);
   c = { c: g.canvas, g, ox: d + PAD, oy: h + PAD };
   itemCache.set(id, c);
   return c;
@@ -508,6 +508,7 @@ function stepRoom(dt) {
   stepMe(dt);
   if (here(cat)) stepCat(dt);
   if (room.at === 'base') stepBase(dt);
+  else if (room.at === 'park') stepPark(dt);
   else if (room.at === 'shop') stepShop(dt);
   else stepSecret(dt);
   for (const e of room.emotes) e.t += dt;
@@ -524,8 +525,10 @@ function pickAt(s, y) {
   const [cs, cy] = spot2(cat, 0, 0);
   if (room.at === 'home' && onNook(s, y)) return { wall: 'nook' };
   if (here(cat) && Math.abs(s - cs) < 11 && y > cy - 17 && y < cy + 4) return { cat: 1 };
+  const at = room.at === 'park' && pickPark(s, y);
+  if (at) return at;
   for (const b of roomBoxes().reverse()) {
-    if (!b.i || (b.i.id === 'shelf' && secret.open)) continue;
+    if (!b.i || b.i === PARK_MINE || (b.i.id === 'shelf' && secret.open)) continue;
     const i = b.i,
       a = i.x - i.y,
       c = (i.x + i.y) >> 1;
@@ -567,7 +570,9 @@ function roomTap(e) {
     s = room.state;
   if (room.edit || secret.t >= 0) return;
   if (room.at === 'shop' && me.y > 158) return; // 还没进门，或者正要走
-  if (h.cat) petCat();
+  if (h.folk || h.tray !== undefined) tapPark(h);
+  else if (room.at === 'park' && park.go);
+  else if (h.cat) petCat();
   else if (room.at === 'base' && h.i && pickGadget(...at)) pickGadget(...at).tap();
   else if (h.wall === 'nook') boardLift();
   else if (h.i?.id === 'shelf' && onBook(...at)) pullBook();
@@ -761,6 +766,7 @@ function drawRoofRain(g, ox, oy, t, rain) {
 function roomCamTarget() {
   if (room.at === 'base') return baseCamTarget();
   if (room.at === 'shop') return martCamTarget();
+  if (room.at === 'park') return parkCamTarget();
   const c = { x: 13, y: 44 };
   if (room.wide) return c;
   const k = 0.52,

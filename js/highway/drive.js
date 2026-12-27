@@ -57,6 +57,8 @@ function resetHw() {
   game.busted = false;
   setCar(game.car);
   puffs.length = 0;
+  hw.duel = null;
+  if (hw.foe) startDuel();
   camHw(1);
 }
 
@@ -248,7 +250,8 @@ function stepHw(dt, wet) {
   hwMove(i, dt, wet, L);
   hwRails(dt);
   stepTraffic(dt, L);
-  stepCops(dt, L);
+  if (hw.duel) stepDuel(dt, L);
+  else stepCops(dt, L);
   recycleTraffic(dt);
 
   const [x, y] = pos(H.t, H.off),
@@ -261,7 +264,7 @@ function stepHw(dt, wet) {
   const s = secAt(H.t);
   if (s !== H.sec && q.state !== 'ready') {
     H.sec = s;
-    toast(s.n);
+    if (!hw.duel) toast(s.n);
   }
   H.tun += ((s.k === 'tunnel') - H.tun) * Math.min(1, dt * 5);
   Object.assign(drift, {

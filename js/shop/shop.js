@@ -364,7 +364,8 @@ function stepGuests(dt) {
   shop.npc = shop.npc.filter((p) => !p.gone || p.path.length);
 }
 // 店里会走动的人，和家具一起排前后
-const folkHere = () => (room.at === 'shop' && shop.items ? [shop.clerk, ...shop.npc.filter((p) => p.y < 158)] : []);
+const folkHere = () =>
+  room.at === 'park' ? park.folk : room.at === 'shop' && shop.items ? [shop.clerk, ...shop.npc.filter((p) => p.y < 158)] : [];
 
 // ---------- 绘制 ----------
 function drawOther(g, p, ox, oy) {
@@ -644,7 +645,7 @@ function tapShopWall(h) {
 // 出门先问去哪
 function initShop() {
   const ask = (v) => ($('where').hidden = !v);
-  $('out').onclick = () => (inShop() ? leaveShop() : askWhere());
+  $('out').onclick = () => (inShop() ? leaveShop() : inPark() ? park.go || leavePark() : askWhere());
   $('w1').onclick = () => (ask(0), leaveRoom());
   $('w2').onclick = () => (ask(0), fade(enterShop));
   $('w3').onclick = () => (ask(0), fade(enterTram));

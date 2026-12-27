@@ -119,9 +119,10 @@ const sound = {
     const t = this.ctx.currentTime;
     stepLofi();
     stepPunk();
+    stepEuro();
     // 雨声是两层柔和的噪声。街上用原来的比例；屋里少一点尖的，多一点厚的，开窗后变亮
     const open = room.state.window && room.at === 'home',
-      deep = room.at === 'lift' || room.at === 'base',
+      deep = room.at === 'lift' || room.at === 'base' || room.at === 'park',
       hush = xmas() ? 0.25 : 1, // 下雪很安静
       [hiss, body] = deep
         ? [0.004 + rain * 0.012 * mix.rain, rain * 0.16 * mix.rain] // 地下：只有格栅漏下来的一点雨

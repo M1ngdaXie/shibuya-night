@@ -307,7 +307,7 @@ function stepMe(dt) {
 // ---------- 猫 ----------
 const HOME_LIKES = ['zabu', 'zabu2', 'futon', 'box', 'desk', 'tv', 'table', 'tower'];
 // 小花在哪，就惦记哪里的地方
-const catLikes = () => (cat.at === 'base' ? HIDE_LIKES : cat.at === 'shop' ? SHOP_LIKES : HOME_LIKES);
+const catLikes = () => (cat.at === 'base' ? HIDE_LIKES : cat.at === 'shop' ? SHOP_LIKES : cat.at === 'park' ? PARK_LIKES : HOME_LIKES);
 function catGo(id) {
   const i = item(id);
   if (!i || cat.jump) return;
@@ -368,6 +368,7 @@ function landed(i) {
       cat.pose = 'sleep';
       note('小花在你脚边团成一团');
     } else if (i.id === 'tv') note('老电视顶上最暖和');
+    else if (i.def.raw) note(pick(['小花跳上引擎盖，还是热的，满意', '车主看了看小花，决定今晚不走了']));
   }
 }
 // 盯着书架，用爪子扒那条缝。这时候摸摸它，它就会替你按到机关
