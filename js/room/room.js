@@ -130,10 +130,19 @@ function drawCat(g, ox, oy) {
   const [s, y] = spot2(cat, ox, oy),
     flip = cat.dir === 1 || cat.dir === 2,
     walking = cat.pose.startsWith('walk'),
-    pose = walking ? (Math.floor(cat.step * 1.6) & 1 && !cat.jump ? 'walk2' : 'walk1') : cat.pose,
+    // 背对着的时候看到后脑勺；坐着时尾巴隔一会儿甩一下
+    back = cat.dir > 1 ? 'B' : '',
+    sway = Math.sin(room.t * 2.1) + Math.sin(room.t * 0.7) > 0.6 ? '2' : '',
+    pose = walking
+      ? 'walk' + back + (cat.jump ? 2 : (Math.floor(cat.step * 2.4) % 4) + 1)
+      : cat.pose === 'sit'
+        ? 'sit' + back + sway
+        : cat.pose === 'groom'
+          ? 'groom' + (room.t % 0.7 < 0.35 ? 2 : '')
+          : cat.pose,
     shut = cat.shut > 0 || (!walking && room.t % 4.3 < 0.12),
     im = catSprite(pose, flip, shut);
-  if (!cat.on && !cat.jump) shadowAt(g, s, y, 7);
+  if (!cat.on && !cat.jump) shadowAt(g, s, y, 10);
   let dy = 0;
   if (cat.act === 'eat') dy = Math.sin(room.t * 12) > 0 ? 1 : 0;
   if (cat.pose === 'sleep' && Math.sin(room.t * 1.9) > 0) {
@@ -143,14 +152,7 @@ function drawCat(g, ox, oy) {
     return;
   }
   g.drawImage(im, s - (im.width >> 1), y - im.height + 2 + dy);
-  drawCatHat(
-    g,
-    im,
-    cat.pose.startsWith('walk') ? 'walk1' : cat.pose,
-    flip,
-    s - (im.width >> 1),
-    y - im.height + 2 + dy,
-  );
+  drawCatHat(g, im, s - (im.width >> 1), y - im.height + 2 + dy);
 }
 
 // ---------- 屏幕 ----------
@@ -511,7 +513,10 @@ function stepRoom(dt) {
   if (room.at === 'base') stepBase(dt);
   else if (room.at === 'park') stepPark(dt);
   else if (room.at === 'shop') stepShop(dt);
-  else stepSecret(dt);
+  else {
+    stepSecret(dt);
+    stepCard(dt);
+  }
   for (const e of room.emotes) e.t += dt;
   room.emotes = room.emotes.filter((e) => e.t < 1.3);
   stepStorm(dt);
@@ -525,7 +530,7 @@ function stepRoom(dt) {
 function pickAt(s, y) {
   const [cs, cy] = spot2(cat, 0, 0);
   if (room.at === 'home' && onNook(s, y)) return { wall: 'nook' };
-  if (here(cat) && Math.abs(s - cs) < 11 && y > cy - 17 && y < cy + 4) return { cat: 1 };
+  if (here(cat) && Math.abs(s - cs) < 13 && y > cy - 21 && y < cy + 4) return { cat: 1 };
   const at = room.at === 'park' && pickPark(s, y);
   if (at) return at;
   for (const b of roomBoxes().reverse()) {

@@ -346,9 +346,9 @@
   position: absolute;
   left: auto;
   top: auto;
-  right: 4vw;
+  right: 2vw;
   bottom: calc(46px + env(safe-area-inset-bottom));
-  width: min(320px, 62vw);
+  width: min(406px, 78vw);
   height: auto;
   cursor: pointer;
   z-index: 99999;

@@ -25,6 +25,26 @@ function paintPixels(g, s) {
     g.fillRect(i % PW, (i / PW) | 0, 1, 1);
   }
 }
+// 画里的小花，用画图软件的几种颜色涂的
+const PAINT_CAT = [
+  '..k......k.....',
+  '.kbk....kok....',
+  '.kbpkkkkpok....',
+  'kbbbbwwoooook..',
+  'kbbbwwwwooook..',
+  'kbbewwwwewook..',
+  'kwbewwwwewwwk..',
+  'kwpwwppwwwpwk..',
+  '.kwwwwwwwwwk...',
+  '..kWwwwwwwk....',
+  '..koowwwwwwk...',
+  '.koooowwwwwk...',
+  '.kooobwwwwwwk..',
+  'koobbbwwwwwwkkk',
+  'kobbbwwkwwwwkbk',
+  'kkwwwwkwwwwkbk.',
+  '.kkkkkkkkkkkk..',
+];
 // 默认挂着的画：夕阳下的小花
 const DEFAULT_ART = (() => {
   const a = Array(PW * PH).fill('5'),
@@ -32,7 +52,7 @@ const DEFAULT_ART = (() => {
   for (let y = 0; y < PH; y++)
     for (let x = 0; x < PW; x++) put(x, y, y < 5 ? 'c' : y < 10 ? '4' : y < 16 ? '5' : y < 18 ? '7' : '6');
   for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (x * x + y * y < 27) put(23 + x, 10 + y, '3');
-  CAT_ART.sit.forEach((r, y) =>
+  PAINT_CAT.forEach((r, y) =>
     [...r].forEach(
       (c, x) =>
         c !== '.' && put(5 + x, 6 + y, { k: '1', w: '0', W: '0', o: '4', O: '4', b: '2', p: 'c', e: '7' }[c] || '0'),

@@ -134,7 +134,8 @@ function homeLife(g, x, y, n, t) {
     }
   } else if (k === 1) {
     // 窗台上的猫
-    g.drawImage(catSprite(t % 9 < 6 ? 'sit' : 'loaf', n & 1, t % 3.7 < 0.15), x + 6, y + (t % 9 < 6 ? 5 : 10));
+    const c = catSprite(t % 9 < 6 ? 'sit' : 'loaf', n & 1, t % 3.7 < 0.15, strayCoat(n % 12));
+    g.drawImage(c, x + 13 - (c.width >> 1), y + H - c.height);
   } else if (k === 2) {
     // 关了灯看电视
     f(['#3a5a9a', '#4a78b8', '#6a4a9a'][Math.floor(t * 3 + n) % 3], x, y, W, H);

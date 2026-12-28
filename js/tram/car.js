@@ -249,7 +249,7 @@ function stepCabin(dt) {
   c.pet = Math.max(0, c.pet - dt);
   if ((c.wait -= dt) < 0) {
     c.wait = rnd(10, 22);
-    c.pose = pick(['sit', 'loaf', 'sleep', 'sleep']);
+    c.pose = pick(['sit', 'loaf', 'lie', 'sleep', 'sleep']);
   }
   // 玻璃上的雨：车越快，水痕越斜
   const rain = xmas() ? 0 : T.rain,
@@ -376,10 +376,9 @@ function drawCabin(g, w, h, t) {
   const cs = catSprite(c.pose, false, c.pet > 0 || (c.pose !== 'sleep' && t % 4 < 0.14)),
     breath = c.pose === 'sleep' && Math.sin(t * 1.9) > 0 ? 1 : 0,
     cy = seat + 5 - cs.height * 2;
-  f('rgba(20,30,20,.28)', c.x - 15, seat + 2, 32, 4);
+  f('rgba(20,30,20,.28)', c.x - 21, seat + 2, 42, 4);
   g.drawImage(cs, Math.round(c.x - cs.width), cy + breath, cs.width * 2, cs.height * 2 - breath);
-  if (xmas() && HEAD_AT[c.pose])
-    g.drawImage(HAT, Math.round(c.x - cs.width + (HEAD_AT[c.pose][0] - 4) * 2), cy - 6, 18, 14);
+  drawCatHat(g, cs, c.x - cs.width, cy, 2);
   if (c.pet > 0) g.drawImage(EMOTE.heart, c.x - 4, cy - 12 - (1.4 - c.pet) * 10, 14, 12);
   // 站着、走着的人在前面
   for (const r of cabin.riders) if (!r.sit) sitter(g, r, y);

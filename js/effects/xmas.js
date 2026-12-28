@@ -42,10 +42,9 @@ const HAT = sprite(['......ww.', '....rrww.', '...rrrr..', '..rrrrR..', '.rrrrrR
   R: '#b8202f',
   w: '#ffffff',
 });
-const HEAD_AT = { sit: [6, 2], walk1: [17, 2], walk2: [17, 2], loaf: [6, 2], peek: [6, 2] }; // 两只耳朵中间
-function drawCatHat(g, im, pose, flip, left, top) {
-  const p = HEAD_AT[pose];
-  if (!xmas() || !p) return;
-  const x = flip ? im.width - 1 - p[0] : p[0];
-  g.drawImage(HAT, left + x - 4, top + p[1] - 5);
+// im.hat 是两只耳朵中间的位置；k 是放大几倍
+function drawCatHat(g, im, left, top, k = 1) {
+  if (!xmas() || !im.hat) return;
+  const [x, y] = im.hat;
+  g.drawImage(HAT, Math.round(left + (x - 4) * k), Math.round(top + (y - 5) * k), HAT.width * k, HAT.height * k);
 }

@@ -509,6 +509,27 @@ const hideout = () => {
   return { opened, arrived, backAt, unreachable, catSpots: catSpots.size, trains, back: room.at, closed: secret.k === 0, cat: cat.at };
 };
 
+// 花色：随便怎么长都要看得见橘、黑、白；换了能记住；每个姿势都画得出来
+const coats = () => {
+  const poor = [],
+    looks = new Set();
+  for (let i = 0; i < 60; i++) {
+    const n = makeCoat(i * 97 + 3).share,
+      all = n.w + n.o + n.b;
+    if (Math.min(n.w, n.o, n.b) / all < 0.08) poor.push(i);
+    looks.add([n.w, n.o, n.b].join());
+  }
+  for (const c of [...PHOTO_COATS, makeCoat(5), strayCoat(3)])
+    for (const pose of ['sit', 'sit2', 'sitB', 'sitB2', 'walk1', 'walk4', 'walkB3', 'loaf', 'lie', 'sleep', 'peek', 'groom', 'groom2', 'stretch'])
+      for (const flip of [false, true]) if (!catSprite(pose, flip, false, c).width) poor.push(pose);
+  enterRoom();
+  openCat();
+  const before = myCoat.seed;
+  $('mbtns').firstChild.click();
+  const saved = JSON.parse(localStorage.getItem(COAT_KEY)) === myCoat.seed;
+  return { poor, looks: looks.size, changed: myCoat.seed !== before, saved };
+};
+
 (async () => {
   const browser = await chromium.launch();
   const run = async (fn) => {
@@ -523,8 +544,10 @@ const hideout = () => {
     console.log(fn.name, JSON.stringify(result));
     return result;
   };
-  const [s, h, d, r, o, u, c, k, m, n, l, g] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob, konbini, lastTrain, carpark].map(run));
+  const [s, h, d, r, o, u, c, k, m, n, l, g, w] = await Promise.all([street, highway, delivery, home, desktop, hideout, cipher, control, mob, konbini, lastTrain, carpark, coats].map(run));
   assert(Object.values(c).every(Boolean));
+  assert.deepStrictEqual(w.poor, []);
+  assert(w.looks > 50 && w.changed && w.saved);
   assert(Object.values(k).every(Boolean));
   assert(g.inside && g.patrol && g.patrolGone && g.down && g.up && g.auto && g.card1 && g.dark && g.relit && g.catCame && g.back && g.gold && g.goldOut && g.slowest < 20);
   assert.deepStrictEqual(g.run, ['over', true, true, true]);

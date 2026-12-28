@@ -523,11 +523,11 @@ function renderGlass() {
   if (here(cat)) {
     // 小花也坐到旁边来看
     const im = catSprite('sit', true, t % 3.9 < 0.13),
-      x = Math.round(w / 2 + (w > 300 ? 34 : 18)),
-      y = top + 12 - 51;
-    f('rgba(40,20,30,.3)', x + 3, top + 9, 42, 4);
-    g.drawImage(im, x, y, im.width * 3, 51);
-    if (xmas()) g.drawImage(HAT, x + (im.width - 1 - 6 - 4) * 3, y - 9, 27, 21);
+      x = Math.round(w / 2 + (w > 300 ? 62 : 46) - im.width * 1.5),
+      y = top + 12 - im.height * 3;
+    f('rgba(40,20,30,.3)', x + im.width * 1.5 - 30, top + 9, 60, 4);
+    g.drawImage(im, x, y, im.width * 3, im.height * 3);
+    drawCatHat(g, im, x, y, 3);
   }
   drawFood(g);
 }

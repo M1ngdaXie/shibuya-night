@@ -330,7 +330,10 @@ function renderLift() {
   // 里面的人和猫
   const lean = sway;
   g.drawImage(humanSprite(room.outfit, 'stand', false, false, me.blink < 0.13), X - 14 + lean, cy - 25);
-  if (ride.cat) g.drawImage(catSprite('sit', true, t % 3.7 < 0.14), X + 5 + lean, cy - 17);
+  if (ride.cat) {
+    const c = catSprite('sit', true, t % 3.7 < 0.14);
+    g.drawImage(c, X + 15 + lean - (c.width >> 1), cy + 1 - c.height);
+  }
   // 地板、栅栏门
   f('#3a3e4c', -31 + c, 0, 62, 4);
   for (let i = -31; i < 31; i += 8) f('#f0c030', i + c, 1, 4, 2);

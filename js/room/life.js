@@ -259,7 +259,7 @@ function useItem(i) {
       catGo('bowl');
     });
   else if (i.id === 'fridge')
-    then(() => note(pick(['冰箱里只有布丁和半根葱', '还有一罐可乐，留着打游戏喝', '贴着便签：记得买猫粮'])));
+    then(openCat);
   else if (i.id === 'shelf') useShelf();
   else if (i.id === 'plant') then(() => note('给龟背竹浇了水，又长新叶了'));
   else if (i.id === 'box')
@@ -375,7 +375,7 @@ function landed(i) {
     cat.pose = 'sit';
     note('小花钻进箱子，很满意');
   } else {
-    cat.pose = Math.random() < 0.55 ? 'sleep' : 'loaf';
+    cat.pose = pick(['sleep', 'sleep', 'loaf', 'lie']);
     if (i.id === 'futon' && me.act === 'sleep') {
       cat.pose = 'sleep';
       note('小花在你脚边团成一团');
@@ -445,7 +445,11 @@ function stepCat(dt) {
     }
     return;
   }
-  if (cat.pose.startsWith('walk')) cat.pose = 'sit';
+  if (cat.pose.startsWith('walk')) {
+    cat.pose = 'sit';
+    // 坐下来多半会转过身，把脸露出来
+    if (cat.dir > 1 && Math.random() < 0.75) cat.dir = 3 - cat.dir;
+  }
   if (cat.act === 'scratch' && room.t % 1.7 < dt) emote('dots', cat);
   if (cat.act === 'eat' && cat.wait < 0.3 && room.state.food) {
     room.state.food = 0;
@@ -453,6 +457,11 @@ function stepCat(dt) {
   }
   if (cat.pose === 'sleep' && room.t % 2.6 < dt) emote('z', cat);
   if ((cat.wait -= dt) > 0) return;
+  // 睡醒先伸个懒腰
+  if (cat.pose === 'sleep' && cat.on?.id !== 'desk') {
+    Object.assign(cat, { pose: 'stretch', wait: 1.5 });
+    return;
+  }
   const r = Math.random();
   // 小花知道书架后面有东西
   if (cat.at === 'home' && !secret.open && secret.t < 0 && Math.random() < (secret.found ? 0.04 : 0.16)) catScratch();
@@ -463,7 +472,7 @@ function stepCat(dt) {
     cat.pose = 'walk';
     cat.wait = rnd(2, 5);
   } else {
-    cat.pose = cat.pose === 'peek' ? 'peek' : cat.on ? pick(['loaf', 'sleep']) : 'sit';
+    cat.pose = cat.pose === 'peek' ? 'peek' : cat.on ? pick(['loaf', 'sleep', 'lie']) : pick(['sit', 'groom', 'lie']);
     if (cat.pose !== 'sleep') sound.mew(0.6);
     if (cat.on?.id === 'box') cat.pose = 'sit';
     cat.wait = rnd(5, 10);

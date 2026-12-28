@@ -304,12 +304,12 @@ function drawPlat(g, w, h, t) {
     const im = humanSprite(room.outfit, 'sit', false, false, t % 4 < 0.13);
     g.drawImage(im, 0, 0, im.width, im.height, P.mx - 16, by - 8 - 44, 34, 44);
     const c = catSprite('sit', true, t % 3.7 < 0.14);
-    g.drawImage(c, P.mx + 14, by - 14 - 34, 30, 34);
-    if (xmas()) g.drawImage(HAT, P.mx + 14 + 8, by - 14 - 40, 18, 14);
+    g.drawImage(c, P.mx + 34 - c.width, by - 14 - c.height * 2, c.width * 2, c.height * 2);
+    drawCatHat(g, c, P.mx + 34 - c.width, by - 14 - c.height * 2, 2);
   } else if (P.me > 0) {
     person2(g, room.outfit, P.mx, by, P.walk || P.end ? rainy : rainy, P.end || P.walk, !P.walk, t * 6);
-    const c = catSprite(P.walk ? (Math.floor(t * 6) & 1 ? 'walk1' : 'walk2') : 'sit', P.walk || P.end, t % 3.7 < 0.14);
-    g.drawImage(c, Math.round(P.mx + 16), by - c.height * 2 + 2, c.width * 2, c.height * 2);
+    const c = catSprite(P.walk ? catStep(t * 7) : 'sit', P.walk || P.end, t % 3.7 < 0.14);
+    g.drawImage(c, Math.round(P.mx + 40 - c.width), by - c.height * 2 + 2, c.width * 2, c.height * 2);
   }
   g.globalAlpha = 1;
   if (P.keOn) {

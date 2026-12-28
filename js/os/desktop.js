@@ -396,7 +396,7 @@ function drawWallpaper() {
     for (let x = (y / 6) & 1 ? 0 : 5; x < W; x += 10) g.fillRect(x, y, 8, 4);
   }
   const im = catSprite('sit', false, t % 4 < 0.2);
-  g.drawImage(im, 0, 0, im.width, im.height, 112, 62, im.width * 2, im.height * 2);
+  g.drawImage(im, 127 - im.width, 98 - im.height * 2, im.width * 2, im.height * 2);
   // 雨
   if (st.rain > 0.03) {
     g.fillStyle = 'rgba(220,238,255,.5)';
@@ -427,16 +427,16 @@ function drawOsCat() {
   if (!on) return;
   osCatG ||= c.getContext('2d');
   osCatG.imageSmoothingEnabled = false;
-  osCatG.clearRect(0, 0, 64, 44);
-  const im = catSprite(cat.pose === 'sleep' ? 'loaf' : cat.pose, true, cat.shut > 0 || os.t % 3.4 < 0.15);
+  osCatG.clearRect(0, 0, 116, 76);
+  const im = catSprite(/sleep|walk/.test(cat.pose) ? 'loaf' : cat.pose, true, cat.shut > 0 || os.t % 3.4 < 0.15);
   osCatG.drawImage(
     im,
     0,
     0,
     im.width,
     im.height,
-    0,
-    44 - im.height * 4 + (Math.sin(os.t * 2) > 0 ? 1 : 0),
+    58 - im.width * 2,
+    76 - im.height * 4 + (Math.sin(os.t * 2) > 0 ? 1 : 0),
     im.width * 4,
     im.height * 4,
   );

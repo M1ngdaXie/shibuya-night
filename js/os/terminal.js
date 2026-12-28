@@ -36,7 +36,7 @@ const catDoing = () =>
           ? '趴着'
           : cat.pose.startsWith('walk')
             ? '巡逻'
-            : '发呆';
+            : { groom: '舔毛', stretch: '伸懒腰', lie: '摊着' }[cat.pose] || '发呆';
 const placeOf = () => (cat.on ? cat.on.def.n : '地上');
 
 function openTerm(body, win) {

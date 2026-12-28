@@ -213,8 +213,8 @@ const CHANNELS = [
       f('#1a1030', 0, 0, w, h);
       for (let i = 0; i < 12; i++) f('#6a5a9a', mod(hash(i, 1) * w - t * (4 + (i % 3) * 3), w), hash(i, 2) * h, 1, 1);
       const im = catSprite('loaf', Math.sin(t * 0.5) > 0, t % 3 < 0.15),
-        x = Math.abs(mod(t * 5, (w - 15) * 2) - (w - 15)),
-        y = Math.abs(mod(t * 3.3, (h - 11) * 2) - (h - 11));
+        x = Math.abs(mod(t * 5, (w - im.width) * 2) - (w - im.width)),
+        y = Math.abs(mod(t * 3.3, (h - im.height) * 2) - (h - im.height));
       g.drawImage(im, Math.round(x), Math.round(y));
     },
   },

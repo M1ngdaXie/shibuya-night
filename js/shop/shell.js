@@ -403,7 +403,7 @@ function paintFront() {
   g.fillRect(s - 26, q - 40, 52, 34);
   g.fillStyle = '#2f86dc';
   g.fillRect(s - 24, q - 38, 48, 30);
-  g.drawImage(C, 0, 0, 15, 9, s - 15, q - 34, 30, 18);
+  g.drawImage(C, ...C.face, s - 15, q - 39, 30, 28);
   g.fillStyle = '#ff6f9f';
   g.fillRect(s - 24, q - 13, 48, 5);
 }
