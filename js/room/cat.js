@@ -25,13 +25,6 @@ const FUR = {
   // 虎斑：棕底黑纹
   tabby: [['#3a2c2c', '#5c473e', '#82684f', '#a0856a', '#bca387']],
 };
-const EYES = [
-  ['#9ed84a', '#5f9a34'],
-  ['#ffc83a', '#d08a20'],
-  ['#ff9a3a', '#c4601c'],
-  ['#6fd8c0', '#348f86'],
-  ['#8cc8ff', '#4a7ed0'],
-];
 // 花型：[名字, 权重]
 const COAT_KINDS = [
   ['三花', 5],
@@ -61,8 +54,6 @@ function rollCoat(seed, any) {
     split = kind === '八字脸三花',
     flip = (c) => (c === 'o' ? 'b' : 'o'),
     first = R() < 0.5 ? 'o' : 'b',
-    eye = one(pale ? [EYES[1], EYES[3], EYES[4]] : EYES),
-    odd = R() < 0.3, // 鸳鸯眼
     pal = { w: one(FUR.white), o: one(pale ? FUR.cream : FUR.orange), b: one(pale ? FUR.grey : tabby ? FUR.tabby : FUR.black) };
   // 脸：左右各一块颜色，中间一道白，往下变宽
   const sides = [first, flip(first)],
@@ -88,7 +79,6 @@ function rollCoat(seed, any) {
     seed,
     kind,
     pal,
-    eyes: odd ? [EYES[1], EYES[4]] : [eye, eye],
     tabby,
     nose: R() < 0.8 ? '#f58a94' : '#8a5058',
     socks: [0, 0, 0, 0].map(() => (R() < 0.28 ? one(['o', 'b']) : 'w')),
@@ -116,11 +106,10 @@ function rollCoat(seed, any) {
 const wob = (a, b = 0) => 0.05 * Math.sin(a * 11 + b) + 0.03 * Math.sin(a * 23 + b * 3);
 const PHOTO_COATS = [
   {
-    // 左脸橘、右脸黑，鼻梁一道白；一只眼琥珀、一只眼蓝；背上橘黑相间的斜带
+    // 左脸橘、右脸黑，鼻梁一道白；背上橘黑相间的斜带
     seed: 'p1',
-    kind: '鸳鸯眼三花',
+    kind: '斜带三花',
     pal: { w: FUR.white[0], o: FUR.orange[0], b: FUR.black[0] },
-    eyes: [EYES[1], EYES[4]],
     nose: '#f58a94',
     socks: ['w', 'w', 'w', 'w'],
     head(x, y) {
@@ -137,14 +126,10 @@ const PHOTO_COATS = [
     tail: (t) => (t < 0.28 ? 'o' : t < 0.52 ? 'b' : t < 0.78 ? 'o' : 'b'),
   },
   {
-    // 额头中间一撮黑，圆圆的深色眼睛，身上大片的白，肩上一块黑
+    // 额头中间一撮黑，身上大片的白，肩上一块黑
     seed: 'p2',
-    kind: '大眼睛三花',
+    kind: '奶白三花',
     pal: { w: FUR.white[0], o: FUR.orange[2], b: FUR.black[0] },
-    eyes: [
-      ['#7a5034', '#4a2e22'],
-      ['#7a5034', '#4a2e22'],
-    ],
     nose: '#f58a94',
     socks: ['w', 'w', 'w', 'w'],
     head(x, y) {
@@ -188,11 +173,11 @@ const CAT_HEAD = [
   '.4pp44444pp3.',
   '3444555554443',
   '4445555555443',
-  '4HPI45554HPI3',
-  '4PPI44444PPI3',
-  'dIIIddnddIIIc',
-  'dffdddmdddffc',
-  '.dddddddddcc.',
+  '4444455554443',
+  '444P44444P443',
+  'dddPddnddPddc',
+  'dffdsdmdsdffc',
+  '.ddddsssddcc.',
   '..ccddddccb..',
 ];
 const CAT_HEAD_BACK = [
@@ -367,22 +352,30 @@ function catPixels(name, flip, shut, coat) {
       [...r].forEach((ch, x) => {
         if (ch === '.') return;
         const at = (o) => out.push([hx + x, hy + y, o]),
-          c = coat.head(((x - 6) / 6) * mir, y / 11);
-        if ('HPI'.includes(ch)) {
-          // 闭着：眯眼是弯弯的拱，睡着是垂下来的弧
-          const half = x === 2 || x === 10 ? (kind === 'sleep' ? 8 : 6) : 7;
-          if (no) return at(y === half ? { c: c === 'b' && !coat.tabby ? '#8a7c98' : '#3a2430' } : { fur: c, k: 3 });
-          const e = coat.eyes[x < 6 === !flip ? 0 : 1];
-          return at({ c: ch === 'H' ? '#ffffff' : ch === 'P' ? '#140e1c' : e[y > 7 ? 1 : 0] });
+          c0 = coat.head(((x - 6) / 6) * mir, y / 11),
+          // 眼睛周围不长黑毛，不然豆豆眼就看不见了
+          c = c0 === 'b' && !pose.back && y > 5 && y < 10 && (Math.abs(x - 3) < 2 || Math.abs(x - 9) < 2) ? 'w' : c0;
+        if (ch === 'P') {
+          if (no) return at({ fur: c, k: 3 });
+          return at({ c: '#140e1c' });
         }
         if (ch === 'p') return at({ c: x % 2 ? '#f79aa4' : '#fbb8bc' });
         if (ch === 'n') return at({ c: coat.nose });
-        if (ch === 'm') return at({ c: '#c08a94' });
+        // 平时抿着嘴，shut 是 2（被摸）的时候才笑
+        if (ch === 'm') return at(shut === 2 ? { fur: 'w', k: 3 } : { c: '#c08a94' });
+        if (ch === 's') return at(shut === 2 ? { c: '#c08a94' } : { fur: 'w', k: 3 });
         if (ch === 'f') return at({ c: '#ffd0ca' });
         const wh = 'abcde'.indexOf(ch);
         at(wh < 0 ? { fur: c, k: ch - 1 - (c === 'o' && y > 3 && y < 6 && x % 2 ? 1 : 0) } : { fur: 'w', k: wh });
       }),
     );
+    // 闭着：眯眼是弯弯的拱，睡着是垂下来的弧
+    if (no && !pose.back)
+      for (const m of [3, 9])
+        for (const d of [-1, 0, 1]) {
+          const y = (d === 0) === (kind === 'sleep') ? 8 : 7;
+          out.push([hx + m + d, hy + y, { c: '#3a2430' }]);
+        }
     over(out, 2);
   }
   if (pose.tail && !under) tail();
@@ -399,7 +392,7 @@ function catPixels(name, flip, shut, coat) {
 // ---------- 成图 ----------
 const catPics = new Map();
 function catSprite(pose, flip, shut, coat = myCoat) {
-  const id = [coat.seed, pose, !!flip, !!shut].join();
+  const id = [coat.seed, pose, !!flip, +shut].join();
   let c = catPics.get(id);
   if (c) return c;
   const px = catPixels(pose, flip, shut, coat),
@@ -467,8 +460,8 @@ function openCat() {
     },
     buttons: [
       ['换花色', () => wear((Math.random() * 1e6) | 0), 1],
-      ['鸳鸯眼', () => wear('p1')],
-      ['大眼睛', () => wear('p2')],
+      ['斜带', () => wear('p1')],
+      ['奶白', () => wear('p2')],
       ['换回来', () => wear(first)],
       ['关上', closeCard],
     ],

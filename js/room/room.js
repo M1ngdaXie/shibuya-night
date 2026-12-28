@@ -140,7 +140,7 @@ function drawCat(g, ox, oy) {
         : cat.pose === 'groom'
           ? 'groom' + (room.t % 0.7 < 0.35 ? 2 : '')
           : cat.pose,
-    shut = cat.shut > 0 || (!walking && room.t % 4.3 < 0.12),
+    shut = cat.shut > 0 ? 2 : !walking && room.t % 4.3 < 0.12,
     im = catSprite(pose, flip, shut);
   if (!cat.on && !cat.jump) shadowAt(g, s, y, 10);
   let dy = 0;

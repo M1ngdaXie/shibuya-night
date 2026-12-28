@@ -373,7 +373,7 @@ function drawCabin(g, w, h, t) {
     c = cabin.cat;
   M.o = room.outfit;
   if (M.sit) sitter(g, M, y);
-  const cs = catSprite(c.pose, false, c.pet > 0 || (c.pose !== 'sleep' && t % 4 < 0.14)),
+  const cs = catSprite(c.pose, false, c.pet > 0 ? 2 : c.pose !== 'sleep' && t % 4 < 0.14),
     breath = c.pose === 'sleep' && Math.sin(t * 1.9) > 0 ? 1 : 0,
     cy = seat + 5 - cs.height * 2;
   f('rgba(20,30,20,.28)', c.x - 21, seat + 2, 42, 4);

@@ -428,7 +428,7 @@ function drawOsCat() {
   osCatG ||= c.getContext('2d');
   osCatG.imageSmoothingEnabled = false;
   osCatG.clearRect(0, 0, 116, 76);
-  const im = catSprite(/sleep|walk/.test(cat.pose) ? 'loaf' : cat.pose, true, cat.shut > 0 || os.t % 3.4 < 0.15);
+  const im = catSprite(/sleep|walk/.test(cat.pose) ? 'loaf' : cat.pose, true, cat.shut > 0 ? 2 : os.t % 3.4 < 0.15);
   osCatG.drawImage(
     im,
     0,
