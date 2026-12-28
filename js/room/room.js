@@ -134,7 +134,7 @@ function drawCat(g, ox, oy) {
     back = cat.dir > 1 ? 'B' : '',
     sway = Math.sin(room.t * 2.1) + Math.sin(room.t * 0.7) > 0.6 ? '2' : '',
     pose = walking
-      ? 'walk' + back + (cat.jump ? 2 : (Math.floor(cat.step * 2.4) % 4) + 1)
+      ? catStep(cat.jump ? 3 : cat.step * 3.6, back)
       : cat.pose === 'sit'
         ? 'sit' + back + sway
         : cat.pose === 'groom'

@@ -308,7 +308,7 @@ function drawPlat(g, w, h, t) {
     drawCatHat(g, c, P.mx + 34 - c.width, by - 14 - c.height * 2, 2);
   } else if (P.me > 0) {
     person2(g, room.outfit, P.mx, by, P.walk || P.end ? rainy : rainy, P.end || P.walk, !P.walk, t * 6);
-    const c = catSprite(P.walk ? catStep(t * 7) : 'sit', P.walk || P.end, t % 3.7 < 0.14);
+    const c = catSprite(P.walk ? catStep(t * 14) : 'sit', P.walk || P.end, t % 3.7 < 0.14);
     g.drawImage(c, Math.round(P.mx + 40 - c.width), by - c.height * 2 + 2, c.width * 2, c.height * 2);
   }
   g.globalAlpha = 1;

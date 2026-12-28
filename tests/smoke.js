@@ -520,7 +520,7 @@ const coats = () => {
     looks.add([n.w, n.o, n.b].join());
   }
   for (const c of [...PHOTO_COATS, makeCoat(5), strayCoat(3)])
-    for (const pose of ['sit', 'sit2', 'sitB', 'sitB2', 'walk1', 'walk4', 'walkB3', 'loaf', 'lie', 'sleep', 'peek', 'groom', 'groom2', 'stretch'])
+    for (const pose of ['sit', 'sit2', 'sitB', 'sitB2', 'walk1', 'walk4', 'walk8', 'walkB3', 'loaf', 'lie', 'sleep', 'peek', 'groom', 'groom2', 'stretch'])
       for (const flip of [false, true]) if (!catSprite(pose, flip, false, c).width) poor.push(pose);
   enterRoom();
   openCat();
