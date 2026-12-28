@@ -34,6 +34,8 @@ const COAT_KINDS = [
   ['奶油三花', 3],
 ];
 
+// 鼻屎：鼻子边、嘴角，左右都可能
+const SMUDGES = [[[8, 9], [7, 10], [8, 10]], [[4, 9], [4, 10], [5, 10]], [[5, 9], [4, 9]], [[7, 8]], [[7, 9], [8, 9]]];
 function rollCoat(seed, any) {
   let s = (seed * 2654435761) >>> 0 || 1;
   const R = () => {
@@ -81,6 +83,7 @@ function rollCoat(seed, any) {
     pal,
     tabby,
     nose: R() < 0.8 ? '#f58a94' : '#8a5058',
+    smudge: R() < 0.35 && [one(['o', 'b']), one(SMUDGES)],
     socks: [0, 0, 0, 0].map(() => (R() < 0.28 ? one(['o', 'b']) : 'w')),
     head(x, y) {
       const i = x < mid ? 0 : 1;
@@ -108,7 +111,9 @@ const PHOTO_COATS = [
   {
     // 左脸橘、右脸黑，鼻梁一道白；背上橘黑相间的斜带
     seed: 'p1',
-    kind: '斜带三花',
+    kind: '鼻屎三花',
+    // 鼻子边上沾着的一小撮橘毛：颜色，和在脸上的哪几格
+    smudge: ['o', [[8, 9], [7, 10], [8, 10]]],
     pal: { w: FUR.white[0], o: FUR.orange[0], b: FUR.black[0] },
     nose: '#f58a94',
     socks: ['w', 'w', 'w', 'w'],
@@ -376,6 +381,8 @@ function catPixels(name, flip, shut, coat) {
           const y = (d === 0) === (kind === 'sleep') ? 8 : 7;
           out.push([hx + m + d, hy + y, { c: '#3a2430' }]);
         }
+    if (coat.smudge && !pose.back)
+      for (const [x, y] of coat.smudge[1]) out.push([hx + (flip ? 12 - x : x), hy + y, { fur: coat.smudge[0], k: y > 8 ? 2 : 3 }]);
     over(out, 2);
   }
   if (pose.tail && !under) tail();
@@ -460,7 +467,7 @@ function openCat() {
     },
     buttons: [
       ['换花色', () => wear((Math.random() * 1e6) | 0), 1],
-      ['斜带', () => wear('p1')],
+      ['鼻屎', () => wear('p1')],
       ['奶白', () => wear('p2')],
       ['换回来', () => wear(first)],
       ['关上', closeCard],

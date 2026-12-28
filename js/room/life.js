@@ -418,7 +418,7 @@ function petCat() {
     return;
   }
   emote('heart', cat, cat.pets > 2 ? 3 : 1);
-  if (cat.pets === 1) note('小花眯起眼睛，呼噜呼噜');
+  if (cat.pets === 1) note(myCoat.smudge && Math.random() < 0.4 ? pick(['帮小花擦了擦鼻子。擦不掉，是长的', '小花嘴边沾着东西……哦，那是毛', '“又偷吃了？”小花：没有，天生的']) : '小花眯起眼睛，呼噜呼噜');
   if (cat.on) cat.wait = Math.max(cat.wait, 5);
 }
 function stepCat(dt) {
