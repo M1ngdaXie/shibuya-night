@@ -1,4 +1,4 @@
-// 房间本体：榻榻米、木墙、壁橱、窗户，以及墙上挂的东西
+// 房间本体：木地板、木墙、壁橱、窗户，以及墙上挂的东西
 const ROOM = { w: 186, d: 160, h: 94 };
 const WOOD = { t: '#d9a066', l: '#b97a48', r: '#96603a', d: '#6e4229', e: '#f0c48a' };
 
@@ -12,58 +12,66 @@ const DOOR = { y: 133, w: 24, h: 70 }; // 左墙靠外的门
 const CLOSET = { x: 144, w: 40, h: 76 }; // 右墙上的壁橱
 
 function paintFloor() {
-  // 六张榻榻米，深色布边
-  const mats = [
-    [0, 0, 93, 53],
-    [93, 0, 186, 53],
-    [0, 53, 62, 160],
-    [62, 53, 124, 107],
-    [62, 107, 124, 160],
-    [124, 53, 186, 160],
-  ];
-  mats.forEach(([x0, y0, x1, y1], n) => {
-    const base = n & 1 ? ['#c9bd7c', '#bfb272'] : ['#c2b676', '#b8ab6c'],
-      along = x1 - x0 > y1 - y0;
-    flat(x0, y0, x1, y1, 0, base[0]);
-    if (along) for (let y = y0 + 1; y < y1; y += 2) flat(x0, y, x1, y + 1, 0, base[1]);
-    else for (let x = x0 + 1; x < x1; x += 2) flat(x, y0, x + 1, y1, 0, base[1]);
-    const c = '#6b7350';
-    if (along) {
-      flat(x0, y0, x1, y0 + 2, 0, c);
-      flat(x0, y1 - 2, x1, y1, 0, c);
-    } else {
-      flat(x0, y0, x0 + 2, y1, 0, c);
-      flat(x1 - 2, y0, x1, y1, 0, c);
-    }
+  // 老公寓的胡桃木地板：长板错开拼，每块深浅不一，有木纹、板缝和踩亮的地方
+  const R = [
+      ['#4c2f2e', '#643f36', '#754b3d', '#845745'],
+      ['#503230', '#6b4338', '#7c5040', '#8c5d49'],
+      ['#472c2d', '#5d3a33', '#6d453a', '#7b5041'],
+      ['#523430', '#70473a', '#825543', '#93644d'],
+    ],
+    PW = 9;
+  inkT(0, 0, ROOM.w, ROOM.d, 0, (x, y) => {
+    const row = Math.floor(y / PW),
+      off = (hash(row, 71) * 62) | 0,
+      col = Math.floor((x + off) / 62),
+      u = (x + off) % 62,
+      v = y % PW,
+      c = R[(hash(row * 7 + col, 72) * 4) | 0];
+    if (v < 1) return c[0];
+    if (u < 1) return c[0];
+    // 板子靠里的边有一线高光
+    if (v < 2) return c[3];
+    const n = noise(x / 11 + row * 17 + col * 5, y * 1.3 + row * 3);
+    // 节疤
+    const kx = 14 + hash(row + col * 13, 73) * 34,
+      d = Math.hypot((u - kx) / 2, v - 5);
+    if (hash(row * 3 + col, 74) > 0.8 && d < 2) return d < 0.9 ? c[0] : c[1];
+    return c[n > 0.68 ? 1 : n < 0.2 ? 3 : 2];
   });
-  // 门口的一小块木地板
-  flat(0, DOOR.y - 2, 28, ROOM.d, 0, '#b9824f');
-  for (let y = DOOR.y + 3; y < ROOM.d; y += 6) flat(0, y, 28, y + 1, 0, '#96643b');
+  // 门口低一级的玄关：灰石板
+  inkT(0, DOOR.y - 2, 28, ROOM.d, 0, (x, y) => {
+    if (x > 26.9 || y < 1) return '#8a5f48';
+    if (x > 25.8 || y < 2) return '#33222c';
+    const row = Math.floor(y / 7),
+      q = (x + (row & 1) * 6) % 12;
+    if (y % 7 < 1 || q < 1) return '#3c3642';
+    return hash(row * 5 + Math.floor((x + (row & 1) * 6) / 12), 75) > 0.5 ? '#5c5560' : '#544d5a';
+  });
   // 地板厚度
   const slab = { x0: 0, x1: ROOM.w, y0: 0, y1: ROOM.d };
   face(slab, 'l', 0, -9, ROOM.w, 9, '#8a5636');
   face(slab, 'r', 0, -9, ROOM.d, 9, '#6b4029');
-  face(slab, 'l', 0, -2, ROOM.w, 2, WOOD.t);
-  face(slab, 'r', 0, -2, ROOM.d, 2, WOOD.l);
+  face(slab, 'l', 0, -2, ROOM.w, 2, '#94624a');
+  face(slab, 'r', 0, -2, ROOM.d, 2, '#7a4e3c');
 }
 
 function paintWalls() {
   const { w, d, h } = ROOM;
   // 米白灰泥，下半截木板
-  onL(0, 0, d, h, '#e9d5b0');
-  onR(0, 0, w, h, '#f3e3c2');
+  onL(0, 0, d, h, '#d3bb9c');
+  onR(0, 0, w, h, '#dcc6a6');
   for (let i = 0; i < 260; i++) {
     const v = 32 + hash(i, 1) * 58;
-    onL((hash(i, 2) * (d - 3)) | 0, v | 0, 2, 1, '#e0caa2');
-    onR((hash(i, 3) * (w - 3)) | 0, v | 0, 2, 1, '#ead8b4');
+    onL((hash(i, 2) * (d - 3)) | 0, v | 0, 2, 1, '#c9b08f');
+    onR((hash(i, 3) * (w - 3)) | 0, v | 0, 2, 1, '#d2bb99');
   }
   for (let y = 0; y < d; y += 10) {
-    onL(y, 0, 10, 30, (y / 10) & 1 ? '#a86f42' : '#b0764a');
-    onL(y, 0, 1, 30, '#8a5636');
+    onL(y, 0, 10, 30, (y / 10) & 1 ? '#85563c' : '#8c5c41');
+    onL(y, 0, 1, 30, '#6b4230');
   }
   for (let x = 0; x < w; x += 10) {
-    onR(x, 0, 10, 30, (x / 10) & 1 ? '#c08552' : '#c98d58');
-    onR(x, 0, 1, 30, '#a06a40');
+    onR(x, 0, 10, 30, (x / 10) & 1 ? '#956244' : '#9c694a');
+    onR(x, 0, 1, 30, '#7a4c36');
   }
   onL(0, 30, d, 3, '#7d4c30');
   onR(0, 30, w, 3, '#96603a');

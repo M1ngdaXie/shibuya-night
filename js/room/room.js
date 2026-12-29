@@ -51,6 +51,19 @@ function loadRoom() {
 const itemCache = new Map(),
   PAD = 26;
 const KEYS = { desk: ['pc'], tv: ['tv'], table: ['tea'], futon: ['sleep'], lamp: ['lamp'], bowl: ['food'] };
+// 小屋里的家具降一点亮度和饱和度，越亮的地方压得越多，不抢眼
+function mute(g) {
+  const { width: w, height: h } = g.canvas,
+    im = g.getImageData(0, 0, w, h),
+    d = im.data;
+  for (let k = 0; k < d.length; k += 4) {
+    if (!d[k + 3]) continue;
+    const l = d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11,
+      f = 0.97 - 0.18 * (l / 255);
+    for (let e = 0; e < 3; e++) d[k + e] = (d[k + e] + (l - d[k + e]) * 0.1) * f;
+  }
+  g.putImageData(im, 0, 0);
+}
 function itemSprite(i, part) {
   const s = room.state,
     id = i.id + part + (KEYS[i.id] || []).map((k) => !!s[k]).join();
@@ -61,6 +74,7 @@ function itemSprite(i, part) {
   use(g, d + PAD, h + PAD);
   i.def[part](s);
   if (!i.def.raw) tintLine(g);
+  if (ITEMS[i.id] === i.def && i.id !== 'lamp') mute(g);
   c = { c: g.canvas, g, ox: d + PAD, oy: h + PAD };
   itemCache.set(id, c);
   return c;
@@ -260,14 +274,15 @@ function applyLight(g, ox, oy) {
   L.save();
   roomPath(L, ox, oy);
   L.clip();
-  L.fillStyle = s.lamp ? (dim < 1 ? '#8a7088' : '#cdb0a4') : '#5f5788';
+  L.fillStyle = s.lamp ? (dim < 1 ? '#6e5c7c' : '#9c8590') : '#5f5788';
   L.fillRect(0, 0, w, h);
   L.globalCompositeOperation = 'lighter';
   const lamp = item('lamp');
   if (s.lamp) {
     const [x, y] = P3(lamp.x + 6, lamp.y + 6, 26);
-    light(L, x, y, 190, '#ffb765', 0.75 * dim);
-    light(L, x, y + 6, 70, '#ffe0a0', 0.6 * dim);
+    // 纸灯笼：近处暖，往外慢慢沉下去
+    light(L, x, y + 10, 210, '#ffac62', 0.62 * dim);
+    light(L, x, y + 6, 76, '#ffd498', 0.4 * dim);
   }
   // 窗外霓虹映进来的光
   const [wx, wy] = P3(24, WIN.y + WIN.w / 2, 26),
@@ -278,7 +293,7 @@ function applyLight(g, ox, oy) {
   if (s.pc) light(L, ...P3(desk.x + 26, desk.y + 26, 30), 64, '#8ab0ff', s.lamp ? 0.4 : 0.8);
   lightPi(L, P3);
   const st0 = item('stove');
-  light(L, ...P3(st0.x + 12, st0.y + 14, 9), 46, '#ff8a3f', (s.lamp ? 0.5 : 0.85) + Math.sin(t * 7) * 0.04);
+  light(L, ...P3(st0.x + 12, st0.y + 14, 9), 58, '#ff8a3f', (s.lamp ? 0.55 : 0.85) + Math.sin(t * 7) * 0.04);
   const tv = item('tv');
   // 货梯里的灯从门缝漏出来
   if (secret.k > 0.3) {
@@ -287,8 +302,7 @@ function applyLight(g, ox, oy) {
     light(L, ...P3(97, 26, 2), 44, '#ffe8b0', 0.6 * k);
   }
   if (s.tv) light(L, ...P3(tv.x + 34, tv.y + 26, 14), 60, '#7fe0e0', (s.lamp ? 0.3 : 0.65) + Math.sin(t * 11) * 0.05);
-  if (!s.lamp || dim < 1)
-    for (const b of STRING) light(L, ...P3(b.l ? 0 : b.p, b.l ? b.p : 0, b.v), 22, '#ffcf7a', 0.35);
+  for (const b of STRING) light(L, ...P3(b.l ? 0 : b.p, b.l ? b.p : 0, b.v), 22, '#ffcf7a', !s.lamp || dim < 1 ? 0.35 : 0.14);
   const f = storm.light;
   if (f > 0.01) {
     light(L, wx + 10, wy, 170, '#b8c8ff', f);

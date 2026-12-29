@@ -1045,6 +1045,7 @@ function paintLitter() {
     litterC = canvas(ROOM.w + ROOM.d + 40, ((ROOM.w + ROOM.d) >> 1) + 80);
     use(litterC, X, Y);
     strew();
+    mute(litterC);
     Object.assign(P, keep);
   }
   P.g.drawImage(litterC.canvas, P.ox - X, P.oy - Y);
