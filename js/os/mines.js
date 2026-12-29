@@ -40,8 +40,8 @@ function openMines(body, win) {
     b.className = c.open ? 'open' : c.flag ? 'flag' : '';
     b.textContent = '';
     if (c.open && c.cat) {
-      const k = canvas(15, 14);
-      k.drawImage(face, ...face.face, 0, 0, 15, 14);
+      const k = canvas(13, 11);
+      k.drawImage(face, ...face.face, 0, 0, 13, 11);
       b.append(k.canvas);
     } else if (c.open && c.n) {
       b.textContent = c.n;

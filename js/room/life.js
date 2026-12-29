@@ -438,7 +438,7 @@ function stepCat(dt) {
     return;
   }
   if (cat.path.length || cat.then) {
-    if (walk(cat, 36, dt) && cat.then) {
+    if (walk(cat, 28, dt) && cat.then) {
       const f = cat.then;
       cat.then = null;
       f();

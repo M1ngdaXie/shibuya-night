@@ -35,7 +35,7 @@ const COAT_KINDS = [
 ];
 
 // 鼻屎：鼻子边、嘴角，左右都可能
-const SMUDGES = [[[8, 9], [7, 10], [8, 10]], [[4, 9], [4, 10], [5, 10]], [[5, 9], [4, 9]], [[7, 8]], [[7, 9], [8, 9]]];
+const SMUDGES = [[[7, 7], [6, 8], [7, 8]], [[3, 7], [3, 8], [4, 8]], [[4, 7], [3, 7]], [[6, 6]], [[6, 7], [7, 7]]];
 function rollCoat(seed, any) {
   let s = (seed * 2654435761) >>> 0 || 1;
   const R = () => {
@@ -113,7 +113,7 @@ const PHOTO_COATS = [
     seed: 'p1',
     kind: '鼻屎三花',
     // 鼻子边上沾着的一小撮橘毛：颜色，和在脸上的哪几格
-    smudge: ['o', [[8, 9], [7, 10], [8, 10]]],
+    smudge: ['o', [[7, 7], [6, 8], [7, 8]]],
     pal: { w: FUR.white[0], o: FUR.orange[0], b: FUR.black[0] },
     nose: '#f58a94',
     socks: ['w', 'w', 'w', 'w'],
@@ -172,34 +172,27 @@ const strayCoat = (n) => (strays.has(n) || strays.set(n, makeCoat(n * 131 + 17, 
 // ---------- 外形 ----------
 // 数字是毛的明暗（1 暗 5 亮），字母 a–e 是一定白的地方（嘴边、爪子），也分五档
 const CAT_HEAD = [
-  '..3.......3..',
-  '.343.....343.',
-  '.4p43...34p3.',
-  '.4pp44444pp3.',
-  '3444555554443',
-  '4445555555443',
-  '4444455554443',
-  '444P44444P443',
-  'dddPddnddPddc',
-  'dffdsdmdsdffc',
-  '.ddddsssddcc.',
-  '..ccddddccb..',
+  '.3.......3.',
+  '.43.....43.',
+  '.4p4...4p3.',
+  '34445554443',
+  '44455555443',
+  '444P444P443',
+  'dddPdndPddc',
+  'dfdsdmdsdfc',
+  '.dddsssdcc.',
 ];
 const CAT_HEAD_BACK = [
-  '..3.......3..',
-  '.343.....343.',
-  '.4443...3443.',
-  '.44444444443.',
-  '3444555554443',
-  '4445555555443',
-  '4445555554443',
-  '4444555544443',
-  '3444444444433',
-  '3344444444433',
-  '.33344444332.',
-  '..222333222..',
+  '.3.......3.',
+  '.43.....43.',
+  '.444...443.',
+  '34445554443',
+  '44455555443',
+  '44455554443',
+  '44444444433',
+  '33444444333',
+  '.233333322.',
 ];
-const HEADW = 13;
 // 圆滚滚的一团，左上方受光
 function puffy(w, h, white) {
   const out = [];
@@ -219,50 +212,50 @@ function puffy(w, h, white) {
 // 每种姿势由几团拼成：[横, 纵, 宽, 高, 从哪往下是白的（1 全白）]。
 // uv 把第一团对应到猫身上：u 从屁股 0 到肩膀 1，v 从脊背 0 到肚子 1
 const flank = (a, b) => [a, b];
-const SITTING = { w: 20, h: 21, parts: [[0, 8, 17, 13], [8, 8, 11, 13, 1]], uv: (a, b) => [1 - b, a * 0.9], legLine: [13, 15, 21], tail: 'curl' };
+const SITTING = { w: 15, h: 16, parts: [[0, 6, 13, 10], [6, 6, 8, 10, 1]], uv: (a, b) => [1 - b, a * 0.9], legLine: [10, 12, 16], tail: 'curl' };
 const CAT_POSE = {
-  sit: { ...SITTING, head: [6, 0] },
-  groom: { ...SITTING, head: [6, 1], lick: 1 },
-  sitB: { w: 20, h: 21, parts: [[1, 8, 18, 13]], uv: (a, b) => [1 - b, a * 2 - 1], back: 1, head: [4, 0], tail: 'down' },
-  walk: { w: 29, h: 21, parts: [[3, 6, 20, 11, 0.4], [15, 8, 8, 8, 1]], uv: flank, head: [15, 1], legs: 1, tail: 'up' },
-  walkB: { w: 29, h: 21, parts: [[3, 6, 20, 11, 0.4]], uv: flank, back: 1, head: [15, 0], legs: 1, tail: 'up' },
-  loaf: { w: 24, h: 17, parts: [[0, 5, 23, 12, 0.72], [11, 9, 11, 8, 1]], uv: flank, head: [10, 1], tail: 'wrap' },
-  lie: { w: 27, h: 19, parts: [[0, 4, 21, 12, 0.35], [11, 7, 10, 8, 1]], uv: flank, head: [11, 0], reach: 1 },
-  sleep: { w: 24, h: 17, parts: [[0, 1, 23, 14]], uv: (a, b) => [a, b * 0.62], head: [10, 3], tail: 'hug' },
-  peek: { w: 15, h: 14, head: [1, 0], paws: 1 },
-  stretch: { w: 30, h: 21, parts: [[3, 3, 20, 11, 0.45]], uv: flank, head: [16, 9], legs: 2, tail: 'up', slope: 1 },
+  sit: { ...SITTING, head: [4, 0] },
+  groom: { ...SITTING, head: [4, 1], lick: 1 },
+  sitB: { w: 15, h: 16, parts: [[1, 6, 13, 10]], uv: (a, b) => [1 - b, a * 2 - 1], back: 1, head: [2, 0], tail: 'down' },
+  walk: { w: 23, h: 16, parts: [[3, 5, 14, 9, 0.35], [11, 6, 6, 7, 1]], uv: flank, head: [11, 1], legs: 1, tail: 'up' },
+  walkB: { w: 23, h: 16, parts: [[3, 5, 14, 9, 0.35]], uv: flank, back: 1, head: [11, 1], legs: 1, tail: 'up' },
+  loaf: { w: 18, h: 13, parts: [[0, 4, 17, 9, 0.72], [8, 7, 9, 6, 1]], uv: flank, head: [7, 0], tail: 'wrap' },
+  lie: { w: 20, h: 14, parts: [[0, 3, 15, 9, 0.35], [8, 5, 8, 6, 1]], uv: flank, head: [8, 0], reach: 1 },
+  sleep: { w: 18, h: 13, parts: [[0, 1, 17, 11]], uv: (a, b) => [a, b * 0.62], head: [7, 3], tail: 'hug' },
+  peek: { w: 13, h: 11, head: [1, 0], paws: 1 },
+  stretch: { w: 24, h: 16, parts: [[3, 2, 14, 8, 0.45]], uv: flank, head: [12, 7], legs: 2, tail: 'up', slope: 1 },
 };
-// 尾巴：一串点，从根到尖，三点粗
+// 尾巴：一串点，从根到尖
 const CAT_TAIL = {
   curl: [
-    [[3, 19], [1, 19], [0, 19], [-2, 18], [-3, 17], [-4, 16], [-4, 14], [-4, 13], [-3, 12]],
-    [[3, 19], [1, 19], [-1, 19], [-2, 19], [-4, 18], [-5, 17], [-5, 15], [-6, 14], [-6, 13]],
+    [[2, 14], [0, 14], [-1, 14], [-2, 13], [-3, 12], [-3, 10], [-2, 9]],
+    [[2, 14], [0, 14], [-2, 14], [-3, 13], [-4, 12], [-4, 10]],
   ],
   down: [
-    [[9, 17], [9, 18], [10, 19], [12, 19], [13, 19], [15, 19], [16, 19], [17, 18], [18, 17]],
-    [[9, 17], [9, 18], [10, 19], [12, 19], [13, 19], [15, 19], [16, 19], [17, 19], [18, 19]],
+    [[7, 12], [7, 14], [9, 14], [11, 14], [13, 13], [13, 12]],
+    [[7, 12], [7, 14], [9, 14], [11, 14], [14, 14]],
   ],
   up: [
-    [[4, 9], [3, 8], [2, 7], [2, 6], [2, 5], [2, 4], [2, 3], [3, 2], [4, 1]],
-    [[4, 9], [3, 8], [2, 7], [1, 6], [1, 5], [1, 4], [1, 3], [1, 2], [2, 1]],
+    [[3, 7], [2, 6], [1, 5], [1, 3], [1, 2], [2, 1]],
+    [[3, 7], [2, 6], [1, 5], [0, 4], [0, 2], [0, 1]],
   ],
-  wrap: [[[1, 12], [1, 13], [2, 14], [3, 15], [4, 15], [5, 15], [6, 15], [7, 15], [8, 15], [9, 15], [10, 15]]],
-  hug: [[[1, 11], [2, 12], [3, 13], [4, 14], [5, 14], [6, 15], [7, 15], [8, 15], [9, 15], [10, 15], [11, 15], [12, 15], [13, 15], [14, 14]]],
+  wrap: [[[1, 9], [1, 10], [2, 11], [4, 11], [7, 11]]],
+  hug: [[[1, 8], [2, 10], [4, 11], [7, 11], [9, 11]]],
 };
-// 走路八拍。四条腿依次是后外、前外、后内、前内：[胯在哪, 在一圈里慢多少]
+// 走路八拍。四条腿依次是后外、前外、后内、前内：[胯在哪, 在一圈里慢多少]。对角的两条一起迈
 const GAIT = 8;
 const CAT_LEGS = [
-  [7, 0],
-  [18, 0.25],
-  [10, 0.5],
-  [20, 0.75],
+  [5, 0],
+  [13, 0.5],
+  [7, 0.5],
+  [15, 0],
 ];
-// 一条腿走到第 q 圈时，脚往前多少、抬多高：六成时间踩着地往后蹬，剩下的抬起来往前迈
+// 走到第 q 圈时，脚往前多少、抬多高：一多半时间踩着地往后蹬，剩下的抬起来往前迈。小短腿，步子不大
 function pawAt(q) {
   q = mod(q, 1);
-  if (q < 0.6) return [4 - (q / 0.6) * 8, 0];
-  const k = (q - 0.6) / 0.4;
-  return [-4 + (1 - Math.cos(k * Math.PI)) * 4, Math.sin(k * Math.PI) * 3];
+  if (q < 0.55) return [2 - (q / 0.55) * 4, 0];
+  const k = (q - 0.55) / 0.45;
+  return [-2 + (1 - Math.cos(k * Math.PI)) * 2, Math.sin(k * Math.PI) * 1.6];
 }
 
 // 'walk3' → 走路第 3 拍；'walkB' 开头是背面；'sit2' → 坐着，尾巴在另一边
@@ -286,35 +279,24 @@ function catPixels(name, flip, shut, coat) {
       for (const [x, y, o] of list) set(x, y, o);
     },
     white = (x, y, w, h) => puffy(w, h, 1).map(([a, b, k]) => [x + a, y + b, { fur: 'w', k }]),
-    // 走起来身子一颠一颠
-    bob = kind === 'walk' && beat % 4 > 1 ? -1 : 0,
-    // 一条腿从胯到脚一行行画：上面粗，下面细；后腿的脚踝往后折，前腿抬起来时收着腕
+    // 一条腿从胯到脚一行行画。脚往哪边，腿就往哪边斜
     leg = (i) => {
       const down = pose.legs === 2,
         far = i > 1,
         front = i % 2,
         [hx, late] = CAT_LEGS[i],
-        [dx, lift] = down ? [front ? 5 : -1, 0] : pawAt(beat / GAIT + late),
-        x0 = hx + (down && front ? 1 : 0),
-        y0 = down ? (front ? 17 : 10) : 12 + bob,
-        y1 = 20 - lift - (far ? 1 : 0),
-        // 关节：[走到腿的几成, 横向偏多少]
-        J = front
-          ? [[0, 0], [0.45, dx * 0.35 - 0.8], [0.78, dx * 0.85 + lift * 0.5], [1, dx - lift * 0.4]]
-          : [[0, 0], [0.4, dx * 0.3 + 1], [0.75, dx * 0.85 - 1.6], [1, dx]],
+        [dx, lift] = down ? [front ? 4 : -1, 0] : pawAt(beat / GAIT + late),
+        y0 = down ? (front ? 13 : 7) : 10,
+        y1 = Math.round(15 - lift),
         out = [];
-      for (let y = Math.round(y0); y <= Math.round(y1); y++) {
-        const k = clamp((y - y0) / (y1 - y0), 0, 1),
-          n = Math.max(1, J.findIndex((q) => q[0] >= k)),
-          [a, b] = [J[n - 1], J[n]],
-          c = x0 + b[1] + ((a[1] - b[1]) * (b[0] - k)) / (b[0] - a[0]),
-          paw = Math.round(y1) - y < 2,
-          w = paw ? 4 : k < 0.3 ? (front ? 4 : 6) : k < 0.55 ? (front ? 3 : 5) : 3,
-          L = Math.round(c - w / 2 + (paw ? 0.7 : 0));
+      for (let y = y0; y <= y1; y++) {
+        const k = (y - y0) / (y1 - y0),
+          paw = y === y1,
+          w = !front && k < 0.35 ? 4 : 3,
+          L = Math.round(hx + dx * k * k + (paw && lift < 1 ? 0.4 : 0) - (w > 3 ? 1 : 0));
         for (let e = 0; e < w; e++) {
-          const thigh = !front && !far && k < 0.5,
-            fur = paw || (front && k < 0.4) ? 'w' : thigh ? coat.body((L + e - 3) / 20, ((y - 6 - bob) / 11) * side) : coat.socks[i];
-          out.push([L + e, y, { fur: thigh && y > 14 && coat.socks[i] === 'w' ? 'w' : fur, k: (far ? 1 : 3) - (e === w - 1 ? 1 : 0) }]);
+          const fur = !front && !far && y < 12 ? coat.body((L + e - 3) / 14, ((y - 5) / 9) * side) : y > 13 ? 'w' : coat.socks[i];
+          out.push([L + e, y, { fur, k: (far ? 1 : 3) - (e === w - 1 ? 1 : 0) }]);
         }
       }
       over(out);
@@ -334,13 +316,10 @@ function catPixels(name, flip, shut, coat) {
       L.forEach(([x, y], i) => {
         const c = coat.tail(i / (L.length - 1)),
           ring = coat.tabby && c === 'b' && i % 3 === 0 ? 2 : 0,
-          tip = i === L.length - 1;
-        for (let b = -1; b < 2; b++)
-          for (let a = -1; a < 2; a++) {
-            if ((tip || !i) && a && b) continue;
-            const Y = Math.min(y + b + bob, pose.h - 1);
-            out.set(x + a + ',' + Y, [x + a, Y, { fur: c, k: (tall ? 3 - a : 3 - b) - ring }]);
-          }
+          // 细尾巴，只有根上粗一点
+          Y = Math.min(y, pose.h - 1);
+        out.set(x + ',' + Y, [x, Y, { fur: c, k: 3 - ring }]);
+        if (i < 2 && tall) out.set(x + ',' + (Y + 1), [x, Math.min(Y + 1, pose.h - 1), { fur: c, k: 2 }]);
       });
       over([...out.values()]);
     },
@@ -354,31 +333,29 @@ function catPixels(name, flip, shut, coat) {
           c = isW || n ? 'w' : coat.body(u, v * side);
         // 橘色有淡淡的横纹，虎斑的重一些
         if (c !== 'w' && k > 1 && (x + ((y * 0.5) | 0)) % 4 === 0) k -= c === 'o' ? 1 : coat.tabby ? 2 : 0;
-        return [px + x, py + y + slope(x) + bob, { fur: c, k }];
+        return [px + x, py + y + slope(x), { fur: c, k }];
       }),
     ),
   );
   if (pose.legLine) {
     // 两条前腿之间的缝，和胸口蓬出来的毛尖
     const [x, y0, y1] = pose.legLine;
-    for (let y = y0; y < y1; y++) set(x, y, { fur: 'w', k: y > 18 ? 0 : 1 });
-    for (const [a, b] of [[10, 13], [12, 14], [15, 14], [16, 12]]) set(a, b, { fur: 'w', k: 2 });
+    for (let y = y0; y < y1; y++) set(x, y, { fur: 'w', k: y > 14 ? 0 : 1 });
+    for (const [a, b] of [[7, 10], [9, 11], [12, 10]]) set(a, b, { fur: 'w', k: 2 });
   }
   if (pose.legs) (leg(0), leg(1));
   if (pose.reach) {
     // 伸出来的两只前爪，和翻着肉垫的后脚
-    for (const [x, y] of [[18, 11], [13, 12]]) {
+    for (const [x, y] of [[14, 8], [10, 9]]) {
       const out = [];
-      for (let i = 0; i < 6; i++) for (let e = 0; e < 4; e++) out.push([x + e + (i >> 1), y + i, { fur: 'w', k: e === 3 || i > 4 ? 2 : 4 }]);
+      for (let i = 0; i < 4; i++) for (let e = 0; e < 3; e++) out.push([x + e + (i >> 1), y + i, { fur: 'w', k: e === 2 || i > 2 ? 2 : 4 }]);
       over(out, 2);
     }
-    over(white(2, 13, 8, 6), 2);
-    for (const [x, y] of [[4, 15], [6, 15], [5, 16], [6, 16], [7, 16], [8, 15]]) set(x, y, { c: '#f79aa4' });
+    over(white(1, 9, 7, 5), 2);
+    for (const [x, y] of [[3, 10], [5, 10], [4, 11], [5, 11], [6, 11]]) set(x, y, { c: '#f79aa4' });
   }
   if (pose.head) {
-    const [hx, hy0] = pose.head,
-      // 头比身子慢半拍
-      hy = hy0 + (kind === 'walk' && (beat + 7) % 4 > 1 ? -1 : 0) + (kind === 'walk' && back ? 1 : 0),
+    const [hx, hy] = pose.head,
       mir = pose.back ? -side : side,
       out = [],
       no = shut || kind === 'sleep' || kind === 'groom';
@@ -386,9 +363,9 @@ function catPixels(name, flip, shut, coat) {
       [...r].forEach((ch, x) => {
         if (ch === '.') return;
         const at = (o) => out.push([hx + x, hy + y, o]),
-          c0 = coat.head(((x - 6) / 6) * mir, y / 11),
+          c0 = coat.head(((x - 5) / 5) * mir, y / 8),
           // 眼睛周围不长黑毛，不然豆豆眼就看不见了
-          c = c0 === 'b' && !pose.back && y > 5 && y < 10 && (Math.abs(x - 3) < 2 || Math.abs(x - 9) < 2) ? 'w' : c0;
+          c = c0 === 'b' && !pose.back && y > 4 && y < 8 && (Math.abs(x - 3) < 2 || Math.abs(x - 7) < 2) ? 'w' : c0;
         if (ch === 'P') {
           if (no) return at({ fur: c, k: 3 });
           return at({ c: '#140e1c' });
@@ -400,26 +377,26 @@ function catPixels(name, flip, shut, coat) {
         if (ch === 's') return at(shut === 2 ? { c: '#c08a94' } : { fur: 'w', k: 3 });
         if (ch === 'f') return at({ c: '#ffd0ca' });
         const wh = 'abcde'.indexOf(ch);
-        at(wh < 0 ? { fur: c, k: ch - 1 - (c === 'o' && y > 3 && y < 6 && x % 2 ? 1 : 0) } : { fur: 'w', k: wh });
+        at(wh < 0 ? { fur: c, k: ch - 1 - (c === 'o' && y > 2 && y < 5 && x % 2 ? 1 : 0) } : { fur: 'w', k: wh });
       }),
     );
     // 闭着：眯眼是弯弯的拱，睡着是垂下来的弧
     if (no && !pose.back)
-      for (const m of [3, 9])
+      for (const m of [3, 7])
         for (const d of [-1, 0, 1]) {
-          const y = (d === 0) === (kind === 'sleep') ? 8 : 7;
+          const y = (d === 0) === (kind === 'sleep') ? 6 : 5;
           out.push([hx + m + d, hy + y, { c: '#3a2430' }]);
         }
     if (coat.smudge && !pose.back)
-      for (const [x, y] of coat.smudge[1]) out.push([hx + (flip ? 12 - x : x), hy + y, { fur: coat.smudge[0], k: y > 8 ? 2 : 3 }]);
+      for (const [x, y] of coat.smudge[1]) out.push([hx + (flip ? 10 - x : x), hy + y, { fur: coat.smudge[0], k: y > 6 ? 2 : 3 }]);
     over(out, 2);
   }
   if (pose.tail && !under) tail();
-  if (pose.paws) (over(white(2, 11, 4, 3)), over(white(9, 11, 4, 3)));
+  if (pose.paws) (over(white(1, 8, 4, 3)), over(white(8, 8, 4, 3)));
   // 舔爪子：一只前爪举到嘴边
   if (pose.lick) {
     const out = [];
-    for (let i = 0; i < 6; i++) for (let e = 0; e < 4; e++) if (i || (e && e < 3)) out.push([13 + e + (i > 3 ? 1 : 0), 10 + i + (beat & 1), { fur: 'w', k: e === 3 ? 2 : 4 }]);
+    for (let i = 0; i < 5; i++) for (let e = 0; e < 3; e++) if (i || e < 2) out.push([10 + e + (i > 2 ? 1 : 0), 8 + i + (beat & 1), { fur: 'w', k: e === 2 ? 2 : 4 }]);
     over(out, 2);
   }
   return [...M.values()];
@@ -434,7 +411,7 @@ function catSprite(pose, flip, shut, coat = myCoat) {
   const px = catPixels(pose, flip, shut, coat),
     // 左右留一样多，翻面的时候不会跳；尾巴可能伸到外面
     kind = CAT_POSE[pose.replace(/\d$/, '')] || CAT_POSE[pose.replace(/B?\d?$/, '')],
-    pad = kind.tail === 'curl' ? 8 : 2,
+    pad = kind.tail === 'curl' ? 6 : 2,
     w = kind.w + pad * 2,
     g = canvas(w, kind.h + 2),
     [hx, hy] = kind.head;
@@ -446,8 +423,8 @@ function catSprite(pose, flip, shut, coat = myCoat) {
   tintLine(g, 0.3);
   c = g.canvas;
   // 帽子戴在两只耳朵中间；头像从这里裁
-  c.hat = pose === 'sleep' ? null : [flip ? w - 1 - (hx + pad + 6) : hx + pad + 6, hy + 4];
-  c.face = [flip ? w - (hx + pad) - 14 : hx + pad - 1, hy, 15, 14];
+  c.hat = pose === 'sleep' ? null : [flip ? w - 1 - (hx + pad + 5) : hx + pad + 5, hy + 3];
+  c.face = [flip ? w - (hx + pad) - 12 : hx + pad - 1, hy, 13, 11];
   catPics.set(id, c);
   return c;
 }
@@ -489,10 +466,10 @@ function openCat() {
       f('#d99a62', 0, 86, CARD_W, 2);
       for (let i = 0; i < 3; i++) f('#a4683e', 0, 98 + i * 11, CARD_W, 1);
       f('rgba(60,30,30,.25)', 28, 112, 76, 6);
-      put(t % 3 < 1.5 ? 'sit' : 'sit2', false, 62, 120, 4, t % 3.7 < 0.14);
-      put('lie', false, 172, 58, 2, t % 4.1 < 0.14);
+      put(t % 3 < 1.5 ? 'sit' : 'sit2', false, 62, 120, 5, t % 3.7 < 0.14);
+      put('lie', false, 172, 58, 3, t % 4.1 < 0.14);
       f('rgba(60,30,30,.25)', 146, 118, 50, 4);
-      put(catStep(t * 12), t % 8 > 4, 172, 122, 2);
+      put(catStep(t * 12), t % 8 > 4, 172, 122, 3);
     },
     buttons: [
       ['换花色', () => wear((Math.random() * 1e6) | 0), 1],

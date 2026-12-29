@@ -134,7 +134,7 @@ function drawCat(g, ox, oy) {
     back = cat.dir > 1 ? 'B' : '',
     sway = Math.sin(room.t * 2.1) + Math.sin(room.t * 0.7) > 0.6 ? '2' : '',
     pose = walking
-      ? catStep(cat.jump ? 3 : cat.step * 3.6, back)
+      ? catStep(cat.jump ? 3 : cat.step * 4.6, back)
       : cat.pose === 'sit'
         ? 'sit' + back + sway
         : cat.pose === 'groom'
@@ -142,7 +142,7 @@ function drawCat(g, ox, oy) {
           : cat.pose,
     shut = cat.shut > 0 ? 2 : !walking && room.t % 4.3 < 0.12,
     im = catSprite(pose, flip, shut);
-  if (!cat.on && !cat.jump) shadowAt(g, s, y, 10);
+  if (!cat.on && !cat.jump) shadowAt(g, s, y, 8);
   let dy = 0;
   if (cat.act === 'eat') dy = Math.sin(room.t * 12) > 0 ? 1 : 0;
   if (cat.pose === 'sleep' && Math.sin(room.t * 1.9) > 0) {
@@ -530,7 +530,7 @@ function stepRoom(dt) {
 function pickAt(s, y) {
   const [cs, cy] = spot2(cat, 0, 0);
   if (room.at === 'home' && onNook(s, y)) return { wall: 'nook' };
-  if (here(cat) && Math.abs(s - cs) < 13 && y > cy - 21 && y < cy + 4) return { cat: 1 };
+  if (here(cat) && Math.abs(s - cs) < 12 && y > cy - 18 && y < cy + 4) return { cat: 1 };
   const at = room.at === 'park' && pickPark(s, y);
   if (at) return at;
   for (const b of roomBoxes().reverse()) {
